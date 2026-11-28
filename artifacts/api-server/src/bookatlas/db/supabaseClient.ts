@@ -8,9 +8,26 @@ import { resolveSupabaseConfig } from './config.js';
 const config = resolveSupabaseConfig(process.env);
 export const isDbConfigured = config.isConfigured;
 
+/**
+ * The database gateway now and then refuses a request with "JWT issued at future" (PGRST303) when its clock runs a
+ * little behind ours (seen in the live logs on 2026-11-28, on search and on the subscriber load at start-up). The request
+ * was refused before it ran, so sending it once more a moment later is safe, also for writes.
+ */
+export function withClockSkewRetry(base: typeof fetch, waitMs = 400): typeof fetch {
+  return async (input, init) => {
+    const res = await base(input, init);
+    if (res.status !== 401) return res;
+    const text = await res.clone().text().catch(() => '');
+    if (!/PGRST303|issued at future/i.test(text)) return res;
+    await new Promise((r) => setTimeout(r, waitMs));
+    return base(input, init);
+  };
+}
+
 export const supabase: SupabaseClient | null = isDbConfigured
   ? createClient(config.url as string, config.key as string, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: withClockSkewRetry(fetch) },
   })
   : null;
 
