@@ -335,10 +335,10 @@ function WordsTab({ api, bookId, languages, request, onRemaining }: { api: Api; 
         </label>
       )}
       {(request?.action === 'explain' || request?.action === 'simplify') && (
-        <ToggleGroup.Root type="single" value={level} onValueChange={(v) => { if (v && v !== level) void go(request, target, v as ExplainLevel); }} disabled={busy} aria-label="Explain for" className="flex gap-1 rounded-xl bg-slate-100 p-1">
+        <ToggleGroup.Root type="single" value={level} onValueChange={(v) => { if (v && v !== level) void go(request, target, v as ExplainLevel); }} disabled={busy} aria-label="Explain for" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
           {([['child', 'A child'], ['student', 'A student'], ['professional', 'A professional'], ['expert', 'An expert'], ['parent', 'A parent']] as const).map(([k, label]) => (
             <ToggleGroup.Item key={k} value={k} data-testid={`explain-level-${k}`}
-              className="flex-1 rounded-lg px-1 py-1.5 text-[11px] font-bold text-slate-600 data-[state=on]:bg-white data-[state=on]:text-slate-900 data-[state=on]:shadow-sm disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">{label}</ToggleGroup.Item>
+              className="min-w-[5.5rem] flex-1 whitespace-nowrap rounded-lg px-1 py-1.5 text-[11px] font-bold text-slate-600 data-[state=on]:bg-white data-[state=on]:text-slate-900 data-[state=on]:shadow-sm disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">{label}</ToggleGroup.Item>
           ))}
         </ToggleGroup.Root>
       )}
