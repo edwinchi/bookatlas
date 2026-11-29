@@ -3,8 +3,11 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { ChevronDown, X, type LucideIcon } from 'lucide-react';
 
 export const utilityPill =
-  'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-slate-600 ring-1 ring-transparent transition ' +
-  'hover:bg-white hover:text-slate-950 hover:ring-slate-200 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer';
+  'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold text-slate-700 ring-1 ring-transparent transition-colors duration-150 ' +
+  'hover:bg-emerald-50 hover:text-emerald-800 hover:ring-emerald-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 cursor-pointer sm:h-8';
+
+/** The page or menu that is open now (owner request 2026-11-29: light green, so the reader sees where they are). */
+export const utilityPillActive = '!bg-emerald-100 !text-emerald-900 !ring-emerald-300 shadow-sm';
 
 /**
  * Dropdown for the account bar, built on Radix Popover: a click or tap outside, Escape, or opening another
@@ -24,7 +27,7 @@ export function UtilityMenu({ icon: Icon, label, title, open, onOpenChange, badg
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Trigger
-        className={`${utilityPill} data-[state=open]:bg-white data-[state=open]:text-indigo-700 data-[state=open]:ring-indigo-200 data-[state=open]:shadow-sm`}
+        className={`${utilityPill} data-[state=open]:bg-emerald-100 data-[state=open]:text-emerald-900 data-[state=open]:ring-emerald-300 data-[state=open]:shadow-sm`}
       >
         <Icon className="h-3.5 w-3.5" aria-hidden />
         <span>{label}</span>

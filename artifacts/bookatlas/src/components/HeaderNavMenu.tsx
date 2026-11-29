@@ -198,7 +198,7 @@ export function SiteNavMenu({ menus, label = 'Site' }: { menus: SiteMenu[]; labe
           <NavigationMenu.Item key={menu.label} value={menu.label} className={menu.mega ? 'static' : 'relative'}>
             <NavigationMenu.Trigger
               onKeyDown={(e) => enter(e, menu.label)}
-              className="group flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-2 text-sm font-semibold text-slate-800 outline-none transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 data-[state=open]:text-indigo-700 cursor-pointer xl:px-3"
+              className="group flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-2 text-sm font-semibold text-slate-800 outline-none transition-colors hover:bg-emerald-50 hover:text-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-600 data-[state=open]:bg-emerald-50 data-[state=open]:text-emerald-800 cursor-pointer xl:px-3"
             >
               {menu.label}
               <ChevronDown className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden />

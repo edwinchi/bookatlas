@@ -539,7 +539,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* AI Book Matchmaker button */}
             <button
               onClick={onOpenAIMatchmaker}
-              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-semibold hover:bg-white/15 hover:border-white/40 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-semibold hover:bg-white/25 hover:border-amber-300/70 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
               title="AI Matchmaker: find your next book by mood"
             >
               <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
@@ -552,8 +552,8 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setActiveTab('library')}
               className={`hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${
                 activeTab === 'library'
-                  ? 'bg-white/15 text-white ring-1 ring-white/25'
-                  : 'text-slate-100 hover:bg-white/10 hover:text-white'
+                  ? 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300 shadow-sm'
+                  : 'text-slate-100 hover:bg-white/20 hover:text-white'
               }`}
             >
               <BookOpen className="w-4 h-4" />
@@ -563,7 +563,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Wishlist */}
             <button
               onClick={onOpenWishlist}
-              className="relative hidden lg:flex min-h-12 min-w-12 items-center justify-center p-2 text-slate-100 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+              className="relative hidden lg:flex min-h-12 min-w-12 items-center justify-center p-2 text-slate-100 hover:text-white hover:bg-white/20 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
               title="Saved Wishlist"
               aria-label={`Open wishlist${wishlistCount ? `, ${wishlistCount} saved` : ''}`}
             >
@@ -629,8 +629,8 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => { setActiveTab('store'); setSelectedGenre('All Genres'); }}
               className={`px-3 py-2.5 font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === 'store' && selectedGenre === 'All Genres'
-                  ? 'border-indigo-600 text-indigo-900 font-semibold'
-                  : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
+                  ? 'rounded-t-lg border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold'
+                  : 'rounded-t-lg border-transparent text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800 hover:border-emerald-300'
               }`}
             >
               All eBooks
@@ -639,8 +639,8 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => { setActiveTab('audiobooks'); }}
               className={`flex items-center gap-1.5 px-3 py-2.5 font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === 'audiobooks'
-                  ? 'border-indigo-600 text-indigo-900 font-semibold'
-                  : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
+                  ? 'rounded-t-lg border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold'
+                  : 'rounded-t-lg border-transparent text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800 hover:border-emerald-300'
               }`}
             >
               <Headphones className="w-3.5 h-3.5 text-indigo-600" />
@@ -650,8 +650,8 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => { setActiveTab('bookatlasplus'); }}
               className={`flex items-center gap-1.5 px-3 py-2.5 font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === 'bookatlasplus'
-                  ? 'border-indigo-600 text-indigo-900 font-semibold'
-                  : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
+                  ? 'rounded-t-lg border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold'
+                  : 'rounded-t-lg border-transparent text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800 hover:border-emerald-300'
               }`}
             >
               <span className="font-serif italic font-bold text-indigo-800">BooksAtlas</span>
@@ -662,8 +662,8 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => { setActiveTab('deals'); }}
               className={`flex items-center gap-1.5 px-3 py-2.5 font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === 'deals'
-                  ? 'border-indigo-600 text-indigo-900 font-semibold'
-                  : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
+                  ? 'rounded-t-lg border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold'
+                  : 'rounded-t-lg border-transparent text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800 hover:border-emerald-300'
               }`}
             >
               <Tag className="w-3.5 h-3.5 text-amber-600" />
@@ -673,7 +673,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* AI Studio Hub in Subnav */}
             <button
               onClick={onOpenAIHub}
-              className="flex items-center gap-1.5 px-3 py-2.5 font-bold text-indigo-700 hover:text-indigo-900 border-b-2 border-transparent hover:border-indigo-500 whitespace-nowrap transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-t-lg px-3 py-2.5 font-bold text-indigo-700 hover:bg-indigo-50 hover:text-indigo-900 border-b-2 border-transparent hover:border-indigo-500 whitespace-nowrap transition-colors cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
               <span>AI Studio</span>
@@ -683,7 +683,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Live Search Radar in Subnav */}
             <button
               onClick={onOpenSearch}
-              className="flex items-center gap-1.5 px-3 py-2.5 font-medium text-slate-700 hover:text-sky-800 border-b-2 border-transparent hover:border-sky-500 whitespace-nowrap transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 rounded-t-lg px-3 py-2.5 font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-800 border-b-2 border-transparent hover:border-sky-500 whitespace-nowrap transition-colors cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5 text-sky-600" />
               <span>Live Search Radar</span>
@@ -694,8 +694,8 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={handleManagerTabClick}
               className={`flex items-center gap-1.5 px-3 py-2.5 font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === 'manager'
-                  ? 'border-indigo-600 text-indigo-900 font-semibold'
-                  : 'border-transparent text-slate-700 hover:text-slate-950 hover:border-slate-300'
+                  ? 'rounded-t-lg border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold'
+                  : 'rounded-t-lg border-transparent text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800 hover:border-emerald-300'
               }`}
             >
               {isAdminAuthenticated ? (

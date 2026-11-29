@@ -15,7 +15,7 @@ import { RefundPolicy } from '../components/RefundPolicy';
 import { readSignupConsent, saveSignupConsent } from './signupConsent';
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Crown, LayoutDashboard, LifeBuoy, LogIn, LogOut, UserPlus, type LucideIcon } from 'lucide-react';
-import { utilityPill } from '../components/UtilityMenu';
+import { utilityPill, utilityPillActive } from '../components/UtilityMenu';
 import { enquiryHref } from '../components/StartBookDialog';
 
 import { CheckBox } from '../components/ui/select-box';
@@ -77,7 +77,7 @@ function SessionLink({ href, icon: Icon, children }: { href: string; icon: Lucid
   const [location] = useLocation();
   const active = location === href || location.startsWith(`${href}/`);
   return <Link href={href} aria-current={active ? 'page' : undefined}
-    className={`${utilityPill} ${active ? 'bg-white text-indigo-700 ring-indigo-200 shadow-sm' : ''}`}>
+    className={`${utilityPill} ${active ? utilityPillActive : ''}`}>
     <Icon className="h-3.5 w-3.5" aria-hidden />{children}
   </Link>;
 }
@@ -102,7 +102,7 @@ function SessionBar({ authUnavailable = false }: { authUnavailable?: boolean }) 
             {account.role === 'admin' && <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 ring-1 ring-amber-200"><Crown className="h-3 w-3" aria-hidden />Admin</span>}
           </div>
           : <span role="status" className="font-medium text-slate-700">Your next chapter starts here.</span>}
-      <nav aria-label="Account" className="ml-auto flex flex-wrap items-center gap-1 rounded-full bg-slate-100/70 p-1 ring-1 ring-slate-200/70">
+      <nav aria-label="Account" className="-mx-3 flex w-[calc(100%+1.5rem)] snap-x items-center gap-1 overflow-x-auto px-3 pb-1 scrollbar-none [mask-image:linear-gradient(to_right,#000_92%,transparent)] sm:mx-0 sm:ml-auto sm:w-auto sm:flex-wrap sm:overflow-visible sm:rounded-full sm:bg-white/80 sm:p-1 sm:shadow-sm sm:ring-1 sm:ring-slate-200 sm:[mask-image:none]">
         {authUnavailable ? <a href={enquiryHref('help')} className={utilityPill}><LifeBuoy className="h-3.5 w-3.5" aria-hidden />Help</a>
           : account ? <>
             <SessionLink href="/user-portal" icon={BookOpen}>My Bookshelf</SessionLink>
@@ -110,8 +110,8 @@ function SessionBar({ authUnavailable = false }: { authUnavailable?: boolean }) 
             <ReadingUpdatePreferences />
             <AccountInvoices />
             <AccountPrivacy />
-            <span aria-hidden className="mx-0.5 h-5 w-px bg-slate-300/80" />
-            <button type="button" onClick={signOut} className={`${utilityPill} hover:!text-rose-700 hover:!ring-rose-200`}><LogOut className="h-3.5 w-3.5" aria-hidden />Sign out</button>
+            <span aria-hidden className="mx-0.5 hidden h-5 w-px shrink-0 bg-slate-300/80 sm:block" />
+            <button type="button" onClick={signOut} className={`${utilityPill} hover:!bg-rose-50 hover:!text-rose-700 hover:!ring-rose-200`}><LogOut className="h-3.5 w-3.5" aria-hidden />Sign out</button>
           </>
           : <>
             <Link href="/sign-in" className={utilityPill}><LogIn className="h-3.5 w-3.5" aria-hidden />Sign in</Link>

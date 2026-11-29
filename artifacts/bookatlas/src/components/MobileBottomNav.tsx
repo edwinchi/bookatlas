@@ -34,8 +34,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={() => setActiveTab('store')}
           className={`flex flex-col items-center justify-center min-h-[48px] min-w-[48px] py-1 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'store' || activeTab === 'deals' || activeTab === 'bookatlasplus'
-              ? 'text-indigo-600'
-              : 'text-slate-500 hover:text-slate-900'
+              ? 'my-1.5 rounded-2xl bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200'
+              : 'my-1.5 rounded-2xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
           }`}
           aria-label="Store Explore"
         >
@@ -49,8 +49,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={() => setActiveTab('audiobooks')}
           className={`flex flex-col items-center justify-center min-h-[48px] min-w-[48px] py-1 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'audiobooks'
-              ? 'text-indigo-600'
-              : 'text-slate-500 hover:text-slate-900'
+              ? 'my-1.5 rounded-2xl bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200'
+              : 'my-1.5 rounded-2xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
           }`}
           aria-label="Audio books"
         >
@@ -77,8 +77,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={() => setActiveTab('library')}
           className={`flex flex-col items-center justify-center min-h-[48px] min-w-[48px] py-1 text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'library'
-              ? 'text-indigo-600'
-              : 'text-slate-500 hover:text-slate-900'
+              ? 'my-1.5 rounded-2xl bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200'
+              : 'my-1.5 rounded-2xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
           }`}
           aria-label="My Bookshelf"
         >
@@ -90,7 +90,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         <button
           type="button"
           onClick={onOpenCart}
-          className="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] py-1 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors cursor-pointer relative"
+          className="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] py-1 my-1.5 rounded-2xl text-xs font-semibold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition-colors cursor-pointer relative"
           aria-label={`Cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
         >
           <div className="relative">
