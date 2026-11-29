@@ -1,0 +1,1496 @@
+[
+ {
+  "en": "eBook",
+  "nl": "e-book",
+  "fr": "eBook",
+  "note": "NL: e-book / e-books everywhere, menu included (Taalunie spelling). FR: 'eBook' in the UI, 'livre numérique' in legal text."
+ },
+ {
+  "en": "eBooks (menu)",
+  "nl": "E-books",
+  "fr": "eBooks"
+ },
+ {
+  "en": "audiobook",
+  "nl": "luisterboek",
+  "fr": "livre audio",
+  "note": "Not 'audioboek'. FR plural is 'livres audio'."
+ },
+ {
+  "en": "book",
+  "nl": "boek",
+  "fr": "livre"
+ },
+ {
+  "en": "title (of a book)",
+  "nl": "titel",
+  "fr": "titre"
+ },
+ {
+  "en": "store",
+  "nl": "winkel",
+  "fr": "librairie"
+ },
+ {
+  "en": "author",
+  "nl": "auteur",
+  "fr": "auteur / autrice",
+  "note": "FR: no 'auteur·rice' in the UI."
+ },
+ {
+  "en": "all authors",
+  "nl": "Alle auteurs",
+  "fr": "Tous les auteurs"
+ },
+ {
+  "en": "publisher",
+  "nl": "uitgever",
+  "fr": "éditeur"
+ },
+ {
+  "en": "genre",
+  "nl": "genre",
+  "fr": "genre"
+ },
+ {
+  "en": "category",
+  "nl": "categorie",
+  "fr": "catégorie",
+  "note": "NL plural: categorieën."
+ },
+ {
+  "en": "series",
+  "nl": "serie",
+  "fr": "série"
+ },
+ {
+  "en": "new releases",
+  "nl": "Nieuw verschenen",
+  "fr": "Nouveautés"
+ },
+ {
+  "en": "bestsellers",
+  "nl": "Bestsellers",
+  "fr": "Meilleures ventes"
+ },
+ {
+  "en": "top rated",
+  "nl": "Best beoordeeld",
+  "fr": "Les mieux notés"
+ },
+ {
+  "en": "popular / sort by popularity",
+  "nl": "Populariteit",
+  "fr": "Popularité"
+ },
+ {
+  "en": "recommended",
+  "nl": "Aanbevolen",
+  "fr": "Recommandés"
+ },
+ {
+  "en": "coming soon",
+  "nl": "Binnenkort verwacht",
+  "fr": "Bientôt disponible"
+ },
+ {
+  "en": "pre-order",
+  "nl": "Vooruitbestellen",
+  "fr": "Précommander"
+ },
+ {
+  "en": "available now",
+  "nl": "Direct beschikbaar",
+  "fr": "Disponible immédiatement"
+ },
+ {
+  "en": "see all",
+  "nl": "Alles bekijken",
+  "fr": "Voir tout"
+ },
+ {
+  "en": "view details",
+  "nl": "Details bekijken",
+  "fr": "Voir le détail"
+ },
+ {
+  "en": "search",
+  "nl": "Zoeken",
+  "fr": "Rechercher",
+  "note": "Placeholder: 'Titel, auteur of ISBN' / 'Titre, auteur, ISBN…'. No imperative."
+ },
+ {
+  "en": "filter",
+  "nl": "Filteren",
+  "fr": "Filtrer"
+ },
+ {
+  "en": "clear filters",
+  "nl": "Filters wissen",
+  "fr": "Effacer les filtres"
+ },
+ {
+  "en": "sort by",
+  "nl": "Sorteren op",
+  "fr": "Trier par"
+ },
+ {
+  "en": "price: low to high",
+  "nl": "Prijs: laag naar hoog",
+  "fr": "Prix croissant"
+ },
+ {
+  "en": "price: high to low",
+  "nl": "Prijs: hoog naar laag",
+  "fr": "Prix décroissant"
+ },
+ {
+  "en": "publication date",
+  "nl": "Verschijningsdatum",
+  "fr": "Date de parution"
+ },
+ {
+  "en": "language",
+  "nl": "taal",
+  "fr": "langue"
+ },
+ {
+  "en": "format",
+  "nl": "formaat",
+  "fr": "format"
+ },
+ {
+  "en": "pages",
+  "nl": "pagina's",
+  "fr": "pages",
+  "note": "'320 pagina's' / '320 pages'."
+ },
+ {
+  "en": "description (book page)",
+  "nl": "Over dit boek",
+  "fr": "Résumé"
+ },
+ {
+  "en": "chapter",
+  "nl": "hoofdstuk",
+  "fr": "chapitre"
+ },
+ {
+  "en": "table of contents",
+  "nl": "inhoudsopgave",
+  "fr": "table des matières"
+ },
+ {
+  "en": "read sample",
+  "nl": "Fragment lezen",
+  "fr": "Lire un extrait",
+  "note": "NL: not 'Inkijkexemplaar', which means a physical browse copy."
+ },
+ {
+  "en": "free sample (badge)",
+  "nl": "Gratis fragment",
+  "fr": "Extrait gratuit"
+ },
+ {
+  "en": "listen to sample",
+  "nl": "Fragment beluisteren",
+  "fr": "Écouter un extrait"
+ },
+ {
+  "en": "review",
+  "nl": "recensie",
+  "fr": "avis",
+  "note": "NL: 'recensie' for the written text, 'beoordeling' for stars."
+ },
+ {
+  "en": "write a review",
+  "nl": "Recensie schrijven",
+  "fr": "Écrire un avis"
+ },
+ {
+  "en": "rating",
+  "nl": "beoordeling",
+  "fr": "note",
+  "note": "'4,5 van 5 sterren' / '4,5 sur 5'."
+ },
+ {
+  "en": "stars",
+  "nl": "sterren",
+  "fr": "étoiles"
+ },
+ {
+  "en": "verified purchase",
+  "nl": "Geverifieerde aankoop",
+  "fr": "Achat vérifié",
+  "note": "Show only where true, and explain how reviews are checked (BW 6:193g, Code conso L111-7-2)."
+ },
+ {
+  "en": "wishlist",
+  "nl": "verlanglijst",
+  "fr": "liste d'envies",
+  "note": "Not NL-BE 'verlanglijstje' or Québec 'liste de souhaits'."
+ },
+ {
+  "en": "add to wishlist",
+  "nl": "Op verlanglijst",
+  "fr": "Ajouter à ma liste d'envies",
+  "note": "Long form NL: 'Aan verlanglijst toevoegen'. Where space is short, use a heart icon with the full text as aria-label. Not 'Ajouter aux envies'."
+ },
+ {
+  "en": "share wishlist",
+  "nl": "Verlanglijst delen",
+  "fr": "Partager ma liste d'envies"
+ },
+ {
+  "en": "My Bookshelf",
+  "nl": "Mijn boekenplank",
+  "fr": "Ma bibliothèque"
+ },
+ {
+  "en": "collections",
+  "nl": "collecties",
+  "fr": "collections"
+ },
+ {
+  "en": "follow (author)",
+  "nl": "Volgen",
+  "fr": "Suivre"
+ },
+ {
+  "en": "following (state)",
+  "nl": "Gevolgd",
+  "fr": "Suivi(e)",
+  "note": "Sentence: 'U volgt deze auteur' / 'Vous suivez cet auteur'. FR: not 'Abonné(e)', which clashes with the subscription."
+ },
+ {
+  "en": "unfollow",
+  "nl": "Niet meer volgen",
+  "fr": "Ne plus suivre"
+ },
+ {
+  "en": "followers",
+  "nl": "volgers",
+  "fr": "abonnés",
+  "note": "FR: 'abonnés' clashes with Plus. Prefer a sentence such as '120 personnes suivent cet auteur'."
+ },
+ {
+  "en": "author page",
+  "nl": "auteurspagina",
+  "fr": "page auteur"
+ },
+ {
+  "en": "cart",
+  "nl": "winkelwagen",
+  "fr": "panier",
+  "note": "NL form, not BE 'winkelmandje'."
+ },
+ {
+  "en": "add to cart",
+  "nl": "In winkelwagen",
+  "fr": "Ajouter au panier"
+ },
+ {
+  "en": "added to cart",
+  "nl": "Toegevoegd aan winkelwagen",
+  "fr": "Ajouté au panier"
+ },
+ {
+  "en": "view cart",
+  "nl": "Naar winkelwagen",
+  "fr": "Voir le panier"
+ },
+ {
+  "en": "continue shopping",
+  "nl": "Verder winkelen",
+  "fr": "Continuer mes achats"
+ },
+ {
+  "en": "your cart is empty",
+  "nl": "Uw winkelwagen is leeg.",
+  "fr": "Votre panier est vide."
+ },
+ {
+  "en": "buy now",
+  "nl": "Nu kopen",
+  "fr": "Acheter maintenant"
+ },
+ {
+  "en": "checkout (step)",
+  "nl": "Afrekenen",
+  "fr": "Valider le panier",
+  "note": "FR step title: 'Paiement'."
+ },
+ {
+  "en": "final order button",
+  "nl": "Bestellen en betalen",
+  "fr": "Payer 9,99 €",
+  "note": "Must clearly signal an obligation to pay (BW 6:230v lid 3, Code conso L221-14). Alternatives: 'Bestelling met betalingsverplichting' / 'Commande avec obligation de paiement'. Never 'Doorgaan', 'Passer commande' or 'Valider mon panier'. A lawyer should check Stripe's 'Abonneren/S'abonner' button."
+ },
+ {
+  "en": "pay",
+  "nl": "Betalen",
+  "fr": "Payer"
+ },
+ {
+  "en": "order (noun)",
+  "nl": "bestelling",
+  "fr": "commande"
+ },
+ {
+  "en": "my orders",
+  "nl": "Mijn bestellingen",
+  "fr": "Mes commandes",
+  "note": "NL tab: 'Bestellingen en facturen'."
+ },
+ {
+  "en": "order status",
+  "nl": "bestelstatus",
+  "fr": "statut de la commande"
+ },
+ {
+  "en": "order confirmation",
+  "nl": "orderbevestiging",
+  "fr": "confirmation de commande",
+  "note": "Must repeat the immediate-access consent, with date and time."
+ },
+ {
+  "en": "invoice",
+  "nl": "factuur",
+  "fr": "facture"
+ },
+ {
+  "en": "receipt",
+  "nl": "betaalbewijs",
+  "fr": "reçu"
+ },
+ {
+  "en": "refund",
+  "nl": "terugbetaling",
+  "fr": "remboursement"
+ },
+ {
+  "en": "request a refund",
+  "nl": "Terugbetaling aanvragen",
+  "fr": "Demander un remboursement"
+ },
+ {
+  "en": "total",
+  "nl": "Totaal",
+  "fr": "Total"
+ },
+ {
+  "en": "subtotal",
+  "nl": "Subtotaal",
+  "fr": "Sous-total"
+ },
+ {
+  "en": "VAT included",
+  "nl": "incl. btw",
+  "fr": "TTC",
+  "note": "Lowercase 'btw'. FR alternative: 'TVA incluse'. Consumer prices are always shown with VAT."
+ },
+ {
+  "en": "excluding VAT",
+  "nl": "excl. btw",
+  "fr": "HT",
+  "note": "Author-side calculations only."
+ },
+ {
+  "en": "discount code",
+  "nl": "kortingscode",
+  "fr": "code promo",
+  "note": "FR: no store-wide discounts on eBooks for buyers in France (loi 2011-590)."
+ },
+ {
+  "en": "apply (code)",
+  "nl": "Toepassen",
+  "fr": "Appliquer"
+ },
+ {
+  "en": "gift card",
+  "nl": "cadeaukaart",
+  "fr": "carte cadeau"
+ },
+ {
+  "en": "redeem",
+  "nl": "Verzilveren",
+  "fr": "Utiliser"
+ },
+ {
+  "en": "payment method",
+  "nl": "betaalmethode",
+  "fr": "moyen de paiement"
+ },
+ {
+  "en": "price",
+  "nl": "prijs",
+  "fr": "prix"
+ },
+ {
+  "en": "free",
+  "nl": "Gratis",
+  "fr": "Gratuit"
+ },
+ {
+  "en": "lowest price in previous 30 days",
+  "nl": "Laagste prijs van de afgelopen 30 dagen",
+  "fr": "Prix le plus bas des 30 derniers jours",
+  "note": "Good practice. The rule probably does not bind digital content."
+ },
+ {
+  "en": "subscription",
+  "nl": "abonnement",
+  "fr": "abonnement"
+ },
+ {
+  "en": "subscribe",
+  "nl": "Abonnement afsluiten",
+  "fr": "S'abonner"
+ },
+ {
+  "en": "free trial",
+  "nl": "gratis proefperiode",
+  "fr": "essai gratuit"
+ },
+ {
+  "en": "try for free",
+  "nl": "Gratis proberen",
+  "fr": "Essayer gratuitement",
+  "note": "Trial button: '14 dagen gratis proberen' / 'Essayer gratuitement pendant 14 jours'."
+ },
+ {
+  "en": "cancel subscription",
+  "nl": "Abonnement opzeggen",
+  "fr": "Résilier l'abonnement",
+  "note": "Legal terms. Not 'annuleren' or 'annuler'."
+ },
+ {
+  "en": "renews on",
+  "nl": "Wordt verlengd op",
+  "fr": "Renouvellement le"
+ },
+ {
+  "en": "automatic renewal",
+  "nl": "automatische verlenging",
+  "fr": "renouvellement automatique",
+  "note": "Legal text: 'stilzwijgende verlenging' / 'reconduction tacite'."
+ },
+ {
+  "en": "cancel anytime",
+  "nl": "Altijd opzegbaar",
+  "fr": "Sans engagement",
+  "note": "Only if cancellation really is online and immediate."
+ },
+ {
+  "en": "per month",
+  "nl": "per maand",
+  "fr": "/mois",
+  "note": "Short NL form: '/maand'."
+ },
+ {
+  "en": "included in BooksAtlas Plus",
+  "nl": "Inbegrepen bij BooksAtlas Plus",
+  "fr": "Inclus dans BooksAtlas Plus",
+  "note": "Badge: 'In Plus' / 'Dans Plus'."
+ },
+ {
+  "en": "BooksAtlas Plus subscription",
+  "nl": "BooksAtlas Plus-abonnement",
+  "fr": "abonnement BooksAtlas Plus",
+  "note": "NL: hyphen after a proper name."
+ },
+ {
+  "en": "learn more",
+  "nl": "Meer informatie",
+  "fr": "En savoir plus"
+ },
+ {
+  "en": "sign in",
+  "nl": "Inloggen",
+  "fr": "Se connecter",
+  "note": "NL: not 'Aanmelden', which means registering in NL."
+ },
+ {
+  "en": "sign out",
+  "nl": "Uitloggen",
+  "fr": "Se déconnecter"
+ },
+ {
+  "en": "create account",
+  "nl": "Account aanmaken",
+  "fr": "Créer un compte"
+ },
+ {
+  "en": "sign up",
+  "nl": "Registreren",
+  "fr": "S'inscrire"
+ },
+ {
+  "en": "account",
+  "nl": "het account",
+  "fr": "le compte"
+ },
+ {
+  "en": "my account",
+  "nl": "Mijn account",
+  "fr": "Mon compte"
+ },
+ {
+  "en": "email address",
+  "nl": "e-mailadres",
+  "fr": "adresse e-mail",
+  "note": "FR: 'courriel' only if fr-CA is ever added."
+ },
+ {
+  "en": "password",
+  "nl": "wachtwoord",
+  "fr": "mot de passe"
+ },
+ {
+  "en": "forgot password",
+  "nl": "Wachtwoord vergeten?",
+  "fr": "Mot de passe oublié ?",
+  "note": "FR: narrow non-breaking space before '?'."
+ },
+ {
+  "en": "reset password",
+  "nl": "Wachtwoord opnieuw instellen",
+  "fr": "Réinitialiser le mot de passe"
+ },
+ {
+  "en": "profile",
+  "nl": "profiel",
+  "fr": "profil"
+ },
+ {
+  "en": "settings",
+  "nl": "Instellingen",
+  "fr": "Paramètres"
+ },
+ {
+  "en": "privacy & data tools",
+  "nl": "Privacy en gegevens",
+  "fr": "Confidentialité et données"
+ },
+ {
+  "en": "download my data",
+  "nl": "Mijn gegevens downloaden",
+  "fr": "Télécharger mes données"
+ },
+ {
+  "en": "delete account",
+  "nl": "Account verwijderen",
+  "fr": "Supprimer mon compte"
+ },
+ {
+  "en": "new-release emails",
+  "nl": "E-mail bij nieuwe boeken",
+  "fr": "Alertes nouveautés par e-mail"
+ },
+ {
+  "en": "unsubscribe (email)",
+  "nl": "Afmelden",
+  "fr": "Se désabonner"
+ },
+ {
+  "en": "newsletter opt-in checkbox",
+  "nl": "Ja, ik ontvang graag e-mail over nieuwe boeken.",
+  "fr": "Je souhaite recevoir les nouveautés par e-mail.",
+  "note": "First person is fine for a checkbox. Unticked by default."
+ },
+ {
+  "en": "save",
+  "nl": "Opslaan",
+  "fr": "Enregistrer"
+ },
+ {
+  "en": "cancel (action)",
+  "nl": "Annuleren",
+  "fr": "Annuler"
+ },
+ {
+  "en": "continue",
+  "nl": "Doorgaan",
+  "fr": "Continuer",
+  "note": "Never use it as the final payment step."
+ },
+ {
+  "en": "back",
+  "nl": "Terug",
+  "fr": "Retour"
+ },
+ {
+  "en": "close",
+  "nl": "Sluiten",
+  "fr": "Fermer"
+ },
+ {
+  "en": "edit",
+  "nl": "Bewerken",
+  "fr": "Modifier",
+  "note": "NL: 'Wijzigen' for personal details or a password."
+ },
+ {
+  "en": "delete",
+  "nl": "Verwijderen",
+  "fr": "Supprimer"
+ },
+ {
+  "en": "confirm",
+  "nl": "Bevestigen",
+  "fr": "Confirmer"
+ },
+ {
+  "en": "download",
+  "nl": "Downloaden",
+  "fr": "Télécharger"
+ },
+ {
+  "en": "upload",
+  "nl": "Bestand uploaden",
+  "fr": "Importer un fichier",
+  "note": "FR: never 'Télécharger' for an upload."
+ },
+ {
+  "en": "loading…",
+  "nl": "Laden…",
+  "fr": "Chargement…"
+ },
+ {
+  "en": "something went wrong",
+  "nl": "Er is iets misgegaan.",
+  "fr": "Une erreur est survenue."
+ },
+ {
+  "en": "in-browser reader",
+  "nl": "lezer (Lezen in de browser)",
+  "fr": "lecteur (Lire dans le navigateur)",
+  "note": "'e-reader' / 'liseuse' means a device."
+ },
+ {
+  "en": "read now",
+  "nl": "Nu lezen",
+  "fr": "Lire"
+ },
+ {
+  "en": "start reading",
+  "nl": "Beginnen met lezen",
+  "fr": "Commencer la lecture"
+ },
+ {
+  "en": "continue reading",
+  "nl": "Verder lezen",
+  "fr": "Reprendre la lecture"
+ },
+ {
+  "en": "reading progress",
+  "nl": "leesvoortgang",
+  "fr": "progression de lecture",
+  "note": "'45% gelezen' / '45 % lu'."
+ },
+ {
+  "en": "reading goals",
+  "nl": "leesdoelen",
+  "fr": "objectifs de lecture"
+ },
+ {
+  "en": "bookmark",
+  "nl": "bladwijzer",
+  "fr": "signet"
+ },
+ {
+  "en": "highlight",
+  "nl": "Markeren (markering)",
+  "fr": "Surligner (surlignage)"
+ },
+ {
+  "en": "note (annotation)",
+  "nl": "notitie",
+  "fr": "annotation",
+  "note": "FR: 'note' would clash with rating."
+ },
+ {
+  "en": "notes and highlights",
+  "nl": "Notities en markeringen",
+  "fr": "Annotations et surlignages"
+ },
+ {
+  "en": "reading settings",
+  "nl": "Leesinstellingen",
+  "fr": "Paramètres de lecture"
+ },
+ {
+  "en": "reading aids",
+  "nl": "Leeshulp",
+  "fr": "Aides à la lecture",
+  "note": "NL: not 'Leeshulpmiddelen' (too long)."
+ },
+ {
+  "en": "font",
+  "nl": "lettertype",
+  "fr": "police"
+ },
+ {
+  "en": "font size",
+  "nl": "Lettergrootte",
+  "fr": "Taille du texte"
+ },
+ {
+  "en": "line spacing",
+  "nl": "Regelafstand",
+  "fr": "Interligne"
+ },
+ {
+  "en": "margins",
+  "nl": "Marges",
+  "fr": "Marges"
+ },
+ {
+  "en": "theme / background",
+  "nl": "Thema",
+  "fr": "Thème"
+ },
+ {
+  "en": "dark mode",
+  "nl": "Donkere modus",
+  "fr": "Mode sombre"
+ },
+ {
+  "en": "high contrast",
+  "nl": "Hoog contrast",
+  "fr": "Contraste élevé"
+ },
+ {
+  "en": "full screen",
+  "nl": "Volledig scherm",
+  "fr": "Plein écran"
+ },
+ {
+  "en": "slider",
+  "nl": "schuifregelaar",
+  "fr": "curseur"
+ },
+ {
+  "en": "focus / zen mode",
+  "nl": "Focusmodus",
+  "fr": "Mode concentration",
+  "note": "Proposal. A native speaker should review it."
+ },
+ {
+  "en": "quick set-ups (presets)",
+  "nl": "Snelle instellingen",
+  "fr": "Réglages rapides",
+  "note": "Proposal. NL alternative: 'Snelinstellingen'."
+ },
+ {
+  "en": "preset: dyslexia",
+  "nl": "Bij dyslexie",
+  "fr": "Dyslexie"
+ },
+ {
+  "en": "preset: ADHD",
+  "nl": "Bij ADHD",
+  "fr": "TDAH"
+ },
+ {
+  "en": "preset: low vision",
+  "nl": "Bij slechtziendheid",
+  "fr": "Basse vision",
+  "note": "Name the condition, not the person."
+ },
+ {
+  "en": "dyslexia font",
+  "nl": "Dyslexielettertype",
+  "fr": "Police adaptée à la dyslexie"
+ },
+ {
+  "en": "bold word starts",
+  "nl": "Vet woordbegin",
+  "fr": "Début des mots en gras",
+  "note": "Proposal. Never 'Bionic Reading' (a registered trademark). NL: not 'vetgedrukte woordbegin'."
+ },
+ {
+  "en": "accessibility",
+  "nl": "toegankelijkheid",
+  "fr": "accessibilité"
+ },
+ {
+  "en": "screen reader",
+  "nl": "schermlezer",
+  "fr": "lecteur d'écran"
+ },
+ {
+  "en": "reading disability",
+  "nl": "leesbeperking",
+  "fr": "trouble de la lecture"
+ },
+ {
+  "en": "read aloud",
+  "nl": "Voorlezen",
+  "fr": "Lecture à voix haute"
+ },
+ {
+  "en": "listen now",
+  "nl": "Nu luisteren",
+  "fr": "Écouter"
+ },
+ {
+  "en": "audiobook player",
+  "nl": "speler",
+  "fr": "lecteur audio"
+ },
+ {
+  "en": "play / pause",
+  "nl": "Afspelen / Pauzeren",
+  "fr": "Lecture / Pause"
+ },
+ {
+  "en": "skip back / forward 15 s",
+  "nl": "15 s terug / 15 s vooruit",
+  "fr": "Reculer de 15 s / Avancer de 15 s",
+  "note": "FR: non-breaking space before 's'."
+ },
+ {
+  "en": "playback speed",
+  "nl": "afspeelsnelheid",
+  "fr": "vitesse de lecture",
+  "note": "'1,5×' in both."
+ },
+ {
+  "en": "sleep timer",
+  "nl": "Slaaptimer",
+  "fr": "Arrêt programmé",
+  "note": "FR: not 'minuteur de sommeil'."
+ },
+ {
+  "en": "duration",
+  "nl": "duur",
+  "fr": "durée",
+  "note": "'5 uur 32 min' ('5 u 32 min' only where space is tight) / '5 h 32 min'."
+ },
+ {
+  "en": "unabridged",
+  "nl": "onverkort",
+  "fr": "version intégrale"
+ },
+ {
+  "en": "offline listening",
+  "nl": "offline luisteren",
+  "fr": "écoute hors connexion"
+ },
+ {
+  "en": "narrator (human)",
+  "nl": "verteller",
+  "fr": "narrateur / narratrice"
+ },
+ {
+  "en": "narrated by (human)",
+  "nl": "Ingesproken door …",
+  "fr": "Lu par …",
+  "note": "For human narrators only."
+ },
+ {
+  "en": "AI / synthetic voice",
+  "nl": "AI-stem",
+  "fr": "voix de synthèse",
+  "note": "Legal text: 'synthetische stem'."
+ },
+ {
+  "en": "narrated by an AI voice",
+  "nl": "Voorgelezen door een AI-stem",
+  "fr": "Lu par une voix de synthèse (IA)",
+  "note": "Never 'ingesproken door' for AI narration (AI Act art. 50, misleading omission)."
+ },
+ {
+  "en": "AI tools",
+  "nl": "AI-hulpmiddelen",
+  "fr": "Outils IA"
+ },
+ {
+  "en": "AI-generated (label)",
+  "nl": "Gegenereerd met AI",
+  "fr": "Généré par IA",
+  "note": "For summaries, explanations, translations, quizzes and flashcards."
+ },
+ {
+  "en": "ask the book",
+  "nl": "Vragen over dit boek",
+  "fr": "Poser une question au livre",
+  "note": "Button: 'Vraag stellen' / 'Poser une question'. Not the imperative 'Vraag het boek'."
+ },
+ {
+  "en": "explain this passage",
+  "nl": "Deze passage uitleggen",
+  "fr": "Expliquer ce passage",
+  "note": "Short button: 'Uitleggen' / 'Expliquer'."
+ },
+ {
+  "en": "explain for: child / pupil / student / professional / expert / parent",
+  "nl": "kind / leerling / student / professional / expert / ouder",
+  "fr": "enfant / élève / étudiant / professionnel / expert / parent",
+  "note": "NL 'student' means higher education only, so school pupils are 'leerling'."
+ },
+ {
+  "en": "translate",
+  "nl": "Vertalen",
+  "fr": "Traduire",
+  "note": "'Pagina vertalen' / 'Traduire la page'."
+ },
+ {
+  "en": "translation beside the text",
+  "nl": "Vertaling naast de tekst",
+  "fr": "Traduction en regard"
+ },
+ {
+  "en": "summary",
+  "nl": "samenvatting",
+  "fr": "résumé",
+  "note": "AI output: 'AI-samenvatting' / 'Résumé généré par IA'."
+ },
+ {
+  "en": "flashcards",
+  "nl": "flashcards",
+  "fr": "fiches de révision",
+  "note": "NL native alternative: 'oefenkaarten'. Not 'flitskaarten'."
+ },
+ {
+  "en": "quiz",
+  "nl": "quiz",
+  "fr": "quiz",
+  "note": "NL plural: quizzen. FR plural: quiz."
+ },
+ {
+  "en": "learning score",
+  "nl": "leerscore",
+  "fr": "score d'apprentissage",
+  "note": "Proposal. If it profiles users, mention that in the privacy notice."
+ },
+ {
+  "en": "young readers",
+  "nl": "Jonge lezers",
+  "fr": "Jeunes lecteurs",
+  "note": "FR bookshop section name: 'Jeunesse'."
+ },
+ {
+  "en": "little ones",
+  "nl": "Voor de kleintjes",
+  "fr": "Tout-petits",
+  "note": "NL age filter: 'Peuters en kleuters'."
+ },
+ {
+  "en": "letter sounds",
+  "nl": "letterklanken",
+  "fr": "sons des lettres"
+ },
+ {
+  "en": "word games",
+  "nl": "woordspelletjes",
+  "fr": "jeux de mots"
+ },
+ {
+  "en": "schools",
+  "nl": "Scholen",
+  "fr": "Écoles",
+  "note": "Alternative: 'Onderwijs' / 'Établissements scolaires'."
+ },
+ {
+  "en": "parent account",
+  "nl": "ouderaccount",
+  "fr": "compte parent"
+ },
+ {
+  "en": "parental consent",
+  "nl": "toestemming van de ouder of voogd",
+  "fr": "consentement du titulaire de l'autorité parentale"
+ },
+ {
+  "en": "self-publishing",
+  "nl": "zelf uitgeven",
+  "fr": "autoédition",
+  "note": "NL alternative: 'in eigen beheer uitgeven'."
+ },
+ {
+  "en": "publish",
+  "nl": "Publiceren",
+  "fr": "Publier"
+ },
+ {
+  "en": "publish your book",
+  "nl": "Uw boek publiceren",
+  "fr": "Publier votre livre"
+ },
+ {
+  "en": "author area",
+  "nl": "Auteursomgeving",
+  "fr": "Espace auteur"
+ },
+ {
+  "en": "dashboard",
+  "nl": "dashboard",
+  "fr": "tableau de bord"
+ },
+ {
+  "en": "manuscript",
+  "nl": "manuscript",
+  "fr": "manuscrit"
+ },
+ {
+  "en": "cover",
+  "nl": "omslag",
+  "fr": "couverture"
+ },
+ {
+  "en": "layout / formatting",
+  "nl": "opmaak",
+  "fr": "mise en page"
+ },
+ {
+  "en": "preview",
+  "nl": "Voorbeeld bekijken",
+  "fr": "Aperçu"
+ },
+ {
+  "en": "draft (status)",
+  "nl": "Concept",
+  "fr": "Brouillon"
+ },
+ {
+  "en": "under review (status)",
+  "nl": "Wordt gecontroleerd",
+  "fr": "En cours de vérification"
+ },
+ {
+  "en": "published (status)",
+  "nl": "Gepubliceerd",
+  "fr": "Publié"
+ },
+ {
+  "en": "ISBN",
+  "nl": "ISBN",
+  "fr": "ISBN"
+ },
+ {
+  "en": "AI proofreader",
+  "nl": "AI-proeflezer",
+  "fr": "Correcteur IA",
+  "note": "Button: 'Tekst controleren' / 'Relire le texte'. NL: not 'corrector'."
+ },
+ {
+  "en": "audiobook narration service",
+  "nl": "Luisterboek laten maken",
+  "fr": "Service de mise en voix",
+  "note": "NL service name: 'luisterboekservice'. Avoid 'inspreken' for AI voices."
+ },
+ {
+  "en": "launch list",
+  "nl": "lanceerlijst",
+  "fr": "liste de lancement",
+  "note": "Proposal."
+ },
+ {
+  "en": "author earnings / royalties",
+  "nl": "inkomsten",
+  "fr": "revenus",
+  "note": "Decided: not 'royalty's', 'redevances' or 'droits d'auteur' in the UI, since BooksAtlas is not a publisher. Contracts: 'auteursvergoeding' / 'rémunération de l'auteur'."
+ },
+ {
+  "en": "royalty statement",
+  "nl": "inkomstenoverzicht",
+  "fr": "relevé de revenus"
+ },
+ {
+  "en": "author share (81%)",
+  "nl": "auteursaandeel",
+  "fr": "part de l'auteur",
+  "note": "'U houdt 81% van elke verkoop.' / 'Vous gardez 81 % de chaque vente.'"
+ },
+ {
+  "en": "commission",
+  "nl": "commissie",
+  "fr": "commission"
+ },
+ {
+  "en": "payout",
+  "nl": "uitbetaling",
+  "fr": "versement",
+  "note": "Buyer payments: 'betaling' / 'paiement'."
+ },
+ {
+  "en": "set up payouts",
+  "nl": "Uitbetalingen instellen",
+  "fr": "Configurer les versements"
+ },
+ {
+  "en": "payout details",
+  "nl": "uitbetalingsgegevens",
+  "fr": "informations de versement"
+ },
+ {
+  "en": "payout threshold",
+  "nl": "uitbetalingsdrempel",
+  "fr": "seuil de versement",
+  "note": "NL sentence form: 'minimaal uitbetalingsbedrag'."
+ },
+ {
+  "en": "bank transfer",
+  "nl": "overboeking",
+  "fr": "virement bancaire"
+ },
+ {
+  "en": "tax information",
+  "nl": "belastinggegevens",
+  "fr": "informations fiscales"
+ },
+ {
+  "en": "sales",
+  "nl": "Verkopen",
+  "fr": "Ventes"
+ },
+ {
+  "en": "sales report",
+  "nl": "verkooprapport",
+  "fr": "rapport des ventes"
+ },
+ {
+  "en": "export CSV",
+  "nl": "Exporteren als CSV",
+  "fr": "Exporter (CSV)"
+ },
+ {
+  "en": "selling price",
+  "nl": "verkoopprijs",
+  "fr": "prix de vente au public",
+  "note": "FR: the author sets it as publisher for buyers in France (loi 2011-590)."
+ },
+ {
+  "en": "pricing calculator",
+  "nl": "prijscalculator",
+  "fr": "simulateur de revenus"
+ },
+ {
+  "en": "print-on-demand",
+  "nl": "print-on-demand",
+  "fr": "impression à la demande",
+  "note": "NL gloss: 'drukken op bestelling'. Not 'printen op aanvraag'."
+ },
+ {
+  "en": "printed copy",
+  "nl": "gedrukt exemplaar",
+  "fr": "exemplaire imprimé"
+ },
+ {
+  "en": "paperback",
+  "nl": "paperback",
+  "fr": "livre broché"
+ },
+ {
+  "en": "takedown",
+  "nl": "verwijdering (offline halen)",
+  "fr": "retrait / dépublication"
+ },
+ {
+  "en": "author terms",
+  "nl": "Voorwaarden voor auteurs",
+  "fr": "Conditions de publication et de distribution",
+  "note": "FR: never 'contrat d'édition'."
+ },
+ {
+  "en": "non-exclusive licence",
+  "nl": "niet-exclusieve licentie",
+  "fr": "licence non exclusive",
+  "note": "FR: avoid 'cession', which is a transfer of rights."
+ },
+ {
+  "en": "help",
+  "nl": "Help",
+  "fr": "Aide"
+ },
+ {
+  "en": "help centre",
+  "nl": "Helpcentrum",
+  "fr": "Centre d'aide"
+ },
+ {
+  "en": "FAQ",
+  "nl": "Veelgestelde vragen",
+  "fr": "Questions fréquentes"
+ },
+ {
+  "en": "contact us",
+  "nl": "Contact opnemen",
+  "fr": "Nous contacter"
+ },
+ {
+  "en": "customer service",
+  "nl": "klantenservice",
+  "fr": "service client",
+  "note": "NL form, not BE 'klantendienst'."
+ },
+ {
+  "en": "enquiry",
+  "nl": "vraag",
+  "fr": "demande"
+ },
+ {
+  "en": "complaint",
+  "nl": "klacht",
+  "fr": "réclamation"
+ },
+ {
+  "en": "report copyright infringement",
+  "nl": "Inbreuk op auteursrecht melden",
+  "fr": "Signaler une atteinte au droit d'auteur"
+ },
+ {
+  "en": "report illegal content",
+  "nl": "Illegale inhoud melden",
+  "fr": "Signaler un contenu illicite",
+  "note": "DSA art. 16 covers all illegal content, not only copyright."
+ },
+ {
+  "en": "confirmation of receipt",
+  "nl": "ontvangstbevestiging",
+  "fr": "accusé de réception"
+ },
+ {
+  "en": "statement of reasons",
+  "nl": "motivering",
+  "fr": "exposé des motifs",
+  "note": "DSA art. 17."
+ },
+ {
+  "en": "notice and action mechanism",
+  "nl": "meldings- en actiemechanisme",
+  "fr": "mécanisme de notification et d'action"
+ },
+ {
+  "en": "point of contact",
+  "nl": "contactpunt",
+  "fr": "point de contact"
+ },
+ {
+  "en": "terms of sale",
+  "nl": "Algemene voorwaarden",
+  "fr": "Conditions générales de vente",
+  "note": "FR: never the bare acronym 'CGV' for consumers."
+ },
+ {
+  "en": "terms of use",
+  "nl": "Gebruiksvoorwaarden",
+  "fr": "Conditions générales d'utilisation"
+ },
+ {
+  "en": "privacy notice",
+  "nl": "Privacyverklaring",
+  "fr": "Politique de confidentialité"
+ },
+ {
+  "en": "cookie policy",
+  "nl": "Cookieverklaring",
+  "fr": "Politique relative aux cookies et autres traceurs"
+ },
+ {
+  "en": "cookie banner buttons",
+  "nl": "Alles accepteren / Alles weigeren / Voorkeuren instellen",
+  "fr": "Tout accepter / Tout refuser / Personnaliser",
+  "note": "Refuse has the same level and prominence as accept. NL: 'accepteren', not BE 'aanvaarden'."
+ },
+ {
+  "en": "cookie settings (footer link)",
+  "nl": "Cookie-instellingen",
+  "fr": "Gestion des cookies"
+ },
+ {
+  "en": "legal notice / imprint",
+  "nl": "Bedrijfsgegevens",
+  "fr": "Mentions légales",
+  "note": "NL: not 'Colofon', which means credits."
+ },
+ {
+  "en": "withdrawal and refund page",
+  "nl": "Herroeping en terugbetaling",
+  "fr": "Droit de rétractation et remboursement",
+  "note": "NL: not 'Retourbeleid', which suggests physical goods."
+ },
+ {
+  "en": "right of withdrawal",
+  "nl": "herroepingsrecht",
+  "fr": "droit de rétractation",
+  "note": "Not 'terugtrekkingsrecht' or 'droit de retrait'."
+ },
+ {
+  "en": "cooling-off period",
+  "nl": "herroepingstermijn (bedenktijd)",
+  "fr": "délai de rétractation"
+ },
+ {
+  "en": "withdrawal function, step 1 (label)",
+  "nl": "Overeenkomst hier herroepen",
+  "fr": "Se rétracter du contrat ici",
+  "note": "CRD art. 11a, in force since 19 June 2026 (NL 6:230oa BW, FR ordonnance 2026-2). FR sources differ ('Renoncer au contrat ici'), so verify both against the Official Journal text and national law."
+ },
+ {
+  "en": "withdrawal function, step 2 (confirm)",
+  "nl": "Herroeping bevestigen",
+  "fr": "Confirmer la rétractation",
+  "note": "Verify the wording."
+ },
+ {
+  "en": "model withdrawal form",
+  "nl": "modelformulier voor herroeping",
+  "fr": "formulaire type de rétractation"
+ },
+ {
+  "en": "immediate-access consent (checkbox)",
+  "nl": "Ik wil direct toegang tot het e-book en begrijp dat ik daardoor mijn herroepingsrecht verlies.",
+  "fr": "Je demande l'accès immédiat au livre numérique et je reconnais perdre ainsi mon droit de rétractation.",
+  "note": "Unticked, in the customer's voice, repeated with date and time in the order email. Needs legal review."
+ },
+ {
+  "en": "durable medium",
+  "nl": "duurzame gegevensdrager",
+  "fr": "support durable"
+ },
+ {
+  "en": "digital content not on a tangible medium",
+  "nl": "digitale inhoud die niet op een materiële drager wordt geleverd",
+  "fr": "contenu numérique non fourni sur un support matériel"
+ },
+ {
+  "en": "distance contract",
+  "nl": "overeenkomst op afstand",
+  "fr": "contrat conclu à distance"
+ },
+ {
+  "en": "pre-contractual information",
+  "nl": "precontractuele informatie",
+  "fr": "informations précontractuelles"
+ },
+ {
+  "en": "consumer / trader",
+  "nl": "consument / handelaar",
+  "fr": "consommateur / professionnel",
+  "note": "NL terms may say 'ondernemer'."
+ },
+ {
+  "en": "legal guarantee (digital content)",
+  "nl": "wettelijke garantie / conformiteit van digitale inhoud",
+  "fr": "garantie légale de conformité des contenus numériques",
+  "note": "NL BW 7:50aa and following; FR L224-25-12 and following, not the goods articles."
+ },
+ {
+  "en": "limitation of liability",
+  "nl": "beperking van aansprakelijkheid",
+  "fr": "limitation de responsabilité"
+ },
+ {
+  "en": "termination",
+  "nl": "beëindiging (opzegging)",
+  "fr": "résiliation",
+  "note": "NL 'ontbinding' and FR 'résolution' are for breach only."
+ },
+ {
+  "en": "governing law / competent court",
+  "nl": "toepasselijk recht / bevoegde rechter",
+  "fr": "droit applicable / juridiction compétente"
+ },
+ {
+  "en": "dispute resolution body",
+  "nl": "geschilleninstantie",
+  "fr": "médiateur de la consommation",
+  "note": "Use brand names such as 'De Geschillencommissie' only if BooksAtlas is affiliated."
+ },
+ {
+  "en": "GDPR",
+  "nl": "AVG",
+  "fr": "RGPD"
+ },
+ {
+  "en": "controller",
+  "nl": "verwerkingsverantwoordelijke",
+  "fr": "responsable du traitement"
+ },
+ {
+  "en": "processor",
+  "nl": "verwerker",
+  "fr": "sous-traitant"
+ },
+ {
+  "en": "personal data",
+  "nl": "persoonsgegevens",
+  "fr": "données à caractère personnel"
+ },
+ {
+  "en": "legal basis",
+  "nl": "rechtsgrond",
+  "fr": "base légale"
+ },
+ {
+  "en": "legitimate interest",
+  "nl": "gerechtvaardigd belang",
+  "fr": "intérêt légitime"
+ },
+ {
+  "en": "retention period",
+  "nl": "bewaartermijn",
+  "fr": "durée de conservation"
+ },
+ {
+  "en": "data subject rights",
+  "nl": "recht van inzage, rectificatie, gegevenswissing, beperking, overdraagbaarheid, bezwaar",
+  "fr": "droit d'accès, de rectification, à l'effacement, à la limitation, à la portabilité, d'opposition",
+  "note": "FR adds 'directives relatives au sort des données après le décès'."
+ },
+ {
+  "en": "supervisory authority",
+  "nl": "Autoriteit Persoonsgegevens (AP); BE: Gegevensbeschermingsautoriteit (GBA)",
+  "fr": "CNIL (FR) ; Autorité de protection des données (APD, BE)"
+ },
+ {
+  "en": "strictly necessary cookies",
+  "nl": "functionele (strikt noodzakelijke) cookies",
+  "fr": "traceurs strictement nécessaires"
+ },
+ {
+  "en": "analytics cookies",
+  "nl": "analytische cookies",
+  "fr": "traceurs de mesure d'audience"
+ },
+ {
+  "en": "KvK number",
+  "nl": "KvK-nummer",
+  "fr": "numéro d'inscription au registre du commerce néerlandais (KvK)"
+ },
+ {
+  "en": "VAT identification number",
+  "nl": "btw-identificatienummer",
+  "fr": "numéro de TVA intracommunautaire",
+  "note": "NL: not the BSN-based omzetbelastingnummer."
+ },
+ {
+  "en": "registered office",
+  "nl": "vestigingsadres",
+  "fr": "siège social"
+ },
+ {
+  "en": "publication director",
+  "nl": "(not used on NL websites)",
+  "fr": "directeur de la publication"
+ },
+ {
+  "en": "hosting provider",
+  "nl": "hostingprovider",
+  "fr": "hébergeur"
+ },
+ {
+  "en": "version date (legal pages)",
+  "nl": "Versie van [datum]",
+  "fr": "Version en vigueur au [date]"
+ },
+ {
+  "en": "fixed book price",
+  "nl": "vaste boekenprijs",
+  "fr": "prix unique du livre numérique",
+  "note": "NL law does not cover e-books. FR loi 2011-590 does. BE: FWB decree."
+ }
+]

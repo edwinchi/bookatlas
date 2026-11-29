@@ -32,3 +32,5 @@ export function useT() {
     formatDate: (d: Date | number | string, o?: Intl.DateTimeFormatOptions) => fd(d, o, lang),
   };
 }
+
+export { rich } from './rich';

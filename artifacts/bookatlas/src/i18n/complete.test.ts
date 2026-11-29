@@ -21,7 +21,7 @@ const lit = String.raw`'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|\x60((?:[^\x60\\$
 const unq = (m: RegExpMatchArray, i: number) => (m[i] ?? m[i + 1] ?? m[i + 2] ?? '').replace(/\\(.)/g, '$1');
 export function keysIn(code: string): string[] {
   const keys: string[] = [];
-  for (const m of code.matchAll(new RegExp(String.raw`(?<![\w.])t\(\s*(?:${lit})`, 'g'))) keys.push(unq(m, 1));
+  for (const m of code.matchAll(new RegExp(String.raw`(?<![\w.])tk?\(\s*(?:${lit})`, 'g'))) keys.push(unq(m, 1));
   for (const m of code.matchAll(new RegExp(String.raw`(?<![\w.])tn\(\s*[^,]+,\s*(?:${lit})\s*,\s*(?:${lit})`, 'g'))) keys.push(`${unq(m, 1)}|${unq(m, 4)}`);
   return keys;
 }
@@ -61,5 +61,5 @@ for (const lang of ['nl', 'fr']) {
 }
 
 test('the scanner finds keys', () => {
-  assert.deepEqual(keysIn(`t('Add to cart'); x.t('no'); tn(n, "{n} book", '{n} books'); t(\`Hi {name}\`, { name }); format('x')`), ['Add to cart', 'Hi {name}', '{n} book|{n} books']);
+  assert.deepEqual(keysIn(`t('Add to cart'); x.t('no'); tk('Menu item'); tn(n, "{n} book", '{n} books'); t(\`Hi {name}\`, { name }); format('x')`), ['Add to cart', 'Menu item', 'Hi {name}', '{n} book|{n} books']);
 });

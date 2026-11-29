@@ -62,6 +62,11 @@ export function translate(key: string, vars?: Vars, lang: Lang = current): strin
   return fill(found ?? shown(key), vars);
 }
 export const t = (key: string, vars?: Vars) => translate(key, vars);
+/**
+ * Marks English text that is defined away from the screen (a list of menu items at the top of a file) so the
+ * completeness test finds it; the screen shows it with t(item.label). It returns the text unchanged.
+ */
+export const tk = <S extends string>(key: S): S => key;
 
 /**
  * Singular or plural by the count, with the language's own rules (French says "1 livre", "0 livre").

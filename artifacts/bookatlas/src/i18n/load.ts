@@ -11,7 +11,14 @@ export async function loadLang(lang: Lang): Promise<void> {
   setDictionary(lang, Object.assign({}, ...parts));
 }
 
-const showLang = (lang: Lang) => { try { document.documentElement.lang = lang; } catch { /* no document */ } };
+/**
+ * <html lang>, and a small cookie so the server answers in the same language (its messages and e-mails).
+ * Strictly necessary (it only remembers a choice), so it needs no consent.
+ */
+const showLang = (lang: Lang) => {
+  try { document.documentElement.lang = lang; } catch { /* no document */ }
+  try { document.cookie = `ba_lang=${lang}; path=/; max-age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`; } catch { /* no cookies */ }
+};
 
 /** Switch the site's language: loads its text, redraws, remembers the choice and sets <html lang>. */
 export async function changeLang(lang: Lang): Promise<void> {
