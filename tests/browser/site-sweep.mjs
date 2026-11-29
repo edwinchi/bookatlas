@@ -9,14 +9,14 @@ const results = [];
 const errors = [];
 const ok = (name, pass, detail = '') => results.push({ name, pass, detail });
 
-async function fresh(viewport = { width: 1366, height: 900 }) {
+async function fresh(viewport = { width: 1366, height: 900 }, path = '') {
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   // Not 'networkidle': the live site keeps connections open (analytics, sign-in), so the network is never quiet.
   // The page is ready once its heading is there and the catalogue request has answered.
   const catalogue = page.waitForResponse((r) => r.url().includes('/api/catalog/search'), { timeout: 20000 }).catch(() => null);
-  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.goto(base + path, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#landing-title', { timeout: 20000 });
   await catalogue;
   await page.waitForLoadState('load').catch(() => {});
@@ -151,11 +151,15 @@ for (const [menu, item, check] of [
   // Language and currency.
   // Prices are in euros, the currency of every checkout (2026-11-28; the symbol-only switch was removed).
   ok('Prices are shown in euros only', !/[$£¥]\d/.test(await page.locator('main').innerText()) && /€\d/.test(await page.locator('main').innerText()));
-  await page.getByLabel('Language').first().click();
-  await page.getByRole('option', { name: 'Nederlands' }).click();
-  await page.waitForTimeout(200);
-  const prefs = await page.evaluate(() => Object.entries(localStorage).find(([k]) => /prefer/i.test(k))?.[1] ?? '');
-  ok('Language persists', /"nl"/.test(prefs), prefs);
+  // Dutch and French (2026-11-29): the choice stays hidden until the whole site is translated; ?lang= opens it for testing.
+  ok('Language choice hidden until released', (await page.locator('header').getByLabel('Language').count()) === 0);
+  {
+    const nl = await fresh(undefined, '/?lang=nl');
+    ok('?lang=nl sets the page language', (await nl.evaluate(() => document.documentElement.lang)) === 'nl');
+    ok('Testers see the language choice, in Dutch', (await nl.locator('header').getByLabel('Taal').count()) > 0);
+    await nl.evaluate(() => localStorage.removeItem('bookatlas:lang'));
+    await nl.close();
+  }
   // Utility row.
   const status = await page.getByRole('status').first().innerText().catch(() => '');
   ok('Utility row shows sign-in status', /Sign-in is temporarily unavailable|next chapter|Signed in/.test(status), status.slice(0, 60));

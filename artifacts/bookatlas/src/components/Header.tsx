@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { LanguagePicker } from '../i18n/LanguagePicker';
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { 
   Search, 
@@ -96,8 +97,6 @@ interface HeaderProps {
   onOpenDocs: () => void;
   currency: string;
   setCurrency: (c: string) => void;
-  language?: 'en' | 'nl';
-  setLanguage?: (lang: 'en' | 'nl') => void;
   isAdminAuthenticated: boolean;
   adminEmail: string;
   onOpenAdminAuth: (featureName: string, callback?: () => void) => void;
@@ -128,8 +127,6 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenDocs,
   currency,
   setCurrency,
-  language = 'en',
-  setLanguage,
   isAdminAuthenticated,
   adminEmail,
   onOpenAdminAuth,
@@ -338,16 +335,7 @@ export const Header: React.FC<HeaderProps> = ({
                 { label: 'Lock administrator session', icon: Lock, onSelect: onAdminLogout },
               ] }] }]} />
             )}
-            {setLanguage && (
-              <label className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-700 hover:border-slate-300">
-                <Globe className="h-3.5 w-3.5 text-indigo-600" aria-hidden />
-                <span className="sr-only">Language</span>
-                <SelectBox value={language} onChange={(e) => setLanguage(e.target.value as 'en' | 'nl')} className="bg-transparent text-xs font-semibold focus:outline-hidden cursor-pointer">
-                  <option value="en">English</option>
-                  <option value="nl">Nederlands</option>
-                </SelectBox>
-              </label>
-            )}
+            <LanguagePicker />
             <span className="flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700" title="Every price is in euros, VAT included; your card converts it if needed.">Prices in € (EUR)</span>
           </div>
         </div>
@@ -727,12 +715,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div id="bookstore-mobile-menu" className="lg:hidden max-h-[calc(100dvh-8rem)] overflow-y-auto bg-white border-t border-slate-200 px-4 py-3 space-y-2">
           <button onClick={() => { setActiveTab('library'); setMobileMenuOpen(false); }} className="min-h-12 w-full rounded-lg bg-slate-50 px-3 text-left font-semibold text-slate-900">My Bookshelf</button>
           <button onClick={() => { onOpenWishlist(); setMobileMenuOpen(false); }} className="min-h-12 w-full rounded-lg bg-slate-50 px-3 text-left font-semibold text-slate-900">Wishlist{wishlistCount ? ` (${wishlistCount})` : ''}</button>
-          {setLanguage && <label className="flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium text-slate-800">
-            <span>Language</span>
-            <SelectBox value={language} onChange={event => setLanguage(event.target.value as 'en' | 'nl')} aria-label="Language" className="min-h-11 rounded-lg border border-slate-300 bg-white px-2">
-              <option value="en">English</option><option value="nl">Nederlands</option>
-            </SelectBox>
-          </label>}
+          <LanguagePicker variant="row" />
           <p className="flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium text-slate-800">
             <span>Currency</span><span className="text-slate-600">Prices in € (EUR), VAT included</span>
           </p>

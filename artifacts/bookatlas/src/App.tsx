@@ -1,4 +1,5 @@
 import { lazyPage } from './utils/lazyPage';
+import { useLang } from './i18n';
 import { ErrorBoundary } from './components/error-boundary';
 import { showRequirements, type RequirementsTab } from './utils/requirementsLink';
 import { AuthorProfileModal } from './components/AuthorProfileModal';
@@ -161,7 +162,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   const [, setCurrency] = useState<string>(() => readStorePreferences().currency);
   const currency = 'EUR';
   const currencySymbol = '€';
-  const [language, setLanguage] = useState<StoreLanguage>(() => readStorePreferences().language);
+  // The site language comes from src/i18n now (2026-11-29); these screens still take the old en/nl value.
+  const siteLang = useLang();
+  const language: StoreLanguage = siteLang === 'nl' ? 'nl' : 'en';
 
   useEffect(() => {
     try {
@@ -793,8 +796,6 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         onOpenDocs={() => setIsDocsOpen(true)}
         currency={currency}
         setCurrency={setCurrency}
-        language={language}
-        setLanguage={setLanguage}
         isAdminAuthenticated={isAdminAuthenticated}
         adminEmail={adminEmail}
         onOpenAdminAuth={openAdminAuthForFeature}
