@@ -48,6 +48,9 @@ async function openMenu(page, label) {
   const page = await fresh();
   const btn = await openMenu(page, 'Bookstore');
   ok('Store menu opens on click', (await btn.getAttribute('aria-expanded')) === 'true');
+  // A person reads the menu before pressing Escape. Pressing it within the hover-open delay (80 ms) lets the library's
+  // pending hover-open fire after the close, which only a script is fast enough to do.
+  await page.waitForTimeout(250);
   await page.keyboard.press('Escape');
   // The menu closes on Escape a moment later (its close animation); wait for it rather than a fixed pause.
   // Polled through the locator (not an element handle): the header can re-render as sign-in finishes loading.
