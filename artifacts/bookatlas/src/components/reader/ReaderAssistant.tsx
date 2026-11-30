@@ -110,12 +110,12 @@ const Spinner = ({ label }: { label: string }) => <p className="flex items-cente
 const Err = ({ text }: { text: string }) => (text ? <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">{text}</p> : null);
 
 /** Renders "[2]" in an answer as a link to that source. */
-function withCitations(text: string, sources: AskResult['sources'], onJump: (c: number, p: number) => void) {
+function withCitations(text: string, sources: AskResult['sources'], onJump: (c: number, p: number) => void, t: ReturnType<typeof useT>['t']) {
   return text.split(/(\[\d{1,2}\])/g).map((part, i) => {
     const m = /^\[(\d{1,2})\]$/.exec(part);
     const src = m && sources.find((s) => s.n === Number(m[1]));
     return src
-      ? <button key={i} type="button" onClick={() => onJump(src.chapterIndex, src.paragraphIndex)} title={`${src.chapterTitle}: ${src.excerpt}`} className="mx-0.5 rounded bg-indigo-100 px-1 text-[10px] font-bold text-indigo-700 hover:bg-indigo-200 cursor-pointer">{part}</button>
+      ? <button key={i} type="button" onClick={() => onJump(src.chapterIndex, src.paragraphIndex)} title={t('{chapter}: {excerpt}', { chapter: src.chapterTitle, excerpt: src.excerpt })} className="mx-0.5 rounded bg-indigo-100 px-1 text-[10px] font-bold text-indigo-700 hover:bg-indigo-200 cursor-pointer">{part}</button>
       : <React.Fragment key={i}>{part}</React.Fragment>;
   });
 }
@@ -152,7 +152,7 @@ function AskTab({ api, bookId, chapterIndex, onRemaining, onJump }: { api: Api; 
             <p className="ml-8 rounded-2xl rounded-br-sm bg-indigo-600 px-3 py-2 text-xs text-white">{turn.q}</p>
             {turn.a ? (
               <div className="mr-4 space-y-2 rounded-2xl rounded-bl-sm bg-slate-100 px-3 py-2 text-xs leading-relaxed text-slate-800">
-                <p className="whitespace-pre-line">{withCitations(turn.a.answer, turn.a.sources, onJump)}</p>
+                <p className="whitespace-pre-line">{withCitations(turn.a.answer, turn.a.sources, onJump, t)}</p>
                 {turn.a.sources.some((s) => s.cited) && (
                   <details className="text-[11px] text-slate-600">
                     <summary className="cursor-pointer font-semibold">{t('Sources')}</summary>

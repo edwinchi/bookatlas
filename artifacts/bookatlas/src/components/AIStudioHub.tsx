@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Book } from '../types';
 import { pressable } from '../utils/pressable';
+import { useT } from '../i18n';
 
 interface AIStudioHubProps {
   isOpen: boolean;
@@ -42,6 +43,7 @@ export function AIStudioHub({
   isAdminAuthenticated,
   onOpenAdminAuth
 }: AIStudioHubProps) {
+  const { t } = useT();
   if (!isOpen) return null;
 
   const handleVideoClick = () => {
@@ -49,7 +51,7 @@ export function AIStudioHub({
     if (isAdminAuthenticated) {
       onOpenVideo();
     } else {
-      onOpenAdminAuth('Veo AI Cover Image-to-Video Animator Studio', () => {
+      onOpenAdminAuth(t('Veo AI Cover Image-to-Video Animator Studio'), () => {
         onOpenVideo();
       });
     }
@@ -60,14 +62,14 @@ export function AIStudioHub({
     if (isAdminAuthenticated) {
       onOpenDocs();
     } else {
-      onOpenAdminAuth('Official Platform Specifications & Architecture Export', () => {
+      onOpenAdminAuth(t('Official Platform Specifications & Architecture Export'), () => {
         onOpenDocs();
       });
     }
   };
 
   return (
-    <AppModal onClose={onClose} label={'AI studio'} overlayClassName="z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
+    <AppModal onClose={onClose} label={t('AI studio')} overlayClassName="z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
       <div className="bg-slate-900 text-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-800 flex flex-col overflow-hidden">
         
         {/* Header */}
@@ -77,16 +79,16 @@ export function AIStudioHub({
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                  BooksAtlas AI Studio & Multi-Modal Hub
+                  {t('BooksAtlas AI Studio & Multi-Modal Hub')}
                 </h2>
                 <span className="bg-indigo-500/20 text-indigo-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-400/30">
-                  Google Gemini Ecosystem
+                  {t('Google Gemini Ecosystem')}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Atlantean Globals Services (Zwolle, Netherlands)
+                {t('Atlantean Globals Services (Zwolle, Netherlands)')}
               </p>
             </div>
           </div>
@@ -117,15 +119,15 @@ export function AIStudioHub({
               </div>
               <div>
                 <h3 className="text-base font-bold text-white group-hover:text-indigo-300 transition-colors">
-                  Multi-Turn Gemini Literary Chatbot
+                  {t('Multi-Turn Gemini Literary Chatbot')}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  Scrollable thread with configurable personas (Senior Scholar, Dutch Curator, Writing Coach) and multi-model toggle (3.1 Pro, 3.5 Flash, 3.1 Flash Lite).
+                  {t('Scrollable thread with configurable personas (Senior Scholar, Dutch Curator, Writing Coach) and multi-model toggle (3.1 Pro, 3.5 Flash, 3.1 Flash Lite).')}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-indigo-400 group-hover:text-indigo-300 mt-4">
-              <span>Open Literary Chat</span>
+              <span>{t('Open Literary Chat')}</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </div>
@@ -145,15 +147,15 @@ export function AIStudioHub({
               </div>
               <div>
                 <h3 className="text-base font-bold text-white group-hover:text-violet-300 transition-colors">
-                  Real-Time Live Voice Dialogue Companion
+                  {t('Real-Time Live Voice Dialogue Companion')}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  Hands-free spoken conversations with visual audio waveforms, your device's installed voices, and conversational transcripts.
+                  {t("Hands-free spoken conversations with visual audio waveforms, your device's installed voices, and conversational transcripts.")}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-violet-400 group-hover:text-violet-300 mt-4">
-              <span>Launch Live Voice</span>
+              <span>{t('Launch Live Voice')}</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </div>
@@ -170,7 +172,7 @@ export function AIStudioHub({
                 <div className="flex items-center gap-1.5">
                   {!isAdminAuthenticated && (
                     <span className="text-[9px] font-bold text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-800/60 flex items-center gap-1">
-                      <Lock className="w-2.5 h-2.5" /> Admin Only
+                      <Lock className="w-2.5 h-2.5" /> {t('Admin Only')}
                     </span>
                   )}
                   <span className="text-[10px] font-bold uppercase tracking-wider text-pink-400 bg-pink-950/60 px-2.5 py-1 rounded-full border border-pink-800/50">
@@ -180,15 +182,15 @@ export function AIStudioHub({
               </div>
               <div>
                 <h3 className="text-base font-bold text-white group-hover:text-pink-300 transition-colors">
-                  Veo Cover Image-to-Video Animator
+                  {t('Veo Cover Image-to-Video Animator')}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  Transform static book covers into 16:9 cinematic store trailers and 9:16 vertical reels with atmospheric particles, lighting, and MP4 downloads.
+                  {t('Transform static book covers into 16:9 cinematic store trailers and 9:16 vertical reels with atmospheric particles, lighting, and MP4 downloads.')}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-pink-400 group-hover:text-pink-300 mt-4">
-              <span>{isAdminAuthenticated ? 'Animate Video Trailers' : 'Unlock Video Studio (Admin)'}</span>
+              <span>{isAdminAuthenticated ? t('Animate Video Trailers') : t('Unlock Video Studio (Admin)')}</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </div>}
@@ -208,15 +210,15 @@ export function AIStudioHub({
               </div>
               <div>
                 <h3 className="text-base font-bold text-white group-hover:text-sky-300 transition-colors">
-                  Google Search Grounding Literary Radar
+                  {t('Google Search Grounding Literary Radar')}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  Real-time European bestseller charts (CPNB Netherlands), Booker & Nobel prize updates, and streaming adaptations with verified citation links.
+                  {t('Real-time European bestseller charts (CPNB Netherlands), Booker & Nobel prize updates, and streaming adaptations with verified citation links.')}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1 text-xs font-bold text-sky-400 group-hover:text-sky-300 mt-4">
-              <span>Explore Live Trends</span>
+              <span>{t('Explore Live Trends')}</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </div>
@@ -231,23 +233,23 @@ export function AIStudioHub({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h4 className="text-sm font-bold text-white">Full Project Documentation & Specifications</h4>
+                <h4 className="text-sm font-bold text-white">{t('Full Project Documentation & Specifications')}</h4>
                 {!isAdminAuthenticated && (
                   <span className="text-[10px] bg-amber-950/80 text-amber-300 font-bold px-2 py-0.5 rounded-full border border-amber-800/60 flex items-center gap-1">
-                    <Lock className="w-2.5 h-2.5" /> Admin Only
+                    <Lock className="w-2.5 h-2.5" /> {t('Admin Only')}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400">Download complete architecture in Microsoft Word (.docx) & PDF (.pdf)</p>
+              <p className="text-xs text-slate-400">{t('Download complete architecture in Microsoft Word (.docx) & PDF (.pdf)')}</p>
             </div>
           </div>
 
           <button
             onClick={handleDocsClick}
-            className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md cursor-pointer transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+            className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md cursor-pointer transition-colors flex items-center justify-center gap-2 sm:whitespace-nowrap"
           >
             {isAdminAuthenticated ? <FileText className="w-4 h-4" /> : <Lock className="w-4 h-4 text-amber-300" />}
-            <span>{isAdminAuthenticated ? 'Open & Download Docs' : 'Admin Unlock & Download'}</span>
+            <span>{isAdminAuthenticated ? t('Open & Download Docs') : t('Admin Unlock & Download')}</span>
           </button>
         </div>}
 

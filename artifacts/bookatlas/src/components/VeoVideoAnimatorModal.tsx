@@ -19,6 +19,8 @@ import {
   Eye
 } from 'lucide-react';
 import { Book, GeneratedVideoItem, VeoGenerationRequest } from '../types';
+import { useT } from '../i18n';
+import { tk } from '../i18n/core';
 
 interface VeoVideoAnimatorModalProps {
   isOpen: boolean;
@@ -27,17 +29,18 @@ interface VeoVideoAnimatorModalProps {
 }
 
 const MOTION_STYLES = [
-  { id: 'cinematic_zoom', name: 'Cinematic Parallax Zoom', desc: 'Slow, dramatic camera push-in with depth separation' },
-  { id: 'atmospheric_fog', name: 'Volumetric Fog & Golden Light', desc: 'Floating dust motes and warm European sun rays' },
-  { id: 'neon_glow', name: 'Cyberpunk Shimmer & Pulse', desc: 'Subtle neon edge glows and refractive light flares' },
-  { id: 'page_flurry', name: 'Book Page Flurry & Wind Reveal', desc: 'Magical fluttering pages dissolving into the illustration' },
-  { id: 'watercolor_reveal', name: 'Dutch Oil Painting In-Motion', desc: 'Textured canvas brushstrokes gently breathing' }
+  { id: 'cinematic_zoom', name: tk('Cinematic Parallax Zoom'), desc: tk('Slow, dramatic camera push-in with depth separation') },
+  { id: 'atmospheric_fog', name: tk('Volumetric Fog & Golden Light'), desc: tk('Floating dust motes and warm European sun rays') },
+  { id: 'neon_glow', name: tk('Cyberpunk Shimmer & Pulse'), desc: tk('Subtle neon edge glows and refractive light flares') },
+  { id: 'page_flurry', name: tk('Book Page Flurry & Wind Reveal'), desc: tk('Magical fluttering pages dissolving into the illustration') },
+  { id: 'watercolor_reveal', name: tk('Dutch Oil Painting In-Motion'), desc: tk('Textured canvas brushstrokes gently breathing') }
 ];
 
 export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimatorModalProps) {
+  const { t } = useT();
   const [selectedBook, setSelectedBook] = useState<Book | null>(books[0] || null);
   const [customImageUrl, setCustomImageUrl] = useState('');
-  const [customPrompt, setCustomPrompt] = useState('Slow elegant camera push-in on book illustration with volumetric lighting, atmospheric haze, subtle dust motes and dramatic motion graphics');
+  const [customPrompt, setCustomPrompt] = useState(() => t('Slow elegant camera push-in on book illustration with volumetric lighting, atmospheric haze, subtle dust motes and dramatic motion graphics'));
   const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
   const [resolution, setResolution] = useState<'720p' | '1080p'>('1080p');
   const [motionStyle, setMotionStyle] = useState('cinematic_zoom');
@@ -49,7 +52,7 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
   if (!isOpen) return null;
 
   const currentCoverUrl = customImageUrl || selectedBook?.coverImage || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=700&q=80';
-  const currentTitle = selectedBook?.title || 'Custom Book Presentation';
+  const currentTitle = selectedBook?.title || t('Custom Book Presentation');
 
   const handleStartGeneration = async () => {
     setIsGenerating(true);
@@ -122,7 +125,7 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
   };
 
   return (
-    <AppModal onClose={onClose} label={'Video animator'} overlayClassName="z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
+    <AppModal onClose={onClose} label={t('Video animator')} overlayClassName="z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
       <div className="bg-slate-900 text-white w-full max-w-5xl h-[90vh] max-h-[880px] rounded-2xl shadow-2xl border border-slate-800 flex flex-col overflow-hidden">
         
         {/* Header */}
@@ -132,16 +135,16 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
               <Film className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-white tracking-tight">
-                  Google Veo AI Image-to-Video Animator
+                  {t('Google Veo AI Image-to-Video Animator')}
                 </h2>
                 <span className="bg-pink-500/20 text-pink-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-pink-500/30 flex items-center gap-1">
                   <Sparkles className="w-3 h-3" /> Veo 3.1
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Model: veo-3.1-fast-generate-preview & veo-3.1-lite-generate-preview (16:9 & 9:16 aspect ratios)
+                {t('Model: veo-3.1-fast-generate-preview & veo-3.1-lite-generate-preview (16:9 & 9:16 aspect ratios)')}
               </p>
             </div>
           </div>
@@ -163,7 +166,7 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
             {/* Source Cover Selection */}
             <div>
               <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                1. Select Source Book Cover or Upload Image
+                {t('1. Select Source Book Cover or Upload Image')}
               </label>
               
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
@@ -195,7 +198,7 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
               <div className="mt-2">
                 <input
                   type="text"
-                  placeholder="Or paste any custom cover / artwork image URL..."
+                  placeholder={t('Or paste any custom cover / artwork image URL...')}
                   value={customImageUrl}
                   onChange={(e) => setCustomImageUrl(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-hidden focus:border-pink-500"
@@ -207,7 +210,7 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                  Aspect Ratio
+                  {t('Aspect Ratio')}
                 </label>
                 <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
                   <button
@@ -217,7 +220,7 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
                     }`}
                   >
                     <Tv className="w-4 h-4" />
-                    <span>16:9 (Landscape)</span>
+                    <span>{t('16:9 (Landscape)')}</span>
                   </button>
                   <button
                     onClick={() => setAspectRatio('9:16')}
@@ -226,14 +229,14 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
                     }`}
                   >
                     <Smartphone className="w-4 h-4" />
-                    <span>9:16 (Reel/Story)</span>
+                    <span>{t('9:16 (Reel/Story)')}</span>
                   </button>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                  Resolution
+                  {t('Resolution')}
                 </label>
                 <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
                   <button
@@ -259,7 +262,7 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
             {/* Motion Style Preset */}
             <div>
               <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                Cinematic Motion Style
+                {t('Cinematic Motion Style')}
               </label>
               <div className="space-y-1.5">
                 {MOTION_STYLES.map((style) => {
@@ -275,8 +278,8 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
                       }`}
                     >
                       <div>
-                        <div className="font-semibold text-slate-200">{style.name}</div>
-                        <div className="text-[10px] text-slate-400">{style.desc}</div>
+                        <div className="font-semibold text-slate-200">{t(style.name)}</div>
+                        <div className="text-[10px] text-slate-400">{t(style.desc)}</div>
                       </div>
                       {isSelected && <Check className="w-4 h-4 text-pink-400 shrink-0" />}
                     </button>
@@ -288,7 +291,7 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
             {/* Prompt Prompt */}
             <div>
               <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                Veo Animation Prompt
+                {t('Veo Animation Prompt')}
               </label>
               <textarea
                 value={customPrompt}
@@ -307,12 +310,12 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
               {isGenerating ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Veo Neural Engine Rendering ({generationProgress}%)...</span>
+                  <span>{t('Veo Neural Engine Rendering ({progress}%)...', { progress: generationProgress })}</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  <span>Animate into Cinematic Video ({aspectRatio})</span>
+                  <span>{t('Animate into Cinematic Video ({ratio})', { ratio: aspectRatio })}</span>
                 </>
               )}
             </button>
@@ -331,9 +334,9 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white">Synthesizing High-FPS Video Frames</h3>
+                  <h3 className="text-sm font-bold text-white">{t('Synthesizing High-FPS Video Frames')}</h3>
                   <p className="text-xs text-slate-400 mt-1">
-                    Generating volumetric lighting, parallax camera angles, and animated motion vectors with Google Veo...
+                    {t('Generating volumetric lighting, parallax camera angles, and animated motion vectors with Google Veo...')}
                   </p>
                 </div>
                 <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
@@ -370,10 +373,10 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
                 </div>
 
                 {/* Video Controls & Download */}
-                <div className="w-full max-w-lg flex items-center justify-between gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <div className="w-full max-w-lg flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
                   <div>
                     <h4 className="text-xs font-bold text-white">{generatedVideo.title}</h4>
-                    <p className="text-[10px] text-slate-400">Rendered in {resolution} HD • Ready for Storefront & Social Ads</p>
+                    <p className="text-[10px] text-slate-400">{t('Rendered in {resolution} HD • Ready for Storefront & Social Ads', { resolution })}</p>
                   </div>
 
                   <a
@@ -384,7 +387,7 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
                     className="px-4 py-2 bg-pink-600 hover:bg-pink-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-md cursor-pointer transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Download MP4</span>
+                    <span>{t('Download MP4')}</span>
                   </a>
                 </div>
 
@@ -398,9 +401,9 @@ export function VeoVideoAnimatorModal({ isOpen, onClose, books }: VeoVideoAnimat
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white">Cover Ready for Veo Video Synthesis</h3>
+                  <h3 className="text-sm font-bold text-white">{t('Cover Ready for Veo Video Synthesis')}</h3>
                   <p className="text-xs text-slate-400 mt-1">
-                    Select your preferred aspect ratio (16:9 for store hero displays or 9:16 for mobile marketing) and click Animate!
+                    {t('Select your preferred aspect ratio (16:9 for store hero displays or 9:16 for mobile marketing) and click Animate!')}
                   </p>
                 </div>
               </div>

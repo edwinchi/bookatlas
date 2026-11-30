@@ -18,24 +18,26 @@ import { VoiceConversationMessage } from '../types';
 import { useDeviceVoices, pickDefaultDeviceVoice, deviceVoiceLabel } from './voice/useDeviceVoices';
 
 import { SelectBox } from './ui/select-box';
+import { useT } from '../i18n';
 interface LiveVoiceCompanionModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
 export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionModalProps) {
+  const { t } = useT();
   const { supported: ttsSupported, voices: deviceVoices } = useDeviceVoices();
   const [deviceVoiceUri, setDeviceVoiceUri] = useState('');
   const deviceVoice = deviceVoices.find(v => v.voiceURI === deviceVoiceUri) || pickDefaultDeviceVoice(deviceVoices);
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [statusMessage, setStatusMessage] = useState('Tap microphone to start real-time spoken dialogue');
+  const [statusMessage, setStatusMessage] = useState(() => t('Tap microphone to start real-time spoken dialogue'));
   const [conversation, setConversation] = useState<VoiceConversationMessage[]>([
     {
       id: 'init-1',
       speaker: 'assistant',
-      text: "Hello! I am your BooksAtlas Voice Companion. Ask about books, literary ideas, or recommendations. Replies are written by AI and read aloud with a voice installed on your device.",
+      text: t('Hello! I am your BooksAtlas Voice Companion. Ask about books, literary ideas, or recommendations. Replies are written by AI and read aloud with a voice installed on your device.'),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -58,7 +60,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
 
       recognition.onstart = () => {
         setIsListening(true);
-        setStatusMessage('Listening to your voice...');
+        setStatusMessage(t('Listening to your voice...'));
       };
 
       recognition.onresult = async (event: any) => {
@@ -71,7 +73,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
       recognition.onerror = (event: any) => {
         console.warn('Speech recognition error:', event.error);
         setIsListening(false);
-        setStatusMessage('Microphone paused. Tap to speak again.');
+        setStatusMessage(t('Microphone paused. Tap to speak again.'));
       };
 
       recognition.onend = () => {
@@ -112,7 +114,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
 
     const newHistory = [...conversation, userMsg];
     setConversation(newHistory);
-    setStatusMessage('Formulating spoken response...');
+    setStatusMessage(t('Formulating spoken response...'));
 
     try {
       const response = await fetch('/api/gemini/voice-dialogue', {
@@ -130,7 +132,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
       }
 
       const data = await response.json();
-      const assistantText = data.spokenText || 'I am ready to explore our literary collection together.';
+      const assistantText = data.spokenText || t('I am ready to explore our literary collection together.');
 
       const assistantMsg: VoiceConversationMessage = {
         id: `assistant-${Date.now()}`,
@@ -140,11 +142,11 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
       };
 
       setConversation(prev => [...prev, assistantMsg]);
-      setStatusMessage(isMuted || !ttsSupported ? 'Reply received.' : `Reading reply with device voice ${deviceVoice?.name ?? ''}...`);
+      setStatusMessage(isMuted || !ttsSupported ? t('Reply received.') : t('Reading reply with device voice {name}...', { name: deviceVoice?.name ?? '' }));
       speakText(assistantText);
     } catch (err) {
       console.error('Voice dialogue error:', err);
-      const fallbackReply = "I heard your thought. BooksAtlas has thousands of remarkable eBooks and audiobooks ready in our collection!";
+      const fallbackReply = t('I heard your thought. BooksAtlas has thousands of remarkable eBooks and audiobooks ready in our collection!');
       setConversation(prev => [
         ...prev,
         {
@@ -162,7 +164,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
     if (isListening) {
       recognitionRef.current?.stop();
       setIsListening(false);
-      setStatusMessage('Voice capture stopped.');
+      setStatusMessage(t('Voice capture stopped.'));
     } else {
       if (recognitionRef.current) {
         try {
@@ -171,7 +173,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
           console.warn('Recognition start issue:', e);
         }
       } else {
-        setStatusMessage('Voice input is not supported in this browser. Use the sample question below.');
+        setStatusMessage(t('Voice input is not supported in this browser. Use the sample question below.'));
       }
     }
   };
@@ -184,7 +186,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
   };
 
   return (
-    <AppModal onClose={onClose} label={'Live voice companion'} dismissible={false} overlayClassName="z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
+    <AppModal onClose={onClose} label={t('Live voice companion')} dismissible={false} overlayClassName="z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
       <div className="bg-slate-900 text-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-800 flex flex-col overflow-hidden">
         
         {/* Header */}
@@ -194,16 +196,16 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
               <Radio className="w-5 h-5 animate-pulse" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-white tracking-tight">
-                  Voice Companion
+                  {t('Voice Companion')}
                 </h2>
                 <span className="bg-emerald-500/20 text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
-                  <Activity className="w-3 h-3" /> Device audio
+                  <Activity className="w-3 h-3" /> {t('Device audio')}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                AI text replies, spoken by your device's built-in voice. Not live Gemini audio streaming.
+                {t("AI text replies, spoken by your device's built-in voice. Not live Gemini audio streaming.")}
               </p>
             </div>
           </div>
@@ -219,7 +221,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
                   ? 'bg-rose-950/50 border-rose-800 text-rose-300'
                   : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
               }`}
-              title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
+              title={isMuted ? t('Unmute Audio') : t('Mute Audio')}
             >
               {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -268,7 +270,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
                 <Mic className="w-8 h-8" />
               )}
               <span className="text-[10px] font-bold uppercase tracking-wider mt-1">
-                {isListening ? 'Listening' : isSpeaking ? 'Speaking' : 'Tap to Talk'}
+                {isListening ? t('Listening') : isSpeaking ? t('Speaking') : t('Tap to Talk')}
               </span>
             </button>
           </div>
@@ -285,10 +287,10 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
         {/* Device Voice Selector */}
         <div className="px-6 py-3 bg-slate-950 border-t border-b border-slate-800 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
           <label htmlFor="companion-device-voice" className="text-xs font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
-            Device voice:
+            {t('Device voice:')}
           </label>
           {!ttsSupported || deviceVoices.length === 0 ? (
-            <span className="text-xs text-slate-400">{ttsSupported ? 'No device voices reported yet. Replies stay as text.' : 'Read-aloud is not supported in this browser. Replies stay as text.'}</span>
+            <span className="text-xs text-slate-400">{ttsSupported ? t('No device voices reported yet. Replies stay as text.') : t('Read-aloud is not supported in this browser. Replies stay as text.')}</span>
           ) : (
             <SelectBox
               id="companion-device-voice"
@@ -300,13 +302,13 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
               {deviceVoices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{deviceVoiceLabel(v)}</option>)}
             </SelectBox>
           )}
-          <span className="flex items-center gap-1 text-[10px] text-slate-500 whitespace-nowrap"><Headphones className="w-3 h-3" /> Studio female and male voices: Reader TTS Studio</span>
+          <span className="flex items-center gap-1 text-[10px] text-slate-500 sm:whitespace-nowrap"><Headphones className="w-3 h-3 shrink-0" /> {t('Studio female and male voices: Reader TTS Studio')}</span>
         </div>
 
         {/* Live Conversation Transcript */}
         <div className="p-4 sm:p-6 max-h-60 overflow-y-auto space-y-3 bg-slate-900/90 scrollbar-none">
           <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">
-            Transcript:
+            {t('Transcript:')}
           </div>
           {conversation.map((msg) => (
             <div
@@ -318,7 +320,7 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
               }`}
             >
               <div className="flex items-center justify-between text-[10px] font-bold mb-1 opacity-75">
-                <span>{msg.speaker === 'user' ? 'You (Voice Input)' : 'Companion (AI text, device voice)'}</span>
+                <span>{msg.speaker === 'user' ? t('You (Voice Input)') : t('Companion (AI text, device voice)')}</span>
                 <span>{msg.timestamp}</span>
               </div>
               <p>{msg.text}</p>
@@ -327,13 +329,13 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
         </div>
 
         {/* Footer Guidance */}
-        <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-          <span>Hands-free voice dialogue optimized for BooksAtlas readers.</span>
+        <div className="p-4 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-400">
+          <span>{t('Hands-free voice dialogue optimized for BooksAtlas readers.')}</span>
           <button
-            onClick={() => handleUserUtterance("What are today's top curated recommendations across Europe?")}
+            onClick={() => handleUserUtterance(t("What are today's top curated recommendations across Europe?"))}
             className="text-violet-400 hover:text-violet-300 font-semibold cursor-pointer"
           >
-            Try sample question &rarr;
+            {t('Try sample question →')}
           </button>
         </div>
 

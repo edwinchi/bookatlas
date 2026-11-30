@@ -204,7 +204,7 @@ function GroupView({ api, id, chapters, chapterIndex, onBack }: { api: Api; id: 
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} aria-label={t('Write to the group')} placeholder={t('What do you think so far?')}
           className="w-full rounded-lg border border-slate-200 p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" />
         <div className="flex items-center justify-between gap-2">
-          <SelectBox value={about} onChange={(e) => setAbout(e.target.value as 'chapter' | 'general')} aria-label={t('About')}
+          <SelectBox value={about} onChange={(e) => setAbout(e.target.value as 'chapter' | 'general')} aria-label={t('post topic::About')}
             className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px]">
             <option value="chapter">{t('About {chapter}', { chapter: chapterName(chapterIndex).slice(0, 40) })}</option>
             <option value="general">{t('About the whole book (no spoilers)')}</option>

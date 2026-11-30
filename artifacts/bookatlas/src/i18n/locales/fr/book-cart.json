@@ -89,7 +89,7 @@
   "Gemini AI is analyzing narrative arcs and themes...": "Gemini AI analyse l’intrigue et les thèmes…",
   "Generate a custom dramatic teaser customized for your preferred mood before opening the chapter.": "Générez un teaser dramatique dans l’ambiance de votre choix avant d’ouvrir le chapitre.",
   "Generate {mood} Teaser": "Générer un teaser ({mood})",
-  "Generated from an uploaded source and reviewed by a BooksAtlas editor. No reader ratings yet.": "Généré à partir d’une source importée et vérifié par un éditeur BooksAtlas. Pas encore de notes de lecteurs.",
+  "Generated from an uploaded source and reviewed by a BooksAtlas editor. No reader ratings yet.": "Généré à partir d’une source importée et vérifié par la rédaction BooksAtlas. Pas encore de notes de lecteurs.",
   "Generating PDF...": "Création du PDF…",
   "Get an AI-generated 5-minute executive summary, key themes, and a dynamic story preview for this book.": "Obtenez un résumé de 5 minutes généré par IA, les thèmes principaux et un aperçu dynamique de l’histoire de ce livre.",
   "Have a promo code? Pay by card and enter it on the secure payment page.": "Vous avez un code promo ? Payez par carte et saisissez-le sur la page de paiement sécurisée.",
@@ -250,9 +250,9 @@
   "mood::bedtime": "apaisant",
   "mood::cinematic": "cinématographique",
   "mood::suspense": "suspense",
-  "{books} ({number}) is refunded through Stripe to the buyer's payment method. When Stripe confirms, the book returns to preview only and the invoice is marked Refunded.": "{books} ({number}) est remboursé via Stripe sur le moyen de paiement de l’acheteur. Dès la confirmation de Stripe, seul l’extrait du livre reste accessible et la facture est marquée Remboursé.",
+  "{books} ({number}) is refunded through Stripe to the buyer's payment method. When Stripe confirms, the book returns to preview only and the invoice is marked Refunded.": "{books} ({number}) est remboursé via Stripe sur le moyen de paiement de l’acheteur. Dès la confirmation de Stripe, seul l’extrait du livre reste accessible et la facture est marquée « Remboursé ».",
   "{books} · {total} · {number}. You can ask until {date}.": "{books} · {total} · {number}. Vous pouvez en faire la demande jusqu’au {date}.",
-  "{count} of 20 books": "{count} livres sur 20",
+  "{count} of 20 books": "{count} sur 20 livres",
   "{date} · {total} incl. {vat} VAT · {number}": "{date} · {total} dont {vat} de TVA · {number}",
   "{email} • Saved in this browser": "{email} • Enregistré dans ce navigateur",
   "{hours} hours": "{hours} h",
@@ -263,7 +263,7 @@
   "{name}: books and audiobooks | BooksAtlas": "{name} : livres et livres audio | BooksAtlas",
   "{number} · bought {date} · {buyer}": "{number} · acheté le {date} · {buyer}",
   "{n} book on BooksAtlas|{n} books on BooksAtlas": "{n} livre sur BooksAtlas|{n} livres sur BooksAtlas",
-  "{n} follower|{n} followers": "{n} personne suit cet auteur|{n} personnes suivent cet auteur",
+  "{n} follower|{n} followers": "{n} abonné|{n} abonnés",
   "{n} saved insights|{n} saved insights": "{n} idée enregistrée|{n} idées enregistrées",
   "{pages} Pages / ~{words} words": "{pages} pages / ~{words} mots",
   "{percent}% Done": "{percent} % terminé",
@@ -271,5 +271,7 @@
   "{rating} from {n} reader review|{rating} from {n} reader reviews": "{rating} d’après {n} avis de lecteur|{rating} d’après {n} avis de lecteurs",
   "{title} by {author} ({url})": "{title} de {author} ({url})",
   "“{quote}” — {title}, {author}": "« {quote} » — {title}, {author}",
-  "• Narrated by <0>{narrator}</0>": "• Lu par <0>{narrator}</0>"
+  "• Narrated by <0>{narrator}</0>": "• Lu par <0>{narrator}</0>",
+  "Copied": "Copié",
+  "Please retry.": "Veuillez réessayer."
 }

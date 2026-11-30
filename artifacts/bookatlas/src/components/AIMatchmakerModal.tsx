@@ -13,6 +13,17 @@ import {
   Bot
 } from 'lucide-react';
 import { Book, AIMatchResult } from '../types';
+import { useT } from '../i18n';
+import { tk } from '../i18n/core';
+
+const SAMPLE_PROMPTS = [
+  tk('🌍 Afrofuturism, Dogon stellar mysteries & African speculative fiction'),
+  tk('👁️ Kemetic sacred science, 42 Laws of Ma\'at & ancient Egyptian wisdom'),
+  tk('🧘 Kundalini, chakra energy alignment & higher dimensional consciousness'),
+  tk('📚 Gripping historical novel set in Amsterdam or European Golden Age'),
+  tk('🚀 Hard sci-fi with cosmic wormholes & deep space astronomy'),
+  tk('💡 Mind mastery, bio-resonance & spiritual awakening practices'),
+];
 
 interface AIMatchmakerModalProps {
   isOpen: boolean;
@@ -44,6 +55,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
   const [matchedResults, setMatchedResults] = useState<LocalMatchItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [aiNote, setAiNote] = useState<string | null>(null);
+  const { t, formatPrice } = useT();
 
   if (!isOpen) return null;
 
@@ -58,14 +70,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
   };
   const symbol = getCurrencySymbol(currency);
 
-  const samplePrompts = [
-    '🌍 Afrofuturism, Dogon stellar mysteries & African speculative fiction',
-    '👁️ Kemetic sacred science, 42 Laws of Ma\'at & ancient Egyptian wisdom',
-    '🧘 Kundalini, chakra energy alignment & higher dimensional consciousness',
-    '📚 Gripping historical novel set in Amsterdam or European Golden Age',
-    '🚀 Hard sci-fi with cosmic wormholes & deep space astronomy',
-    '💡 Mind mastery, bio-resonance & spiritual awakening practices'
-  ];
+  const samplePrompts = SAMPLE_PROMPTS.map((p) => t(p));
 
   const handleMatch = async (query: string) => {
     setIsSearching(true);
@@ -127,37 +132,37 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
       if (q.includes('amsterdam') || q.includes('netherlands') || q.includes('dutch') || q.includes('europe')) {
         if (b.tags.some(t => t.toLowerCase().includes('amsterdam') || t.toLowerCase().includes('dutch') || t.toLowerCase().includes('europe'))) {
           score += 48;
-          reasons.push('Richly grounded in European cultural history and atmospheric Dutch locales');
+          reasons.push(t('Richly grounded in European cultural history and atmospheric Dutch locales'));
         }
       }
       if (q.includes('sci-fi') || q.includes('space') || q.includes('stars') || q.includes('cosmic')) {
         if (b.genres.includes('Sci-Fi & Fantasy')) {
           score += 45;
-          reasons.push('Features deep celestial world-building & astronomical intrigue');
+          reasons.push(t('Features deep celestial world-building & astronomical intrigue'));
         }
       }
       if (q.includes('habit') || q.includes('productivity') || q.includes('mindset') || q.includes('success')) {
         if (b.primaryGenre === 'Self-Improvement' || b.primaryGenre === 'Business & Leadership') {
           score += 48;
-          reasons.push('Actionable framework backed by cognitive science and behavioral psychology');
+          reasons.push(t('Actionable framework backed by cognitive science and behavioral psychology'));
         }
       }
       if (q.includes('romance') || q.includes('love') || q.includes('baking') || q.includes('paris') || q.includes('cozy')) {
         if (b.primaryGenre === 'Romance' || b.genres.includes('Romance')) {
           score += 46;
-          reasons.push('Heartwarming romantic setting with lovable, relatable protagonists');
+          reasons.push(t('Heartwarming romantic setting with lovable, relatable protagonists'));
         }
       }
       if (q.includes('mystery') || q.includes('detective') || q.includes('london') || q.includes('crime')) {
         if (b.primaryGenre === 'Mystery & Suspense') {
           score += 47;
-          reasons.push('Puzzles, Gothic atmosphere, and high-stakes investigation');
+          reasons.push(t('Puzzles, Gothic atmosphere, and high-stakes investigation'));
         }
       }
       if (q.includes('philosophy') || q.includes('stoic') || q.includes('calm') || q.includes('stress')) {
         if (b.tags.includes('Stoicism') || b.tags.includes('Philosophy')) {
           score += 49;
-          reasons.push('Practical stoic mindfulness practices for peace of mind and resilience');
+          reasons.push(t('Practical stoic mindfulness practices for peace of mind and resilience'));
         }
       }
 
@@ -166,7 +171,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
       words.forEach(w => {
         if (b.synopsis.toLowerCase().includes(w) || b.tags.some(t => t.toLowerCase().includes(w))) {
           score += 15;
-          if (reasons.length === 0) reasons.push(`Matches your interest in "${w}"`);
+          if (reasons.length === 0) reasons.push(t('Matches your interest in "{w}"', { w }));
         }
       });
 
@@ -174,7 +179,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
         results.push({
           book: b,
           matchScore: Math.min(99, score),
-          matchReason: reasons[0] || 'Strong thematic alignment with your literary mood and preferences.',
+          matchReason: reasons[0] || t('Strong thematic alignment with your literary mood and preferences.'),
           keyHighlights: b.tags.slice(0, 3)
         });
       }
@@ -187,19 +192,19 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
         results.push({
           book: b,
           matchScore: 92 - i * 4,
-          matchReason: 'Curated trending favorite by BooksAtlas editors.',
+          matchReason: t('Curated trending favorite by BooksAtlas editors.'),
           keyHighlights: b.tags.slice(0, 3)
         });
       });
     }
 
     setMatchedResults(results.slice(0, 5));
-    setAiNote('Synthesized based on semantic theme matching and narrative mood analysis.');
+    setAiNote(t('Synthesized based on semantic theme matching and narrative mood analysis.'));
     setIsSearching(false);
   };
 
   return (
-    <AppModal onClose={onClose} label={'AI book matchmaker'} overlayClassName="z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
+    <AppModal onClose={onClose} label={t('AI book matchmaker')} overlayClassName="z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
       <div 
         className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col border border-slate-200"
         onClick={(e) => e.stopPropagation()}
@@ -215,14 +220,14 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
 
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">
             <Bot className="w-4 h-4 text-amber-400 animate-pulse" />
-            <span>BooksAtlas AI Matchmaker</span>
+            <span>{t('BooksAtlas AI Matchmaker')}</span>
           </div>
 
           <h2 className="text-xl sm:text-3xl font-serif font-extrabold text-white">
-            Find Your Next Favorite Read
+            {t('Find Your Next Favorite Read')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-lg">
-            Describe your mood, the stories you love, the pace you like or a theme, and get books from our catalogue that fit.
+            {t('Describe your mood, the stories you love, the pace you like or a theme, and get books from our catalogue that fit.')}
           </p>
 
           {/* Search Input Bar */}
@@ -232,7 +237,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleMatch(prompt)}
-              placeholder="e.g. A fast-paced mystery in Amsterdam, or philosophical sci-fi with AI..."
+              placeholder={t('e.g. A fast-paced mystery in Amsterdam, or philosophical sci-fi with AI...')}
               className="flex-1 px-4 py-3 bg-white/10 text-white placeholder-slate-400 rounded-xl border border-white/20 text-sm focus:outline-hidden focus:bg-white/20 focus:border-amber-300 transition-all"
             />
             <button
@@ -244,7 +249,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
                 <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></span>
               ) : (
                 <>
-                  <span>Match</span>
+                  <span>{t('Match')}</span>
                   <Sparkles className="w-4 h-4 text-slate-950" />
                 </>
               )}
@@ -253,7 +258,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
 
           {/* Sample Prompts Pills */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-slate-400 font-medium">Try asking:</span>
+            <span className="text-[11px] text-slate-400 font-medium">{t('Try asking:')}</span>
             {samplePrompts.map((p, idx) => (
               <button
                 key={idx}
@@ -278,13 +283,13 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
           {matchedResults.length === 0 ? (
             <div className="py-12 text-center text-slate-500 space-y-2">
               <Compass className="w-10 h-10 text-indigo-400 mx-auto opacity-70" />
-              <p className="text-sm font-medium">Type your prompt above or click one of the quick suggestions to let the AI Matchmaker search our catalogue.</p>
+              <p className="text-sm font-medium">{t('Type your prompt above or click one of the quick suggestions to let the AI Matchmaker search our catalogue.')}</p>
             </div>
           ) : (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500 pb-2 border-b border-slate-100">
-                <span>Your best matches</span>
-                <span className="text-indigo-700 font-semibold">{matchedResults.length} curated titles</span>
+                <span>{t('Your best matches')}</span>
+                <span className="text-indigo-700 font-semibold">{t('{count} curated titles', { count: matchedResults.length })}</span>
               </div>
 
               {matchedResults.map(({ book, matchScore, matchReason, keyHighlights }) => (
@@ -292,7 +297,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
                   key={book.id}
                   className="p-4 rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-50/60 to-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs hover:border-indigo-300 transition-all"
                 >
-                  <div className="flex gap-4 items-center">
+                  <div className="flex gap-4 items-center min-w-0">
                     <img
                       {...coverProps(book.coverImage, 120)}
                       alt={book.title}
@@ -301,10 +306,10 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
                       referrerPolicy="no-referrer"
                     />
 
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1">
-                          <Sparkles className="w-2.5 h-2.5 text-amber-600" /> {matchScore}% Match
+                          <Sparkles className="w-2.5 h-2.5 text-amber-600" /> {t('{score}% Match', { score: matchScore })}
                         </span>
                         <span className="text-xs text-slate-500 font-medium">{book.primaryGenre}</span>
                       </div>
@@ -315,7 +320,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
                       <p className="text-xs text-slate-600">{book.author}</p>
 
                       <p className="text-xs text-slate-700 font-medium italic pt-1">
-                        💡 "{matchReason}"
+                        {t('💡 "{reason}"', { reason: matchReason })}
                       </p>
 
                       {keyHighlights && keyHighlights.length > 0 && (
@@ -332,7 +337,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
 
                   <div className="flex sm:flex-col items-center sm:items-end gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                     <span className="text-base font-black text-slate-900">
-                      {symbol}{book.price.toFixed(2)}
+                      {currency === 'EUR' ? formatPrice(book.price) : `${symbol}${book.price.toFixed(2)}`}
                     </span>
 
                     <div className="flex gap-2">
@@ -344,7 +349,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
                         className="py-1.5 px-3 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
                       >
                         <BookOpen className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Preview</span>
+                        <span>{t('Preview')}</span>
                       </button>
 
                       <button
@@ -355,7 +360,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
                         className="py-1.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg flex items-center gap-1 cursor-pointer"
                       >
                         <ShoppingBag className="w-3.5 h-3.5 text-amber-300" />
-                        <span>Buy</span>
+                        <span>{t('Buy')}</span>
                       </button>
                     </div>
                   </div>

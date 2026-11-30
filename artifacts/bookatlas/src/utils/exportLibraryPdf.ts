@@ -1,4 +1,5 @@
 import { UserLibraryItem, Book } from '../types';
+import { formatDate, getLang, translate, tn as tnAt, type Lang, type Vars } from '../i18n/core';
 
 export interface LibraryExportStats {
   userEmail: string;
@@ -16,7 +17,11 @@ export interface LibraryExportStats {
 /**
  * Generates and downloads an elegant, publication-grade PDF report of the user's personal digital library, reading stats, and bookshelf manifest.
  */
-export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 'en' | 'nl' = 'en') {
+export async function exportUserLibraryPDF(stats: LibraryExportStats, language: Lang = 'en') {
+  // Callers that only know "nl or else en" pass 'en' for French too, so 'en' means the site's language.
+  const lang: Lang = language === 'en' ? getLang() : language;
+  const t = (key: string, vars?: Vars) => translate(key, vars, lang);
+  const tn = (n: number, one: string, other: string) => tnAt(n, one, other, undefined, lang);
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -26,11 +31,8 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const currentDate = new Date().toLocaleDateString(language === 'nl' ? 'nl-NL' : 'en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const dateOptions: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', year: 'numeric' };
+  const currentDate = lang === 'en' ? new Date().toLocaleDateString('en-US', dateOptions) : formatDate(new Date(), dateOptions, lang);
 
   let y = 18;
 
@@ -46,28 +48,16 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text(
-    language === 'nl'
-      ? 'BOOKSATLAS — PERSOONLIJK DIGITAAL LEESRAPPORT'
-      : 'BOOKSATLAS — PERSONAL READING & LIBRARY REPORT',
-    14,
-    14
-  );
+  doc.text(t('BOOKSATLAS — PERSONAL READING & LIBRARY REPORT'), 14, 14);
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(203, 213, 225); // Slate 300
-  doc.text(
-    language === 'nl'
-      ? 'Atlantean Globals Services (Zwolle, Nederland) | Gecertificeerd eReader Dossier'
-      : 'Atlantean Globals Services (Zwolle, Netherlands) | Certified eReader Dossier',
-    14,
-    21
-  );
+  doc.text(t('Atlantean Globals Services (Zwolle, Netherlands) | Certified eReader Dossier'), 14, 21);
 
   doc.setTextColor(253, 224, 71); // Amber 300
   doc.text(
-    `${language === 'nl' ? 'Geregistreerde Lezer' : 'Registered Reader'}: ${stats.userEmail} ${stats.userName ? `(${stats.userName})` : ''} | ${currentDate}`,
+    t('Registered Reader: {email} {name} | {date}', { email: stats.userEmail, name: stats.userName ? `(${stats.userName})` : '', date: currentDate }),
     14,
     29
   );
@@ -78,7 +68,7 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
   // 2. Executive Reading Statistics Section
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text(language === 'nl' ? '1. Leesstatistieken & Voortgang 2026' : '1. Reading Statistics & 2026 Progress', 14, y);
+  doc.text(t('1. Reading Statistics & 2026 Progress'), 14, y);
   y += 6;
 
   // Stat boxes grid (4 boxes)
@@ -87,27 +77,27 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
 
   const statItems = [
     {
-      title: language === 'nl' ? 'DAGEN REEKS' : 'DAY STREAK',
-      value: `${stats.streakDays} ${language === 'nl' ? 'Dagen' : 'Days'}`,
-      subtitle: language === 'nl' ? 'Actieve leescyclus' : 'Active habit streak',
+      title: t('DAY STREAK'),
+      value: tn(stats.streakDays, '{n} Days', '{n} Days'),
+      subtitle: t('Active habit streak'),
       color: [245, 158, 11] as [number, number, number], // amber
     },
     {
-      title: language === 'nl' ? 'TOTALE LEESTIJD' : 'TOTAL READ TIME',
-      value: `${stats.totalReadingHours} hrs`,
-      subtitle: language === 'nl' ? 'Geverifieerde tijd' : 'Verified session time',
+      title: t('TOTAL READ TIME'),
+      value: tn(stats.totalReadingHours, '{n} hrs', '{n} hrs'),
+      subtitle: t('Verified session time'),
       color: [16, 185, 129] as [number, number, number], // emerald
     },
     {
-      title: language === 'nl' ? 'UITGELEZEN' : 'BOOKS FINISHED',
+      title: t('BOOKS FINISHED'),
       value: `${stats.booksCompleted} / 20`,
-      subtitle: language === 'nl' ? 'Leesuitdaging 2026' : '2026 Annual Challenge',
+      subtitle: t('2026 Annual Challenge'),
       color: [99, 102, 241] as [number, number, number], // indigo
     },
     {
-      title: language === 'nl' ? 'MIJN BOEKENPLANK' : 'ACTIVE SHELF',
-      value: `${stats.totalShelfCount} ${language === 'nl' ? 'Titels' : 'Titles'}`,
-      subtitle: language === 'nl' ? 'eBooks & Audio' : 'eBooks & Audiobooks',
+      title: t('ACTIVE SHELF'),
+      value: tn(stats.totalShelfCount, '{n} Titles', '{n} Titles'),
+      subtitle: t('eBooks & Audiobooks'),
       color: [239, 68, 68] as [number, number, number], // rose
     },
   ];
@@ -148,11 +138,7 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(15, 23, 42);
-  doc.text(
-    language === 'nl' ? '2. Boekenplank Manifest & Leesvoortgang' : '2. Bookshelf Manifest & Reading Progress',
-    14,
-    y
-  );
+  doc.text(t('2. Bookshelf Manifest & Reading Progress'), 14, y);
   y += 6;
 
   // Table Headers
@@ -162,11 +148,11 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
   doc.setFontSize(7.5);
   doc.setTextColor(30, 41, 59);
 
-  doc.text(language === 'nl' ? 'Boektitel' : 'Book Title', 16, y + 4.8);
-  doc.text(language === 'nl' ? 'Auteur' : 'Author', 75, y + 4.8);
-  doc.text(language === 'nl' ? 'Formaat' : 'Format', 120, y + 4.8);
-  doc.text(language === 'nl' ? 'Voortgang' : 'Progress', 145, y + 4.8);
-  doc.text(language === 'nl' ? 'Markeringen' : 'Highlights', 172, y + 4.8);
+  doc.text(t('Book Title'), 16, y + 4.8);
+  doc.text(t('Author'), 75, y + 4.8);
+  doc.text(t('Format'), 120, y + 4.8);
+  doc.text(t('Progress'), 145, y + 4.8);
+  doc.text(t('Highlights'), 172, y + 4.8);
   y += 8;
 
   // Table Rows
@@ -176,11 +162,7 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
   const items = stats.libraryItems.slice(0, 16);
   if (items.length === 0) {
     doc.setTextColor(148, 163, 184);
-    doc.text(
-      language === 'nl' ? 'Geen boeken op uw boekenplank.' : 'No books in your personal bookshelf yet.',
-      16,
-      y + 5
-    );
+    doc.text(t('No books in your personal bookshelf yet.'), 16, y + 5);
     y += 10;
   } else {
     items.forEach((item, idx) => {
@@ -192,8 +174,8 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
       const book = item.book;
       const truncatedTitle = book.title.length > 34 ? book.title.slice(0, 32) + '...' : book.title;
       const truncatedAuthor = book.author.length > 24 ? book.author.slice(0, 22) + '...' : book.author;
-      const formatStr = item.format === 'audiobook' ? 'Audiobook' : 'eBook (EPUB)';
-      const progressStr = `${item.progressPercent}% ${item.finished ? '✓' : ''}`;
+      const formatStr = item.format === 'audiobook' ? t('Audiobook') : t('eBook (EPUB)');
+      const progressStr = `${t('{percent}%', { percent: item.progressPercent })} ${item.finished ? '✓' : ''}`;
       const highlightsCount = item.highlights?.length || 0;
 
       doc.setTextColor(15, 23, 42);
@@ -213,7 +195,7 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
 
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(100, 116, 139);
-      doc.text(`${highlightsCount} ${language === 'nl' ? 'notities' : 'saved'}`, 172, y + 3.8);
+      doc.text(tn(highlightsCount, '{n} saved', '{n} saved'), 172, y + 3.8);
 
       y += 6.8;
     });
@@ -227,11 +209,7 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
     doc.setTextColor(15, 23, 42);
-    doc.text(
-      language === 'nl' ? '3. Opgeslagen Hoogtepunten & Inzichten' : '3. Saved Passage Highlights & Reflections',
-      14,
-      y
-    );
+    doc.text(t('3. Saved Passage Highlights & Reflections'), 14, y);
     y += 5;
 
     allHighlights.forEach((hl) => {
@@ -241,13 +219,13 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(7.5);
 
-      const quoteText = `"${hl.text.slice(0, 110)}${hl.text.length > 110 ? '...' : ''}"`;
+      const quoteText = t('"{quote}"', { quote: `${hl.text.slice(0, 110)}${hl.text.length > 110 ? '...' : ''}` });
       doc.text(quoteText, 16, y + 5);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(6.5);
       doc.setTextColor(180, 83, 9);
-      doc.text(`— ${hl.date || 'Saved Reflection'}`, 16, y + 9);
+      doc.text(`— ${hl.date || t('Saved Reflection')}`, 16, y + 9);
 
       y += 13;
     });
@@ -260,19 +238,10 @@ export async function exportUserLibraryPDF(stats: LibraryExportStats, language: 
   doc.setFontSize(7);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text(
-    language === 'nl'
-      ? '© 2026 Atlantean Globals Services (Zwolle, Nederland) | W3C EPUB3 & DRM Geverifieerd'
-      : '© 2026 Atlantean Globals Services (Zwolle, Netherlands) | W3C EPUB3 & DRM Verified',
-    14,
-    pageHeight - 10
-  );
+  doc.text(t('© 2026 Atlantean Globals Services (Zwolle, Netherlands) | W3C EPUB3 & DRM Verified'), 14, pageHeight - 10);
 
-  doc.text(
-    `${language === 'nl' ? 'Gegenereerd voor' : 'Exported for'}: ${stats.userEmail}`,
-    pageWidth - 14 - doc.getTextWidth(`${language === 'nl' ? 'Gegenereerd voor' : 'Exported for'}: ${stats.userEmail}`),
-    pageHeight - 10
-  );
+  const exportedFor = t('Exported for: {email}', { email: stats.userEmail });
+  doc.text(exportedFor, pageWidth - 14 - doc.getTextWidth(exportedFor), pageHeight - 10);
 
   // Trigger download
   doc.save(`BooksAtlas_Reading_Report_${new Date().toISOString().slice(0, 10)}.pdf`);

@@ -5,7 +5,7 @@ import { useAccount } from './AuthContext';
 import { ManagerPortal } from '../components/ManagerPortal';
 import { EReaderModal } from '../components/EReaderModal';
 import type { Book } from '../types';
-import { LangScope, LANGS, NATIVE_NAMES, isLang, rich, useT, type Lang } from '../i18n';
+import { LangScope, LANGS, LANGUAGE_CHOICE_RELEASED, NATIVE_NAMES, getLang, isLang, rich, useT, type Lang } from '../i18n';
 import { SelectBox } from '../components/ui/select-box';
 
 /** The admin screens stay English unless the administrator picks another language (owner, 2026-11-29). */
@@ -16,6 +16,8 @@ const readAdminLang = (): Lang => {
 
 function AdminLanguagePicker({ lang, onChange }: { lang: Lang; onChange: (lang: Lang) => void }) {
   const { t } = useT();
+  // Hidden, like the site picker, until the languages are released; a tester on ?lang=nl or ?lang=fr sees it.
+  if (!LANGUAGE_CHOICE_RELEASED && lang === 'en' && getLang() === 'en') return null;
   return <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
     <span>{t('Admin language')}</span>
     <SelectBox value={lang} onChange={(e) => { if (isLang(e.target.value)) onChange(e.target.value); }} aria-label={t('Admin language')} className="min-h-11 rounded-lg border border-slate-600 bg-slate-900 px-2 text-white">

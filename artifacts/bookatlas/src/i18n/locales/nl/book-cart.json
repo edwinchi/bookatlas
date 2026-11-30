@@ -185,7 +185,7 @@
   "Sample title on BooksAtlas: shown as an example, without reader ratings.": "Voorbeeldtitel op BooksAtlas: getoond als voorbeeld, zonder beoordelingen van lezers.",
   "Sample title · not for sale": "Voorbeeldtitel · niet te koop",
   "Save interesting titles while browsing the catalog.": "Bewaar interessante titels terwijl u door de catalogus bladert.",
-  "Saved to Wishlist": "Op uw verlanglijst",
+  "Saved to Wishlist": "Opgeslagen op verlanglijst",
   "See your books and orders on My Bookshelf": "Uw boeken en bestellingen bekijken op Mijn boekenplank",
   "Select Format": "Formaat kiezen",
   "Send request": "Verzoek versturen",
@@ -250,7 +250,7 @@
   "mood::bedtime": "rustgevend",
   "mood::cinematic": "filmisch",
   "mood::suspense": "spannend",
-  "{books} ({number}) is refunded through Stripe to the buyer's payment method. When Stripe confirms, the book returns to preview only and the invoice is marked Refunded.": "{books} ({number}) wordt via Stripe terugbetaald op de betaalmethode van de koper. Zodra Stripe dit bevestigt, is van het boek weer alleen het fragment beschikbaar en wordt de factuur gemarkeerd als Terugbetaald.",
+  "{books} ({number}) is refunded through Stripe to the buyer's payment method. When Stripe confirms, the book returns to preview only and the invoice is marked Refunded.": "{books} ({number}) wordt via Stripe terugbetaald op de betaalmethode van de koper. Zodra Stripe dit bevestigt, is van het boek weer alleen het fragment beschikbaar en wordt de factuur gemarkeerd als ‘Terugbetaald’.",
   "{books} · {total} · {number}. You can ask until {date}.": "{books} · {total} · {number}. U kunt dit aanvragen tot {date}.",
   "{count} of 20 books": "{count} van 20 boeken",
   "{date} · {total} incl. {vat} VAT · {number}": "{date} · {total} incl. {vat} btw · {number}",
@@ -271,5 +271,7 @@
   "{rating} from {n} reader review|{rating} from {n} reader reviews": "{rating} op basis van {n} lezersrecensie|{rating} op basis van {n} lezersrecensies",
   "{title} by {author} ({url})": "{title} van {author} ({url})",
   "“{quote}” — {title}, {author}": "“{quote}” — {title}, {author}",
-  "• Narrated by <0>{narrator}</0>": "• Voorgelezen door <0>{narrator}</0>"
+  "• Narrated by <0>{narrator}</0>": "• Voorgelezen door <0>{narrator}</0>",
+  "Copied": "Gekopieerd",
+  "Please retry.": "Probeer het opnieuw."
 }

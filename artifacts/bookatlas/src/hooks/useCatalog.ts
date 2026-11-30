@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { catalogQueryParams, type CatalogQuery, type ShelfId } from '@workspace/bookatlas-catalog/query';
 import type { Book } from '../types';
 import { honestSample } from '../utils/ratings';
+import { t } from '../i18n/core';
 
 /**
  * The storefront asks the API for small pages (TASK-0005); it never downloads or filters the
@@ -30,7 +31,7 @@ export function useCatalogSearch(query: CatalogQuery) {
     const params = new URLSearchParams(key);
     if (page > 1) params.set('page', String(page));
     fetch(`/api/catalog/search?${params}`, { signal: controller.signal })
-      .then((res) => { if (!res.ok) throw new Error('The catalogue is temporarily unavailable.'); return res.json(); })
+      .then((res) => { if (!res.ok) throw new Error(t('The catalogue is temporarily unavailable.')); return res.json(); })
       .then((data: { books: Partial<Book>[]; total: number; page: number; hasMore: boolean }) => {
         if (controller.signal.aborted) return;
         setState((s) => {

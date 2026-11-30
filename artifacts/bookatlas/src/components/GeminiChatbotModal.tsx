@@ -19,6 +19,8 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { ChatMessage, GeminiModelChoice, ChatPersona, Book } from '../types';
+import { useT } from '../i18n';
+import { tk } from '../i18n/core';
 
 interface GeminiChatbotModalProps {
   isOpen: boolean;
@@ -32,65 +34,65 @@ export const PERSONAS: ChatPersona[] = [
   {
     id: 'scholar',
     name: 'Dr. Lysander Voss',
-    roleTitle: 'Senior Literary Scholar & Critic',
-    description: 'Deep analytical critiques, thematic symbolism, historical contexts, and Spinozist philosophy.',
+    roleTitle: tk('Senior Literary Scholar & Critic'),
+    description: tk('Deep analytical critiques, thematic symbolism, historical contexts, and Spinozist philosophy.'),
     systemInstruction: `You are Dr. Lysander Voss, Senior Literary Scholar & Editorial Fellow at BooksAtlas (Atlantean Globals Services, Zwolle).
 Provide erudite, deeply perceptive literary analyses, unpack subtle motifs, explore historical European and global traditions, and evaluate prose craft with intellectual rigor.`,
     recommendedModel: 'gemini-3.1-pro-preview',
     avatarIcon: 'GraduationCap',
-    badge: 'Deep Reasoning',
+    badge: tk('Deep Reasoning'),
     starterPrompts: [
-      'Analyze the philosophical subtext of consciousness in modern sci-fi.',
-      'How does 17th-century Amsterdam publishing influence contemporary literature?',
-      'Compare modern psychological thrillers to classic gothic literature.'
+      tk('Analyze the philosophical subtext of consciousness in modern sci-fi.'),
+      tk('How does 17th-century Amsterdam publishing influence contemporary literature?'),
+      tk('Compare modern psychological thrillers to classic gothic literature.')
     ]
   },
   {
     id: 'curator',
     name: 'Anouk van der Meer',
-    roleTitle: 'Dutch & European Classics Curator',
-    description: 'Specialist in Dutch Golden Age narratives, Baltic literature, and modern European translations.',
+    roleTitle: tk('Dutch & European Classics Curator'),
+    description: tk('Specialist in Dutch Golden Age narratives, Baltic literature, and modern European translations.'),
     systemInstruction: `You are Anouk van der Meer, Head of European Literary Curation at BooksAtlas in Zwolle.
 Guide readers through curated European fiction, Dutch classics, translated award-winners, and hidden gems across the European continent with warmth and cultural flair.`,
     recommendedModel: 'gemini-3.5-flash',
     avatarIcon: 'Compass',
-    badge: 'European Expert',
+    badge: tk('European Expert'),
     starterPrompts: [
-      'Recommend the best atmospheric novels set in Amsterdam or Northern Europe.',
-      'What are the landmark Dutch literary movements every reader should know?',
-      'Suggest a European mystery with rich historical archival depth.'
+      tk('Recommend the best atmospheric novels set in Amsterdam or Northern Europe.'),
+      tk('What are the landmark Dutch literary movements every reader should know?'),
+      tk('Suggest a European mystery with rich historical archival depth.')
     ]
   },
   {
     id: 'mentor',
     name: 'Elena Vance',
-    roleTitle: 'Creative Novelist & Writing Mentor',
-    description: 'Character arcs, sensory world-building, pacing breakdowns, and dialogue crafting.',
+    roleTitle: tk('Creative Novelist & Writing Mentor'),
+    description: tk('Character arcs, sensory world-building, pacing breakdowns, and dialogue crafting.'),
     systemInstruction: `You are Elena Vance, bestselling novelist and creative writing mentor at BooksAtlas.
 Help writers and avid readers deconstruct plot architecture, craft believable character wounds, tighten narrative tension, and write evocative scene openings.`,
     recommendedModel: 'gemini-3.1-pro-preview',
     avatarIcon: 'Feather',
-    badge: 'Creative Craft',
+    badge: tk('Creative Craft'),
     starterPrompts: [
-      'How do I create authentic narrative tension in Chapter 1 without info-dumping?',
-      'Give me 3 techniques to deepen a protagonist’s internal moral dilemma.',
-      'Help me develop an atmospheric opening setting for a historical mystery.'
+      tk('How do I create authentic narrative tension in Chapter 1 without info-dumping?'),
+      tk('Give me 3 techniques to deepen a protagonist’s internal moral dilemma.'),
+      tk('Help me develop an atmospheric opening setting for a historical mystery.')
     ]
   },
   {
     id: 'speedy',
     name: 'Atlas Flash',
-    roleTitle: 'Executive Speed Summarizer',
-    description: 'Rapid 60-second book briefings, key takeaways, and flash literary trivia.',
+    roleTitle: tk('Executive Speed Summarizer'),
+    description: tk('Rapid 60-second book briefings, key takeaways, and flash literary trivia.'),
     systemInstruction: `You are Atlas Flash, high-velocity reading intelligence engine for BooksAtlas.
 Deliver ultra-concise, structured, punchy summaries, bulleted core principles, and quick book comparisons with maximum clarity and speed.`,
     recommendedModel: 'gemini-3.1-flash-lite',
     avatarIcon: 'Zap',
-    badge: 'Sub-Second Speed',
+    badge: tk('Sub-Second Speed'),
     starterPrompts: [
-      'Give me a 60-second executive summary of "Axiom of the Void".',
-      'What are 3 core psychological principles behind forming indestructible reading habits?',
-      'Summarize the key difference between hard sci-fi and speculative space opera.'
+      tk('Give me a 60-second executive summary of "Axiom of the Void".'),
+      tk('What are 3 core psychological principles behind forming indestructible reading habits?'),
+      tk('Summarize the key difference between hard sci-fi and speculative space opera.')
     ]
   }
 ];
@@ -102,6 +104,7 @@ export function GeminiChatbotModal({
   onOpenBookDetail,
   onReadSample
 }: GeminiChatbotModalProps) {
+  const { t } = useT();
   const [selectedPersona, setSelectedPersona] = useState<ChatPersona>(PERSONAS[0]);
   const [selectedModel, setSelectedModel] = useState<GeminiModelChoice>('gemini-3.5-flash');
   const [inputText, setInputText] = useState('');
@@ -112,11 +115,12 @@ export function GeminiChatbotModal({
     {
       id: 'welcome-1',
       role: 'model',
-      content: `Welcome to the **BooksAtlas AI Literary Studio**! I am **${PERSONAS[0].name}**, your ${PERSONAS[0].roleTitle}. 
-
-Whether you seek deep literary analysis with **gemini-3.1-pro-preview**, balanced European recommendations with **gemini-3.5-flash**, or rapid executive summaries with **gemini-3.1-flash-lite**, I am here to guide your reading journey. 
-
-What would you like to explore today?`,
+      // Three paragraphs, each translated whole.
+      content: [
+        t('Welcome to the **BooksAtlas AI Literary Studio**! I am **{name}**, your {role}.', { name: PERSONAS[0].name, role: t(PERSONAS[0].roleTitle) }),
+        t('Whether you seek deep literary analysis with **gemini-3.1-pro-preview**, balanced European recommendations with **gemini-3.5-flash**, or rapid executive summaries with **gemini-3.1-flash-lite**, I am here to guide your reading journey.'),
+        t('What would you like to explore today?'),
+      ].join(' \n\n'),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       modelUsed: 'gemini-3.5-flash'
     }
@@ -140,7 +144,7 @@ What would you like to explore today?`,
       {
         id: `persona-switch-${Date.now()}`,
         role: 'system',
-        content: `*Switched active persona to **${persona.name}** (${persona.roleTitle}). Model adjusted to **${persona.recommendedModel}**.*`,
+        content: t('*Switched active persona to **{name}** ({role}). Model adjusted to **{model}**.*', { name: persona.name, role: t(persona.roleTitle), model: persona.recommendedModel }),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }
     ]);
@@ -185,7 +189,7 @@ What would you like to explore today?`,
       const assistantMessage: ChatMessage = {
         id: `model-${Date.now()}`,
         role: 'model',
-        content: data.reply || 'I have analyzed your inquiry. Here are my insights...',
+        content: data.reply || t('I have analyzed your inquiry. Here are my insights...'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         modelUsed: data.model || selectedModel
       };
@@ -198,7 +202,7 @@ What would you like to explore today?`,
         {
           id: `err-${Date.now()}`,
           role: 'model',
-          content: `I am currently synchronizing with the BooksAtlas literary archives. ${selectedPersona.name} recommends checking out our featured European Classics and Speculative Masterpieces in the main store!`,
+          content: t('I am currently synchronizing with the BooksAtlas literary archives. {name} recommends checking out our featured European Classics and Speculative Masterpieces in the main store!', { name: selectedPersona.name }),
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           modelUsed: selectedModel
         }
@@ -219,7 +223,7 @@ What would you like to explore today?`,
       {
         id: `reset-${Date.now()}`,
         role: 'model',
-        content: `Chat session refreshed. Ready for your next literary inquiry with **${selectedPersona.name}**!`,
+        content: t('Chat session refreshed. Ready for your next literary inquiry with **{name}**!', { name: selectedPersona.name }),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         modelUsed: selectedModel
       }
@@ -227,7 +231,7 @@ What would you like to explore today?`,
   };
 
   return (
-    <AppModal onClose={onClose} label={'Gemini chat'} overlayClassName="z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <AppModal onClose={onClose} label={t('Gemini chat')} overlayClassName="z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white text-slate-900 w-full max-w-5xl h-[90vh] max-h-[860px] rounded-2xl shadow-2xl flex flex-col border border-slate-200 overflow-hidden">
         
         {/* Modal Top Navigation */}
@@ -237,16 +241,16 @@ What would you like to explore today?`,
               <Bot className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                  BooksAtlas Gemini AI Literary Companion
+                  {t('BooksAtlas Gemini AI Literary Companion')}
                 </h2>
                 <span className="bg-indigo-500/20 text-indigo-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-400/30 flex items-center gap-1">
-                  <Sparkles className="w-2.5 h-2.5" /> Multi-Turn
+                  <Sparkles className="w-2.5 h-2.5" /> {t('Multi-Turn')}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Powered by Google Gemini Models: 3.1 Pro Preview, 3.5 Flash & 3.1 Flash Lite
+                {t('Powered by Google Gemini Models: 3.1 Pro Preview, 3.5 Flash & 3.1 Flash Lite')}
               </p>
             </div>
           </div>
@@ -254,7 +258,7 @@ What would you like to explore today?`,
           <div className="flex items-center gap-2">
             <button
               onClick={handleClearChat}
-              title="Clear Conversation"
+              title={t('Clear Conversation')}
               className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
@@ -274,7 +278,7 @@ What would you like to explore today?`,
           {/* Persona Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1 hidden sm:inline">
-              Persona:
+              {t('Persona:')}
             </span>
             {PERSONAS.map((p) => {
               const isSelected = selectedPersona.id === p.id;
@@ -301,12 +305,12 @@ What would you like to explore today?`,
           {/* Model Switcher */}
           <div className="flex items-center gap-1.5 bg-white border border-slate-200 p-1 rounded-xl shadow-2xs">
             <span className="text-[10px] font-bold text-slate-400 px-1 flex items-center gap-1">
-              <Cpu className="w-3 h-3 text-indigo-600" /> Model:
+              <Cpu className="w-3 h-3 text-indigo-600" /> {t('Model:')}
             </span>
             {[
-              { id: 'gemini-3.1-pro-preview', label: '3.1 Pro (Complex)' },
-              { id: 'gemini-3.5-flash', label: '3.5 Flash (General)' },
-              { id: 'gemini-3.1-flash-lite', label: '3.1 Lite (Speed)' }
+              { id: 'gemini-3.1-pro-preview', label: t('3.1 Pro (Complex)') },
+              { id: 'gemini-3.5-flash', label: t('3.5 Flash (General)') },
+              { id: 'gemini-3.1-flash-lite', label: t('3.1 Lite (Speed)') }
             ].map((m) => (
               <button
                 key={m.id}
@@ -382,7 +386,7 @@ What would you like to explore today?`,
                         className="hover:text-slate-600 transition-colors flex items-center gap-0.5 cursor-pointer ml-1"
                       >
                         {copiedIndex === idx ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                        <span>{copiedIndex === idx ? 'Copied' : 'Copy'}</span>
+                        <span>{copiedIndex === idx ? t('Copied') : t('Copy')}</span>
                       </button>
                     )}
                   </div>
@@ -399,7 +403,7 @@ What would you like to explore today?`,
               <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-xs p-4 space-y-2 shadow-2xs">
                 <div className="flex items-center gap-1.5 text-xs text-indigo-600 font-semibold">
                   <Sparkles className="w-3.5 h-3.5 animate-spin" />
-                  <span>{selectedPersona.name} is formulating literary insights via {selectedModel}...</span>
+                  <span>{t('{name} is formulating literary insights via {model}...', { name: selectedPersona.name, model: selectedModel })}</span>
                 </div>
                 <div className="h-2 w-48 bg-slate-200 rounded"></div>
                 <div className="h-2 w-32 bg-slate-200 rounded"></div>
@@ -413,15 +417,15 @@ What would you like to explore today?`,
         {/* Starter Prompts */}
         <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 overflow-x-auto flex items-center gap-2 scrollbar-none shrink-0">
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
-            Suggested:
+            {t('Suggested:')}
           </span>
           {selectedPersona.starterPrompts.map((prompt, i) => (
             <button
               key={i}
-              onClick={() => handleSendMessage(prompt)}
+              onClick={() => handleSendMessage(t(prompt))}
               className="text-[11px] font-medium bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 px-3 py-1 rounded-full whitespace-nowrap transition-colors shadow-2xs cursor-pointer flex items-center gap-1"
             >
-              <span>{prompt}</span>
+              <span>{t(prompt)}</span>
               <ArrowRight className="w-2.5 h-2.5 text-slate-400" />
             </button>
           ))}
@@ -440,7 +444,7 @@ What would you like to explore today?`,
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder={`Ask ${selectedPersona.name} about themes, world-building, Dutch literature, or recommendations...`}
+              placeholder={t('Ask {name} about themes, world-building, Dutch literature, or recommendations...', { name: selectedPersona.name })}
               disabled={isLoading}
               className="flex-1 bg-slate-100 hover:bg-slate-50 focus:bg-white text-slate-900 border border-slate-300 focus:border-indigo-600 rounded-xl px-4 py-3 text-xs sm:text-sm focus:outline-hidden transition-all"
             />
@@ -450,7 +454,7 @@ What would you like to explore today?`,
               className="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-md cursor-pointer transition-colors"
             >
               <Send className="w-4 h-4" />
-              <span className="hidden sm:inline">Send</span>
+              <span className="hidden sm:inline">{t('Send')}</span>
             </button>
           </form>
         </div>

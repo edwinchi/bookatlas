@@ -81,6 +81,21 @@ function PrintTool({ print, onChange }: { print: Print; onChange: (p: Print) => 
   const { t, formatNumber } = useT();
   const inches = (n: number) => formatNumber(n, { maximumFractionDigits: 3 });
   const twoDp = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // The catalogue package writes its page-count warnings in English; each one is shown here as a whole sentence key.
+  const problemText = (p: string) => {
+    let m = /^Page count must be a whole number of at least (\d+)\.$/.exec(p);
+    if (m) return t('Page count must be a whole number of at least {min}.', { min: m[1]! });
+    m = /^KDP prints at most (\d+) pages on (.+)\.$/.exec(p);
+    if (m) {
+      const v = { max: m[1]! };
+      if (m[2] === 'white paper, black ink') return t('KDP prints at most {max} pages on white paper, black ink.', v);
+      if (m[2] === 'cream paper, black ink') return t('KDP prints at most {max} pages on cream paper, black ink.', v);
+      if (m[2] === 'white paper, premium colour') return t('KDP prints at most {max} pages on white paper, premium colour.', v);
+    }
+    m = /^Lulu prints at most (\d+) pages\.$/.exec(p);
+    if (m) return t('Lulu prints at most {max} pages.', { max: m[1]! });
+    return p;
+  };
   return (
     <div className="w-full max-w-xs space-y-3 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-indigo-100">
       <ToggleGroup.Root type="single" value={print.trimSize} onValueChange={(v) => v && onChange({ ...print, trimSize: v as TrimSizeId })} aria-label={t('Trim size')} className="flex flex-wrap gap-1.5">
@@ -107,7 +122,7 @@ function PrintTool({ print, onChange }: { print: Print; onChange: (p: Print) => 
           <div key={id} className="rounded-full bg-slate-50 px-2.5 py-1 text-[11px] ring-1 ring-slate-200"><dt className="sr-only">{k}</dt><dd className="font-semibold text-slate-700">{id === 'trim' ? v : `${k} ${v}`}</dd></div>
         ))}
       </dl>
-      {spec.problems.length > 0 && <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900 ring-1 ring-inset ring-amber-200">{spec.problems[0]}</p>}
+      {spec.problems.length > 0 && <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900 ring-1 ring-inset ring-amber-200">{problemText(spec.problems[0]!)}</p>}
     </div>
   );
 }
