@@ -1,10 +1,12 @@
 import type { CartItem } from '../types';
+import { t, tk } from '../i18n/core';
 
 export const GUEST_CART_KEY = 'bookatlas:guest-cart:v1';
 export const VALID_PROMO_CODES = new Set(['BOOKATLAS20', 'READMORE']);
 export const PROMO_DISCOUNT_PERCENT = 20;
+/** Shown with t(DEMO_CHECKOUT_NOTICE). */
 export const DEMO_CHECKOUT_NOTICE =
-  'Demo complete. No payment was processed, no order was placed, and no book was added to your library.';
+  tk('Demo complete. No payment was processed, no order was placed, and no book was added to your library.');
 
 export function calculateCartSubtotal(cart: readonly CartItem[]): number {
   return Number(cart.reduce((sum, item) => sum + (item.book.price || 0), 0).toFixed(2));
@@ -28,7 +30,7 @@ export function applyPromoDiscount(subtotal: number, promoCode: string): {
     discountPercent: 0,
     discountAmount: 0,
     total: subtotal,
-    error: 'Invalid promo code. Try "BOOKATLAS20" for 20% off.',
+    error: t('Invalid promo code. Try "BOOKATLAS20" for 20% off.'),
   };
 }
 

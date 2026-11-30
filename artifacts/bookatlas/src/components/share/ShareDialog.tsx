@@ -6,6 +6,7 @@ import {
   CHANNELS, QUOTE_THEMES, bookShareUrl, channelUrl, quoteForCopy, quoteText, shareMessage, wrapLines,
   type ShareBook, type ShareMood, type QuoteTheme,
 } from './shareLinks';
+import { useT } from '../../i18n';
 
 const btn = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer';
 
@@ -20,6 +21,7 @@ function useCopied() {
  * apps; the message can be changed first. Book links show the cover, title and author in chats.
  */
 export function ShareBookDialog({ book, mood = 'reading', open, onOpenChange }: { book: ShareBook; mood?: ShareMood; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { t } = useT();
   const url = bookShareUrl(book.id, mood === 'author' ? 'author' : 'share');
   const [text, setText] = useState(shareMessage(book, mood));
   useEffect(() => { if (open) setText(shareMessage(book, mood)); }, [open, book.id, mood]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -32,26 +34,26 @@ export function ShareBookDialog({ book, mood = 'reading', open, onOpenChange }: 
         <Dialog.Overlay className="fixed inset-0 z-[90] bg-slate-950/50" />
         <Dialog.Content className="fixed inset-x-0 bottom-0 z-[91] mx-auto w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl outline-none sm:inset-y-0 sm:my-auto sm:h-fit sm:rounded-3xl" data-testid="share-book">
           <div className="flex items-start justify-between gap-3">
-            <Dialog.Title className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><Share2 className="h-5 w-5 text-indigo-600" aria-hidden />{mood === 'author' ? 'Share your book' : 'Share this book'}</Dialog.Title>
-            <Dialog.Close className="grid h-10 w-10 place-items-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label="Close"><X className="h-5 w-5" /></Dialog.Close>
+            <Dialog.Title className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><Share2 className="h-5 w-5 text-indigo-600" aria-hidden />{mood === 'author' ? t('Share your book') : t('Share this book')}</Dialog.Title>
+            <Dialog.Close className="grid h-10 w-10 place-items-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label={t('Close')}><X className="h-5 w-5" /></Dialog.Close>
           </div>
           <Dialog.Description className="text-xs text-slate-500">{book.title}{book.author ? ` · ${book.author}` : ''}</Dialog.Description>
-          <label className="mt-4 block text-xs font-bold text-slate-700">Your message
+          <label className="mt-4 block text-xs font-bold text-slate-700">{t('Your message')}
             <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 500))} rows={3} data-testid="share-message"
               className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 text-sm font-normal text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" />
           </label>
           <div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-50 p-2 text-xs text-slate-600">
             <span className="min-w-0 flex-1 truncate" data-testid="share-url">{url}</span>
-            <button type="button" onClick={() => void copy(`${text} ${url}`)} data-testid="share-copy" className={`${btn} min-h-9 bg-white text-slate-800 ring-1 ring-slate-200`}>{copied ? <><Check className="h-4 w-4 text-emerald-600" aria-hidden />Copied</> : <><Copy className="h-4 w-4" aria-hidden />Copy</>}</button>
+            <button type="button" onClick={() => void copy(`${text} ${url}`)} data-testid="share-copy" className={`${btn} min-h-9 bg-white text-slate-800 ring-1 ring-slate-200`}>{copied ? <><Check className="h-4 w-4 text-emerald-600" aria-hidden />{t('Copied')}</> : <><Copy className="h-4 w-4" aria-hidden />{t('Copy')}</>}</button>
           </div>
-          {native && <button type="button" onClick={() => void shareNative()} data-testid="share-native" className={`${btn} mt-3 w-full bg-indigo-600 text-white hover:bg-indigo-500`}><Share2 className="h-4 w-4" aria-hidden />Share…</button>}
+          {native && <button type="button" onClick={() => void shareNative()} data-testid="share-native" className={`${btn} mt-3 w-full bg-indigo-600 text-white hover:bg-indigo-500`}><Share2 className="h-4 w-4" aria-hidden />{t('Share…')}</button>}
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5" data-testid="share-channels">
             {CHANNELS.map((c) => (
               <a key={c.id} href={channelUrl(c.id, text, url, book.title)} target={c.id === 'email' ? undefined : '_blank'} rel="noopener noreferrer"
-                className={`${btn} min-h-10 bg-slate-100 text-xs text-slate-800 hover:bg-slate-200`}>{c.label}</a>
+                className={`${btn} min-h-10 bg-slate-100 text-xs text-slate-800 hover:bg-slate-200`}>{t(c.label)}</a>
             ))}
           </div>
-          <p className="mt-3 text-[11px] text-slate-500">The link opens the book’s page with its free preview. Nothing about you is added to it.</p>
+          <p className="mt-3 text-[11px] text-slate-500">{t('The link opens the book’s page with its free preview. Nothing about you is added to it.')}</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -88,6 +90,7 @@ function drawQuote(canvas: HTMLCanvasElement, quote: string, book: ShareBook, th
  * for chats and social apps, or the text with a link. Quotes are kept short (280 characters), as fair quotation.
  */
 export function ShareQuoteDialog({ book, quote, open, onOpenChange }: { book: ShareBook; quote: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { t } = useT();
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [theme, setTheme] = useState<QuoteTheme>(QUOTE_THEMES[0]);
   const [preview, setPreview] = useState('');
@@ -110,7 +113,7 @@ export function ShareQuoteDialog({ book, quote, open, onOpenChange }: { book: Sh
   }, []);
   const shareImage = async () => {
     const b = await blob(); if (!b) return;
-    try { await navigator.share({ files: [new File([b], fileName, { type: 'image/png' })], text: `“${text}” — ${book.title}, ${book.author} ${url}` }); } catch { /* cancelled */ }
+    try { await navigator.share({ files: [new File([b], fileName, { type: 'image/png' })], text: `${t('“{quote}” — {title}, {author}', { quote: text, title: book.title, author: book.author })} ${url}` }); } catch { /* cancelled */ }
   };
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -118,26 +121,26 @@ export function ShareQuoteDialog({ book, quote, open, onOpenChange }: { book: Sh
         <Dialog.Overlay className="fixed inset-0 z-[90] bg-slate-950/50" />
         <Dialog.Content className="fixed inset-x-0 bottom-0 z-[91] mx-auto max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl outline-none sm:inset-y-0 sm:my-auto sm:h-fit sm:rounded-3xl" data-testid="share-quote">
           <div className="flex items-start justify-between gap-3">
-            <Dialog.Title className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><Share2 className="h-5 w-5 text-indigo-600" aria-hidden />Share a quote</Dialog.Title>
-            <Dialog.Close className="grid h-10 w-10 place-items-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label="Close"><X className="h-5 w-5" /></Dialog.Close>
+            <Dialog.Title className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><Share2 className="h-5 w-5 text-indigo-600" aria-hidden />{t('Share a quote')}</Dialog.Title>
+            <Dialog.Close className="grid h-10 w-10 place-items-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label={t('Close')}><X className="h-5 w-5" /></Dialog.Close>
           </div>
-          <Dialog.Description className="sr-only">A picture of the quote with the book and author, to share or download.</Dialog.Description>
-          {preview && <img src={preview} alt={`“${text}” — ${book.title}, ${book.author}`} className="mt-3 w-full rounded-2xl ring-1 ring-slate-200" data-testid="quote-preview" />}
-          <ToggleGroup.Root type="single" value={theme.id} onValueChange={(v) => { const t = QUOTE_THEMES.find((x) => x.id === v); if (t) setTheme(t); }} aria-label="Card colours" className="mt-3 flex gap-2">
-            {QUOTE_THEMES.map((t) => (
-              <ToggleGroup.Item key={t.id} value={t.id} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold ring-1 ring-slate-200 data-[state=on]:ring-2 data-[state=on]:ring-indigo-500 cursor-pointer">
-                <span className="h-4 w-4 rounded-full ring-1 ring-slate-300" style={{ background: t.bg }} aria-hidden />{t.label}
+          <Dialog.Description className="sr-only">{t('A picture of the quote with the book and author, to share or download.')}</Dialog.Description>
+          {preview && <img src={preview} alt={t('“{quote}” — {title}, {author}', { quote: text, title: book.title, author: book.author })} className="mt-3 w-full rounded-2xl ring-1 ring-slate-200" data-testid="quote-preview" />}
+          <ToggleGroup.Root type="single" value={theme.id} onValueChange={(v) => { const found = QUOTE_THEMES.find((x) => x.id === v); if (found) setTheme(found); }} aria-label={t('Card colours')} className="mt-3 flex gap-2">
+            {QUOTE_THEMES.map((q) => (
+              <ToggleGroup.Item key={q.id} value={q.id} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold ring-1 ring-slate-200 data-[state=on]:ring-2 data-[state=on]:ring-indigo-500 cursor-pointer">
+                <span className="h-4 w-4 rounded-full ring-1 ring-slate-300" style={{ background: q.bg }} aria-hidden />{t(q.label)}
               </ToggleGroup.Item>
             ))}
           </ToggleGroup.Root>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {canShareImage
-              ? <button type="button" onClick={() => void shareImage()} data-testid="quote-share" className={`${btn} col-span-2 bg-indigo-600 text-white hover:bg-indigo-500`}><Share2 className="h-4 w-4" aria-hidden />Share the picture</button>
+              ? <button type="button" onClick={() => void shareImage()} data-testid="quote-share" className={`${btn} col-span-2 bg-indigo-600 text-white hover:bg-indigo-500`}><Share2 className="h-4 w-4" aria-hidden />{t('Share the picture')}</button>
               : null}
-            <button type="button" onClick={() => void download()} data-testid="quote-download" className={`${btn} bg-slate-900 text-white hover:bg-slate-800`}><Download className="h-4 w-4" aria-hidden />Download</button>
-            <button type="button" onClick={() => void copy(quoteForCopy(text, book, url))} data-testid="quote-copy" className={`${btn} bg-slate-100 text-slate-800 hover:bg-slate-200`}>{copied ? <><Check className="h-4 w-4 text-emerald-600" aria-hidden />Copied</> : <><Copy className="h-4 w-4" aria-hidden />Copy text</>}</button>
+            <button type="button" onClick={() => void download()} data-testid="quote-download" className={`${btn} bg-slate-900 text-white hover:bg-slate-800`}><Download className="h-4 w-4" aria-hidden />{t('Download')}</button>
+            <button type="button" onClick={() => void copy(quoteForCopy(text, book, url))} data-testid="quote-copy" className={`${btn} bg-slate-100 text-slate-800 hover:bg-slate-200`}>{copied ? <><Check className="h-4 w-4 text-emerald-600" aria-hidden />{t('Copied')}</> : <><Copy className="h-4 w-4" aria-hidden />{t('Copy text')}</>}</button>
           </div>
-          {quote.replace(/\s+/g, ' ').trim().length > text.length && <p className="mt-2 text-[11px] text-slate-500">Long passages are shortened to 280 characters.</p>}
+          {quote.replace(/\s+/g, ' ').trim().length > text.length && <p className="mt-2 text-[11px] text-slate-500">{t('Long passages are shortened to 280 characters.')}</p>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

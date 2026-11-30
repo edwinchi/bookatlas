@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import * as NavigationMenu from '@radix-ui/react-navigation-menu';
 import * as Accordion from '@radix-ui/react-accordion';
 import { ChevronDown } from 'lucide-react';
+import { useT } from '../i18n';
 
 export interface NavMenuItem {
   label: string;
@@ -100,13 +101,14 @@ function FeatureCard({ item }: { item: NavMenuItem }) {
 }
 
 function MegaPanel({ menu }: { menu: SiteMenu }) {
+  const { t } = useT();
   const features = menu.groups.filter((g) => g.feature).flatMap((g) => g.items);
   return (
     <div className="flex">
       <div className="min-w-0 flex-1 p-6">
         {menu.top}
         {menu.quickLinks && (
-          <ul className="-mt-1 mb-6 flex flex-wrap gap-2" aria-label="Shop">
+          <ul className="-mt-1 mb-6 flex flex-wrap gap-2" aria-label={t('Shop')}>
             {menu.quickLinks.map((item) => {
               const Icon = item.icon;
               return (
@@ -178,7 +180,8 @@ const onPanelKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
  * The header's menu row (Radix Navigation Menu): opens on hover or click, Left and Right move between menus, Down
  * enters the open panel, Escape closes it and returns to its button. Wide menus span the row; narrow ones drop down.
  */
-export function SiteNavMenu({ menus, label = 'Site' }: { menus: SiteMenu[]; label?: string }) {
+export function SiteNavMenu({ menus, label }: { menus: SiteMenu[]; label?: string }) {
+  const { t } = useT();
   const [value, setValue] = useState('');
   const enter = (e: React.KeyboardEvent<HTMLButtonElement>, id: string) => {
     if (e.key !== 'ArrowDown') return;
@@ -192,7 +195,7 @@ export function SiteNavMenu({ menus, label = 'Site' }: { menus: SiteMenu[]; labe
     }));
   };
   return (
-    <NavigationMenu.Root aria-label={label} value={value} onValueChange={setValue} delayDuration={80} skipDelayDuration={400} className={menus.some((m) => m.mega) ? 'static [&>div]:!static' : 'relative'}>
+    <NavigationMenu.Root aria-label={label ?? t('Site')} value={value} onValueChange={setValue} delayDuration={80} skipDelayDuration={400} className={menus.some((m) => m.mega) ? 'static [&>div]:!static' : 'relative'}>
       <NavigationMenu.List className="flex items-center gap-0.5">
         {menus.map((menu) => (
           <NavigationMenu.Item key={menu.label} value={menu.label} className={menu.mega ? 'static' : 'relative'}>
@@ -223,6 +226,7 @@ export function SiteNavMenu({ menus, label = 'Site' }: { menus: SiteMenu[]; labe
  * `onDone` closes the phone menu after a choice.
  */
 export function MobileNavSections({ menus, onDone }: { menus: SiteMenu[]; onDone: () => void }) {
+  const { t } = useT();
   return (
     <Accordion.Root type="single" collapsible>
       {menus.map((menu) => (
@@ -234,7 +238,7 @@ export function MobileNavSections({ menus, onDone }: { menus: SiteMenu[]; onDone
             </Accordion.Trigger>
           </Accordion.Header>
           <Accordion.Content className="pb-2">
-            {[...(menu.quickLinks ? [{ heading: 'Shop', items: menu.quickLinks }] : []), ...menu.groups].map((group: NavMenuGroup, g) => (
+            {[...(menu.quickLinks ? [{ heading: t('Shop'), items: menu.quickLinks }] : []), ...menu.groups].map((group: NavMenuGroup, g) => (
               <div key={group.heading ?? g} className={g ? 'mt-1 border-t border-slate-100 pt-1' : ''}>
                 {group.heading && <p className="px-2 pb-1 pt-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">{group.heading}</p>}
                 <ul className={!group.items.some((i) => i.description || i.icon) ? 'grid grid-cols-2 gap-x-2' : ''}>

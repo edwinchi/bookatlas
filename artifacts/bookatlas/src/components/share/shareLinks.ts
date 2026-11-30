@@ -3,6 +3,8 @@
  * passage. Pure helpers, tested in shareLinks.test.ts. Book links go to /books/<id>, which the server renders
  * with the title, author and cover, so they show a proper preview in chats and social apps.
  */
+import { t, tk } from '../../i18n/core';
+
 export const SITE = 'https://booksatlas.app';
 
 export interface ShareBook { id: string; title: string; author: string }
@@ -31,17 +33,17 @@ export function parseSharedList(search: string): { ids: string[]; from: string }
 export type ShareMood = 'reading' | 'finished' | 'author';
 /** A ready-made message the reader can change before sending. */
 export function shareMessage(book: ShareBook, mood: ShareMood): string {
-  if (mood === 'author') return `My book “${book.title}” is on BooksAtlas. You can read a free preview and listen to a sample:`;
-  if (mood === 'finished') return `I just finished “${book.title}” by ${book.author}. I think you would like it. Read a free preview on BooksAtlas:`;
-  return `I’m reading “${book.title}” by ${book.author} on BooksAtlas. Read the free preview with me:`;
+  if (mood === 'author') return t('My book “{title}” is on BooksAtlas. You can read a free preview and listen to a sample:', { title: book.title });
+  if (mood === 'finished') return t('I just finished “{title}” by {author}. I think you would like it. Read a free preview on BooksAtlas:', { title: book.title, author: book.author });
+  return t('I’m reading “{title}” by {author} on BooksAtlas. Read the free preview with me:', { title: book.title, author: book.author });
 }
 
 export type Channel = 'whatsapp' | 'telegram' | 'facebook' | 'x' | 'email';
 export const CHANNELS: { id: Channel; label: string }[] = [
-  { id: 'whatsapp', label: 'WhatsApp' }, { id: 'telegram', label: 'Telegram' }, { id: 'facebook', label: 'Facebook' }, { id: 'x', label: 'X' }, { id: 'email', label: 'Email' },
+  { id: 'whatsapp', label: 'WhatsApp' }, { id: 'telegram', label: 'Telegram' }, { id: 'facebook', label: 'Facebook' }, { id: 'x', label: 'X' }, { id: 'email', label: tk('Email') },
 ];
 /** The address that opens each app or service with the message and link filled in. */
-export function channelUrl(channel: Channel, text: string, url: string, subject = 'A book for you'): string {
+export function channelUrl(channel: Channel, text: string, url: string, subject = t('A book for you')): string {
   const e = encodeURIComponent;
   switch (channel) {
     case 'whatsapp': return `https://wa.me/?text=${e(`${text} ${url}`)}`;
@@ -78,8 +80,8 @@ export function wrapLines(text: string, maxWidth: number, measure: (s: string) =
 }
 
 export const QUOTE_THEMES = [
-  { id: 'night', label: 'Night', bg: '#1e1b4b', accent: '#fbbf24', text: '#ffffff', muted: '#c7d2fe' },
-  { id: 'paper', label: 'Paper', bg: '#fdf6e3', accent: '#9f1239', text: '#1c1917', muted: '#57534e' },
-  { id: 'sea', label: 'Sea', bg: '#0f766e', accent: '#fde68a', text: '#ffffff', muted: '#ccfbf1' },
+  { id: 'night', label: tk('card colour::Night'), bg: '#1e1b4b', accent: '#fbbf24', text: '#ffffff', muted: '#c7d2fe' },
+  { id: 'paper', label: tk('card colour::Paper'), bg: '#fdf6e3', accent: '#9f1239', text: '#1c1917', muted: '#57534e' },
+  { id: 'sea', label: tk('card colour::Sea'), bg: '#0f766e', accent: '#fde68a', text: '#ffffff', muted: '#ccfbf1' },
 ] as const;
 export type QuoteTheme = (typeof QUOTE_THEMES)[number];

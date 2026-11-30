@@ -5,6 +5,7 @@ import { useLocation } from 'wouter';
 import { safeReaderReturnPath } from './navigation';
 import { completeSignOut } from './session';
 import { clearSignupConsent, readSignupConsent } from './signupConsent';
+import { useT } from '../i18n';
 
 export type Account = { id: string; email: string; name: string; role: 'reader' | 'admin' };
 type AuthState = {
@@ -22,6 +23,7 @@ const Context = createContext<AuthState | null>(null);
 export function AccountProvider({ children }: { children: ReactNode }) {
   const { user, isLoaded, isSignedIn } = useUser();
   const { signOut } = useClerk();
+  const { t } = useT();
   const [, navigate] = useLocation();
   const [profile, setProfile] = useState<{ user: Account; tier: AuthState['tier'] } | null>(null);
   const [error, setError] = useState('');
@@ -41,8 +43,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       try {
         const response = await fetch('/api/auth/me', { signal: controller.signal });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Could not verify your account.');
-        if (data.user.id !== user.id) throw new Error('Your session changed. Please reload the page.');
+        if (!response.ok) throw new Error(data.error || t('Could not verify your account.'));
+        if (data.user.id !== user.id) throw new Error(t('Your session changed. Please reload the page.'));
         setProfile(data);
         setLoading(false);
         // The server derives this identity from the verified session, not a form.
@@ -55,10 +57,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           if (!sync.ok) throw new Error('Reader profile sync failed.');
           clearSignupConsent();
         } catch {
-          if (!controller.signal.aborted) setNotice('You are signed in. Reader profile sync failed; please retry later.');
+          if (!controller.signal.aborted) setNotice(t('You are signed in. Reader profile sync failed; please retry later.'));
         }
       } catch (err) {
-        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Account verification failed.');
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : t('Account verification failed.'));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -73,10 +75,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     navigate(`/sign-in?feature=${encodeURIComponent(feature)}&returnTo=${encodeURIComponent(destination)}`);
     return false;
   };
-  const requireAdmin = (feature = 'Manager Studio') => {
+  const requireAdmin = (feature?: string) => {
     if (!requireSignIn()) return false;
     if (account?.role === 'admin') return true;
-    setNotice(`${feature} is available only to administrators. Your reader account does not have permission.`);
+    setNotice(t('{feature} is available only to administrators. Your reader account does not have permission.', { feature: feature ?? t('Manager Studio') }));
     return false;
   };
   return (
@@ -88,16 +90,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         void completeSignOut(
           () => signOut({ redirectUrl: new URL(import.meta.env.BASE_URL, window.location.origin).href }),
           () => { setProfile(null); setError(''); },
-          () => setNotice('Sign out failed. Please check your connection and try again.'),
+          () => setNotice(t('Sign out failed. Please check your connection and try again.')),
         );
       },
     }}>
       {children}
-      {notice && <AppModal onClose={() => setNotice('')} label={'Account notice'} overlayClassName="z-[100] flex items-center justify-center bg-slate-950/60 p-5">
+      {notice && <AppModal onClose={() => setNotice('')} label={t('Account notice')} overlayClassName="z-[100] flex items-center justify-center bg-slate-950/60 p-5">
         <section aria-labelledby="admin-notice-title" className="max-w-md rounded-2xl bg-white p-7 text-slate-900 shadow-xl">
-          <h2 id="admin-notice-title" className="text-xl font-bold">Account notice</h2>
+          <h2 id="admin-notice-title" className="text-xl font-bold">{t('Account notice')}</h2>
           <p className="my-4 text-sm leading-relaxed text-slate-600">{notice}</p>
-          <button onClick={() => setNotice('')} className="rounded-xl bg-indigo-700 px-5 py-2.5 font-semibold text-white">Back to BooksAtlas</button>
+          <button onClick={() => setNotice('')} className="rounded-xl bg-indigo-700 px-5 py-2.5 font-semibold text-white">{t('Back to BooksAtlas')}</button>
         </section>
       </AppModal>}
     </Context.Provider>

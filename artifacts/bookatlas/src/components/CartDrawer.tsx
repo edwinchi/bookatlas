@@ -24,6 +24,7 @@ import {
 import { usePayments } from './checkout/usePayments';
 
 import { CheckBox } from './ui/select-box';
+import { useT, rich } from '../i18n';
 interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -41,8 +42,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveItem,
   onCheckout,
   isAuthenticated,
-  currencySymbol = '€',
 }) => {
+  const { t, formatPrice } = useT();
   const [promoCode, setPromoCode] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
   const [promoError, setPromoError] = useState('');
@@ -72,7 +73,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       setPromoApplied(true);
       setPromoError('');
     } else {
-      setPromoError(result.error || 'Invalid promo code. Try "BOOKATLAS20" for 20% off.');
+      setPromoError(result.error || t('Invalid promo code. Try "BOOKATLAS20" for 20% off.'));
     }
   };
 
@@ -87,7 +88,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         const { url } = via === 'crypto' ? await payments.startCryptoCheckout(ids, waiver) : await payments.startCheckout(ids, waiver);
         window.location.assign(url);
       } catch (error) {
-        setCheckoutError(error instanceof Error ? error.message : 'Checkout could not start. Please retry.');
+        setCheckoutError(error instanceof Error ? error.message : t('Checkout could not start. Please retry.'));
         setIsCheckingOut(false);
       }
       return;
@@ -96,12 +97,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     setIsCheckingOut(true);
     setTimeout(() => {
       setIsCheckingOut(false);
-      setDemoResult(DEMO_CHECKOUT_NOTICE);
+      setDemoResult(t(DEMO_CHECKOUT_NOTICE));
     }, 700);
   };
 
   return (
-    <AppModal onClose={onClose} label={'Shopping cart'} overlayClassName="z-50 overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-200">
+    <AppModal onClose={onClose} label={t('Shopping cart')} overlayClassName="z-50 overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-200">
       <div 
         aria-labelledby="cart-dialog-title"
         className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between animate-in slide-in-from-right duration-250"
@@ -112,14 +113,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         <div className="p-5 border-b border-gray-200 flex items-center justify-between bg-gray-50/70">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-[#bf0000]" />
-            <h2 id="cart-dialog-title" className="text-base font-bold text-gray-900">Your Shopping Cart</h2>
+            <h2 id="cart-dialog-title" className="text-base font-bold text-gray-900">{t('Your Shopping Cart')}</h2>
             <span className="text-xs bg-[#bf0000]/10 text-[#bf0000] px-2 py-0.5 rounded-full font-bold">
               {cart.length}
             </span>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close shopping cart"
+            aria-label={t('Close shopping cart')}
             className="grid min-h-11 min-w-11 place-items-center rounded-lg text-gray-500 hover:bg-gray-200/60 hover:text-gray-800"
           >
             <X className="w-5 h-5" />
@@ -133,15 +134,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <div className="w-16 h-16 bg-gray-100 text-gray-400 rounded-full flex items-center justify-center mx-auto">
                 <ShoppingBag className="w-8 h-8" />
               </div>
-              <h3 className="text-base font-bold text-gray-900">Your cart is empty</h3>
+              <h3 className="text-base font-bold text-gray-900">{t('Your cart is empty')}</h3>
               <p className="text-xs text-gray-500 max-w-xs mx-auto">
-                Browse our curated eBook & Audiobook catalog to add titles to your digital cart.
+                {t('Browse our curated eBook & Audiobook catalog to add titles to your digital cart.')}
               </p>
               <button
                 onClick={onClose}
                 className="mt-2 min-h-11 rounded-lg bg-[#bf0000] px-4 text-sm font-bold text-white hover:bg-[#a60000]"
               >
-                Browse Books
+                {t('Browse Books')}
               </button>
             </div>
           ) : (
@@ -162,11 +163,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <div className="flex items-center gap-1 text-[10px] text-gray-500 uppercase font-semibold">
                       {item.format === 'audiobook' ? (
                         <span className="flex items-center gap-0.5 text-indigo-700">
-                          <Headphones className="w-2.5 h-2.5" /> Audiobook
+                          <Headphones className="w-2.5 h-2.5" /> {t('Audiobook')}
                         </span>
                       ) : (
                         <span className="flex items-center gap-0.5 text-gray-700">
-                          <BookOpen className="w-2.5 h-2.5" /> eBook (EPUB)
+                          <BookOpen className="w-2.5 h-2.5" /> {t('eBook (EPUB)')}
                         </span>
                       )}
                     </div>
@@ -178,13 +179,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                   <div className="flex items-center justify-between pt-2">
                     <span className="text-sm font-extrabold text-gray-950">
-                      {item.book.price === 0 ? 'Free' : `${currencySymbol}${item.book.price.toFixed(2)}`}
+                      {item.book.price === 0 ? t('Free') : formatPrice(item.book.price)}
                     </span>
                     <button
                       onClick={() => onRemoveItem(index)}
-                      aria-label={`Remove ${item.book.title} from cart`}
+                      aria-label={t('Remove {title} from cart', { title: item.book.title })}
                       className="grid min-h-11 min-w-11 place-items-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-red-600"
-                      title="Remove from cart"
+                      title={t('Remove from cart')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -202,11 +203,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             {checkoutError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">{checkoutError}</p>}
             {!live && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-950">
-              Demo checkout only — no payment is taken and this demo does not verify a digital license.
+              {t('Demo checkout only — no payment is taken and this demo does not verify a digital license.')}
             </p>
             )}
             
-            {live && <p className="flex items-center gap-1.5 text-[11px] text-gray-500"><Tag className="h-3 w-3" aria-hidden />Have a promo code? Pay by card and enter it on the secure payment page.</p>}
+            {live && <p className="flex items-center gap-1.5 text-[11px] text-gray-500"><Tag className="h-3 w-3" aria-hidden />{t('Have a promo code? Pay by card and enter it on the secure payment page.')}</p>}
             {/* Promo Code Form (demo only; with Stripe, promotion codes are entered on the payment page) */}
             {!live && (
             <form onSubmit={applyPromo} className="space-y-1.5">
@@ -216,7 +217,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     type="text"
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value)}
-                    placeholder="Promo code (e.g. BOOKATLAS20)"
+                    placeholder={t('Promo code (e.g. BOOKATLAS20)')}
                     disabled={promoApplied}
                     className="w-full pl-8 pr-3 py-1.5 text-xs bg-white rounded-lg border border-gray-300 focus:outline-hidden focus:ring-1 focus:ring-[#bf0000] focus:border-[#bf0000] uppercase font-mono"
                   />
@@ -227,13 +228,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   disabled={promoApplied || !promoCode}
                   className="px-3 py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-lg disabled:opacity-50 transition-colors cursor-pointer"
                 >
-                  {promoApplied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : 'Apply'}
+                  {promoApplied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : t('Apply')}
                 </button>
               </div>
 
               {promoApplied && (
                 <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                  <Check className="w-3 h-3" /> 20% discount coupon applied!
+                  <Check className="w-3 h-3" /> {t('20% discount coupon applied!')}
                 </p>
               )}
               {promoError && <p className="text-[11px] text-red-600">{promoError}</p>}
@@ -243,51 +244,51 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             {/* Price Calculations */}
             <div className="space-y-1.5 text-xs text-gray-600">
               <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span className="font-semibold text-gray-900">{currencySymbol}{rawSubtotal.toFixed(2)}</span>
+                <span>{t('Subtotal')}</span>
+                <span className="font-semibold text-gray-900">{formatPrice(rawSubtotal)}</span>
               </div>
 
               {discountAmount > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
-                  <span>Coupon Discount (20%)</span>
-                  <span>-{currencySymbol}{discountAmount.toFixed(2)}</span>
+                  <span>{t('Coupon Discount (20%)')}</span>
+                  <span>-{formatPrice(discountAmount)}</span>
                 </div>
               )}
 
               <div className="flex justify-between">
-                <span>Digital Delivery</span>
-                <span className="text-emerald-700 font-medium">Free (Instant)</span>
+                <span>{t('Digital Delivery')}</span>
+                <span className="text-emerald-700 font-medium">{t('Free (Instant)')}</span>
               </div>
 
               <div className="pt-2 border-t border-gray-200 flex justify-between items-baseline text-sm">
-                <span className="font-bold text-gray-900">Total</span>
+                <span className="font-bold text-gray-900">{t('Total')}</span>
                 <span className="text-lg font-black text-gray-950">
-                  {live ? '€' : currencySymbol}{total.toFixed(2)}
+                  {formatPrice(total)}
                 </span>
               </div>
 
               {totalSuperPoints > 0 && (
                 <div className="bg-emerald-50 text-emerald-800 p-2 rounded-lg text-[11px] flex items-center justify-between font-medium">
                   <span className="flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-emerald-600" /> BooksAtlas Reader Club Points
+                    <Sparkles className="w-3 h-3 text-emerald-600" /> {t('BooksAtlas Reader Club Points')}
                   </span>
-                  <span className="font-bold">+{totalSuperPoints} points earned</span>
+                  <span className="font-bold">{t('+{points} points earned', { points: totalSuperPoints })}</span>
                 </div>
               )}
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700">
               {live && !payments.enabled
-                ? 'You pay in crypto on CoinGate (Bitcoin, Ethereum, USDC, USDT and more). The price is in euros, VAT included; CoinGate shows the amount in your coin. Your books open once the network confirms the payment, usually within minutes.'
+                ? t('You pay in crypto on CoinGate (Bitcoin, Ethereum, USDC, USDT and more). The price is in euros, VAT included; CoinGate shows the amount in your coin. Your books open once the network confirms the payment, usually within minutes.')
                 : live
-                ? 'You pay securely on Stripe: card, iDEAL, Bancontact, Apple Pay, Google Pay, Klarna and more, depending on your country. Charged in euros, VAT included. Your books open as soon as the payment is confirmed.'
-                : 'No payment provider is connected. This demo will not submit an order or add books to your library.'}
+                ? t('You pay securely on Stripe: card, iDEAL, Bancontact, Apple Pay, Google Pay, Klarna and more, depending on your country. Charged in euros, VAT included. Your books open as soon as the payment is confirmed.')
+                : t('No payment provider is connected. This demo will not submit an order or add books to your library.')}
             </div>
 
             {live && isAuthenticated && (
               <label className="flex items-start gap-2 rounded-lg border border-indigo-100 bg-indigo-50/50 p-3 text-xs leading-relaxed text-slate-800 cursor-pointer">
                 <CheckBox checked={waiver} onChange={(e) => setWaiver(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-600" />
-                <span>I want my eBooks to open immediately after payment, and I understand that I then lose my 14-day right of withdrawal. Faulty books are always refunded; see the <a href={`${import.meta.env.BASE_URL}refunds`} target="_blank" rel="noreferrer" className="font-semibold text-indigo-700 underline">Refund Policy</a>.</span>
+                <span>{rich(t('I want my eBooks to open immediately after payment, and I understand that I then lose my 14-day right of withdrawal. Faulty books are always refunded; see the <0>Refund Policy</0>.'), [(c) => <a href={`${import.meta.env.BASE_URL}refunds`} target="_blank" rel="noreferrer" className="font-semibold text-indigo-700 underline">{c}</a>])}</span>
               </label>
             )}
 
@@ -300,11 +301,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               {isCheckingOut ? (
                 <span className="flex items-center gap-2">
                   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  {live ? (method === 'crypto' ? 'Opening CoinGate…' : 'Opening secure payment…') : 'Running a checkout demo…'}
+                  {live ? (method === 'crypto' ? t('Opening CoinGate…') : t('Opening secure payment…')) : t('Running a checkout demo…')}
                 </span>
               ) : (
                 <>
-                  <span>{!isAuthenticated ? 'Sign in to review checkout' : live ? `Pay €${total.toFixed(2)} securely` : 'Run demo checkout'}</span>
+                  <span>{!isAuthenticated ? t('Sign in to review checkout') : live ? t('Pay {price} securely', { price: formatPrice(total) }) : t('Run demo checkout')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -318,17 +319,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 className="w-full py-2.5 px-4 bg-white hover:bg-amber-50 text-slate-900 font-bold text-sm rounded-xl ring-1 ring-amber-300 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
               >
                 {isCheckingOut && method === 'crypto'
-                  ? <span className="flex items-center gap-2"><span className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></span>Opening CoinGate…</span>
-                  : <><Bitcoin className="w-4 h-4 text-amber-600" aria-hidden /><span>Pay €{total.toFixed(2)} with crypto</span></>}
+                  ? <span className="flex items-center gap-2"><span className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></span>{t('Opening CoinGate…')}</span>
+                  : <><Bitcoin className="w-4 h-4 text-amber-600" aria-hidden /><span>{t('Pay {price} with crypto', { price: formatPrice(total) })}</span></>}
               </button>
             )}
             {payments.crypto && isAuthenticated && payments.enabled && (
-              <p className="text-center text-[10px] text-gray-500">Crypto: Bitcoin, Ethereum, USDC, USDT and more through CoinGate (EU-licensed). Price in euros, VAT included.</p>
+              <p className="text-center text-[10px] text-gray-500">{t('Crypto: Bitcoin, Ethereum, USDC, USDT and more through CoinGate (EU-licensed). Price in euros, VAT included.')}</p>
             )}
 
             <div className="flex items-center justify-center gap-1.5 text-[10px] text-gray-500">
               <ShieldCheck className="w-3 h-3 text-emerald-600" />
-              <span>{live ? (payments.enabled ? 'Card payments by Stripe, crypto by CoinGate; BooksAtlas never sees your card or wallet' : 'Crypto payments are processed by CoinGate; BooksAtlas never holds your coins') : 'Review your order before simulated checkout'}</span>
+              <span>{live ? (payments.enabled ? t('Card payments by Stripe, crypto by CoinGate; BooksAtlas never sees your card or wallet') : t('Crypto payments are processed by CoinGate; BooksAtlas never holds your coins')) : t('Review your order before simulated checkout')}</span>
             </div>
 
           </div>

@@ -9,11 +9,13 @@ import {
 } from '@workspace/api-client-react';
 import { useAccount } from '../auth/AuthContext';
 import { describeError } from './publishing/AuthedAudioPlayer';
+import { rich, useT } from '../i18n';
 
 /** Signed-in reader's explicit, optional consent for new-release emails. */
 export const ReadingUpdatePreferences: React.FC = () => {
   const { account } = useAccount();
   const qc = useQueryClient();
+  const { t, formatDate } = useT();
   const [open, setOpen] = useState(false);
   const [saveError, setSaveError] = useState('');
   const accountId = account?.id ?? null;
@@ -41,7 +43,7 @@ export const ReadingUpdatePreferences: React.FC = () => {
       { data: { subscribed } },
       {
         onSuccess: (saved) => qc.setQueryData(queryKey, saved),
-        onError: (err) => setSaveError(describeError(err, 'Your preference could not be saved.')),
+        onError: (err) => setSaveError(describeError(err, t('Your preference could not be saved.'))),
       },
     );
   };
@@ -49,11 +51,11 @@ export const ReadingUpdatePreferences: React.FC = () => {
   const subscribed = pref.data?.subscribed === true;
 
   return (
-    <UtilityMenu icon={Mail} label="Reading updates" title="New-release emails" open={open} onOpenChange={setOpen}>
+    <UtilityMenu icon={Mail} label={t('Reading updates')} title={t('New-release emails')} open={open} onOpenChange={setOpen}>
       <div className="space-y-3">
           <div>
             <p className="text-[11px] leading-relaxed text-slate-600">
-              Optional. Browsing and reading stay open to everyone either way. If you opt in, BooksAtlas may email {account.email} about newly published books. You can opt out here at any time.
+              {t('Optional. Browsing and reading stay open to everyone either way. If you opt in, BooksAtlas may email {email} about newly published books. You can opt out here at any time.', { email: account.email })}
             </p>
           </div>
 
@@ -63,15 +65,15 @@ export const ReadingUpdatePreferences: React.FC = () => {
             ) : pref.isError ? (
               <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[11px] text-rose-800">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden />
-                <span className="flex-1">{describeError(pref.error, 'Your preference could not be loaded.')}</span>
-                <button type="button" onClick={() => pref.refetch()} className="font-bold underline cursor-pointer">Retry</button>
+                <span className="flex-1">{describeError(pref.error, t('Your preference could not be loaded.'))}</span>
+                <button type="button" onClick={() => pref.refetch()} className="font-bold underline cursor-pointer">{t('Retry')}</button>
               </div>
             ) : (
               <div className="space-y-2">
                 <p className="text-xs text-slate-800">
-                  Status: <strong>{subscribed ? 'Opted in' : 'Not subscribed'}</strong>
+                  {rich(subscribed ? t('Status: <0>Opted in</0>') : t('Status: <0>Not subscribed</0>'), [(c) => <strong>{c}</strong>])}
                   {subscribed && pref.data?.consentAt && (
-                    <span className="text-slate-500"> since {new Date(pref.data.consentAt).toLocaleDateString()}</span>
+                    <span className="text-slate-500">{' '}{t('since {date}', { date: formatDate(pref.data.consentAt, { day: 'numeric', month: 'numeric', year: 'numeric' }) })}</span>
                   )}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -82,9 +84,9 @@ export const ReadingUpdatePreferences: React.FC = () => {
                     className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-60 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${subscribed ? 'border border-slate-200 bg-white text-slate-800' : 'bg-indigo-700 text-white'}`}
                   >
                     {save.isPending && <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden />}
-                    {subscribed ? 'Opt out' : 'Opt in to new-release emails'}
+                    {subscribed ? t('Opt out') : t('Opt in to new-release emails')}
                   </button>
-                  <button type="button" onClick={() => pref.refetch()} disabled={pref.isFetching} aria-label="Reload preference" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer disabled:opacity-50">
+                  <button type="button" onClick={() => pref.refetch()} disabled={pref.isFetching} aria-label={t('Reload preference')} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer disabled:opacity-50">
                     <RefreshCw className={`w-3.5 h-3.5 ${pref.isFetching ? 'animate-spin' : ''}`} aria-hidden />
                   </button>
                 </div>

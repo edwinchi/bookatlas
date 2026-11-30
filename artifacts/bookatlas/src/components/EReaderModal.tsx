@@ -45,6 +45,14 @@ import {
   DEFAULT_READER_SETTINGS,
   readSavedReaderSettings,
 } from '../utils/readerSettings';
+import { useT, rich, LOCALES } from '../i18n';
+import { tk } from '../i18n/core';
+
+/** The highlighter colours, named for screen readers. */
+const HIGHLIGHTER_LABELS: Record<string, string> = {
+  yellow: tk('yellow highlighter'), green: tk('green highlighter'), blue: tk('blue highlighter'),
+  pink: tk('pink highlighter'), purple: tk('purple highlighter'), orange: tk('orange highlighter'),
+};
 
 interface EReaderModalProps {
   book: Book;
@@ -78,6 +86,12 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   autoListen = false,
   initialTool = null,
 }) => {
+  const { t, tn, lang, formatPrice, formatNumber } = useT();
+  /** A listening language's name in the site's language (English keeps the names it always showed). */
+  const languageName = (code: string) => {
+    if (lang === 'en') return LISTEN_LANGUAGES[code] ?? code;
+    try { return new Intl.DisplayNames([LOCALES[lang]], { type: 'language' }).of(code) ?? LISTEN_LANGUAGES[code] ?? code; } catch { return LISTEN_LANGUAGES[code] ?? code; }
+  };
   // Where the reader left off (2026-11-26): the account/library place, else this device's place for this book.
   const startAt = useRef(startPlace({ chapter: initialChapterIndex, paragraph: initialParagraphIndex }, readPlace(book.id), Number.MAX_SAFE_INTEGER)).current;
   const [currentChapterIndex, setCurrentChapterIndex] = useState(startAt.chapter);
@@ -116,7 +130,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           setCurrentChapterIndex((i) => Math.min(i, Math.max(0, saved.chapters.length - 1)));
           return;
         }
-        setFullError('The book could not be loaded, so the free sample is shown. Please retry later.');
+        setFullError(t('The book could not be loaded, so the free sample is shown. Please retry later.'));
       });
     // A natural Gemini narration (TASK-0008) replaces the device voice when the book has one.
     setNarrationChecked(false);
@@ -160,7 +174,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // Voice Companion State
   const [voiceUtterance, setVoiceUtterance] = useState('');
   const [voiceDialogueMessages, setVoiceDialogueMessages] = useState<Array<{ speaker: 'user' | 'assistant'; text: string }>>([
-    { speaker: 'assistant', text: `Welcome to the reading sanctuary for "${book.title}". I am your Live Voice Companion. Ask me to break down ancient symbolism, explain chapter metaphors, or guide your pronunciation.` }
+    { speaker: 'assistant', text: t('Welcome to the reading sanctuary for "{title}". I am your Live Voice Companion. Ask me to break down ancient symbolism, explain chapter metaphors, or guide your pronunciation.', { title: book.title }) }
   ]);
   const [voiceLoading, setVoiceLoading] = useState(false);
 
@@ -220,15 +234,16 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
     }
   };
   const symbol = getCurrencySymbol(currency);
+  const bookPrice = currency === 'EUR' ? formatPrice(book.price) : `${symbol}${book.price.toFixed(2)}`;
 
   const chapters: Chapter[] = fullChapters ?? (book.sampleChapters && book.sampleChapters.length > 0
     ? book.sampleChapters
     : [
         {
-          title: 'Chapter 1',
+          title: t('Chapter {number}', { number: 1 }),
           content: [
             book.synopsis,
-            'This is a preview edition provided by BooksAtlas eBook Store (Atlantean Globals Services). To read the complete work, purchase the full eBook or start a BooksAtlas Plus trial.'
+            t('This is a preview edition provided by BooksAtlas eBook Store (Atlantean Globals Services). To read the complete work, purchase the full eBook or start a BooksAtlas Plus trial.')
           ]
         }
       ]);
@@ -253,7 +268,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   const marksHere = (kind: 'bookmark' | 'note', c: number, p: number) => sync.annotations.filter((a) => a.kind === kind && a.chapter_index === c && a.paragraph_index === p);
   const bookmarkHere = marksHere('bookmark', currentChapterIndex, currentParagraphIndex)[0];
   const bookmarked = !!bookmarkHere;
-  const tryMark = (fn: () => Promise<unknown>) => { setMarkError(''); fn().catch((e) => setMarkError(e instanceof Error ? e.message : 'Could not save. Please retry.')); };
+  const tryMark = (fn: () => Promise<unknown>) => { setMarkError(''); fn().catch((e) => setMarkError(e instanceof Error ? e.message : t('Could not save. Please retry.'))); };
   const toggleBookmark = () => tryMark(() => bookmarkHere ? sync.remove(bookmarkHere.id) : sync.add('bookmark', { chapterIndex: currentChapterIndex, paragraphIndex: currentParagraphIndex }));
   /** In page mode, opens the page that holds a paragraph (set once the page layout exists). */
   const pagedJump = useRef<((p: number) => void) | null>(null);
@@ -273,7 +288,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
     let cancelled = false;
     setSocial(null); setSocialError('');
     ebookApi.chapterSocial(book.id, currentChapterIndex).then((r) => { if (!cancelled) setSocial(r); })
-      .catch((e) => { if (!cancelled) setSocialError(e instanceof Error ? e.message : 'Readers’ notes could not be loaded.'); });
+      .catch((e) => { if (!cancelled) setSocialError(e instanceof Error ? e.message : t('Readers’ notes could not be loaded.')); });
     return () => { cancelled = true; };
   }, [account?.id, book.id, book.hasReaderContent, currentChapterIndex]);
   const popularHere = new globalThis.Map((social?.popular ?? []).map((p) => [p.paragraphIndex, p.readers]));
@@ -328,7 +343,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   const translateForListening = async (text: string, to: string): Promise<Translated> => {
     const local = await translateOnDevice(text, bookLang, to);
     if (local) return { text: local, via: 'device' };
-    if (!account) throw new Error('Sign in to hear this book in another language.');
+    if (!account) throw new Error(t('Sign in to hear this book in another language.'));
     const r = await ebookApi.translatePassage({ bookId: book.id, text: text.slice(0, 2000), target: to });
     return { text: r.translation, via: 'ai' };
   };
@@ -441,7 +456,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
       const thisChapter = segs.findIndex((s) => s.chapter === seg.chapter);
       const previousChapter = segs.findIndex((s) => s.chapter === segs[Math.max(0, thisChapter - 1)]!.chapter);
       showNowPlaying(
-        { title: chapter?.title || `Chapter ${seg.chapter + 1}`, artist: book.author, album: book.title, artwork: book.coverImage },
+        { title: chapter?.title || t('Chapter {number}', { number: seg.chapter + 1 }), artist: book.author, album: book.title, artwork: book.coverImage },
         {
           play: () => { void audio.play().catch(() => undefined); },
           pause: () => audio.pause(),
@@ -535,7 +550,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
       const next = parts.findIndex((p) => p.chapter > seg.chapter);
       const thisChapter = indexOfChapter(seg.chapter);
       showNowPlaying(
-        { title: chapter?.title || `Chapter ${seg.chapter + 1}`, artist: book.author, album: book.title, artwork: book.coverImage },
+        { title: chapter?.title || t('Chapter {number}', { number: seg.chapter + 1 }), artist: book.author, album: book.title, artwork: book.coverImage },
         {
           play: () => { void audio.play().catch(() => undefined); },
           pause: () => audio.pause(),
@@ -650,7 +665,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // Still loading after 20 seconds: say so in the player instead of spinning for ever.
   useEffect(() => {
     if (!pendingListen) { setPendingError(''); return; }
-    const id = window.setTimeout(() => setPendingError('The audiobook is taking long to load. Check your connection, or press Stop and try again.'), 20_000);
+    const id = window.setTimeout(() => setPendingError(t('The audiobook is taking long to load. Check your connection, or press Stop and try again.')), 20_000);
     return () => window.clearTimeout(id);
   }, [pendingListen]);
 
@@ -732,8 +747,8 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
     const left = content.slice(device.where.p).reduce((n, para) => n + String(para).trim().split(/\s+/).filter(Boolean).length, 0);
     return {
       progress: content.length > 1 ? device.where.p / (content.length - 1) : 0,
-      elapsed: `Paragraph ${device.where.p + 1} of ${Math.max(1, content.length)}`,
-      remaining: `${Math.max(1, Math.round(left / (WORDS_PER_MINUTE * listen.rate)))} min left`,
+      elapsed: t('Paragraph {current} of {total}', { current: device.where.p + 1, total: Math.max(1, content.length) }),
+      remaining: t('{minutes} min left', { minutes: Math.max(1, Math.round(left / (WORDS_PER_MINUTE * listen.rate))) }),
     };
   })();
   const naturalPlace = (() => {
@@ -744,8 +759,8 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
     const total = narration?.access === 'full' ? (narration.seconds || playable) : playable;
     return {
       progress: clock.d ? Math.min(1, clock.t / clock.d) : 0,
-      elapsed: `${formatClock(clock.t)} · part ${clock.k + 1} of ${segs.length}`,
-      remaining: `${formatClock(Math.max(0, total - before - clock.t) / listen.rate)} left`,
+      elapsed: t('{time} · part {current} of {total}', { time: formatClock(clock.t), current: clock.k + 1, total: segs.length }),
+      remaining: t('{time} left', { time: formatClock(Math.max(0, total - before - clock.t) / listen.rate) }),
     };
   })();
   const playerSeek = (f: number) => {
@@ -787,13 +802,13 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
 
       if (res.ok) {
         const data = await res.json();
-        setCopilotResponse(data.result || 'Analysis generated.');
+        setCopilotResponse(data.result || t('Analysis generated.'));
       } else {
         throw new Error('Fallback needed');
       }
     } catch (err) {
       // Never show invented "analysis" as if the AI had written it.
-      setCopilotResponse('The AI assistant is not available right now. Please try again in a minute.');
+      setCopilotResponse(t('The AI assistant is not available right now. Please try again in a minute.'));
     } finally {
       setCopilotLoading(false);
     }
@@ -954,7 +969,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
     } catch (err) {
       setVoiceDialogueMessages((prev) => [
         ...prev,
-        { speaker: 'assistant', text: 'The voice companion could not answer just now. Please try again in a moment.' }
+        { speaker: 'assistant', text: t('The voice companion could not answer just now. Please try again in a moment.') }
       ]);
     } finally {
       setVoiceLoading(false);
@@ -1105,13 +1120,15 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   const toggleOffline = async () => {
     setOfflineNote('');
     try {
-      if (offlineSaved) { await removeOffline(book.id); setOfflineSaved(false); setOfflineNote('The copy on this device was removed.'); return; }
-      if (!fullChapters) { setOfflineNote('Wait until the book has loaded, then try again.'); return; }
-      setOfflineNote('Saving the book on this device…');
+      if (offlineSaved) { await removeOffline(book.id); setOfflineSaved(false); setOfflineNote(t('The copy on this device was removed.')); return; }
+      if (!fullChapters) { setOfflineNote(t('Wait until the book has loaded, then try again.')); return; }
+      setOfflineNote(t('Saving the book on this device…'));
       const saved = await saveOffline({ id: book.id, book: offlineMeta(), chapters: fullChapters, access }, (n) => ebookApi.readerImageBlob(book.id, n));
       setOfflineSaved(true);
-      setOfflineNote(`Saved on this device (${formatBytes(saved.bytes)}${saved.pictures ? `, ${saved.pictures} picture${saved.pictures === 1 ? '' : 's'}` : ''}). You can read it with no connection.${access === 'preview' ? ' This is the free preview.' : ''}`);
-    } catch (e) { setOfflineNote(e instanceof Error ? e.message : 'The book could not be saved on this device.'); }
+      const size = formatBytes(saved.bytes);
+      const details = saved.pictures ? tn(saved.pictures, '{size}, {n} picture', '{size}, {n} pictures', { size }) : size;
+      setOfflineNote(t('Saved on this device ({details}). You can read it with no connection.', { details }) + (access === 'preview' ? ` ${t('This is the free preview.')}` : ''));
+    } catch (e) { setOfflineNote(e instanceof Error ? e.message : t('The book could not be saved on this device.')); }
   };
   useEffect(() => { if (!offlineNote || offlineNote.endsWith('…')) return; const t = window.setTimeout(() => setOfflineNote(''), 6000); return () => window.clearTimeout(t); }, [offlineNote]);
   // Share and invite (phase 10): the book, or a selected passage as a quote card.
@@ -1315,13 +1332,13 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
       ref={containerRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`Reader: ${book.title}`}
+      aria-label={t('Reader: {title}', { title: book.title })}
       tabIndex={-1}
       className={`fixed inset-0 z-50 flex flex-col outline-none transition-colors duration-200 select-text ${getThemeClasses(settings.theme)}`}
       style={settings.theme === 'custom' ? { backgroundColor: layout.customBg, color: layout.customText } : undefined}
     >
       {/* Top eReader Control Header */}
-      <div role="group" aria-label="Reader toolbar" className={`flex items-center justify-between gap-1 px-1.5 py-1.5 border-b transition-[opacity,colors] duration-200 sm:gap-2 sm:px-6 sm:py-3 ${
+      <div role="group" aria-label={t('Reader toolbar')} className={`flex items-center justify-between gap-1 px-1.5 py-1.5 border-b transition-[opacity,colors] duration-200 sm:gap-2 sm:px-6 sm:py-3 ${
         darkChrome
           ? 'bg-black/70 border-white/10 text-slate-200'
           : 'bg-white/80 border-slate-200 text-slate-800'
@@ -1331,21 +1348,21 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
         <div className="flex min-w-0 items-center gap-0.5 sm:gap-3">
           <button
             onClick={onClose}
-            aria-label="Exit reader"
+            aria-label={t('Exit reader')}
             className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg hover:bg-black/10 transition-colors cursor-pointer sm:min-h-12 sm:min-w-12"
-            title="Exit Reader"
+            title={t('Exit Reader')}
           >
             <X className="w-5 h-5" />
           </button>
 
           <button
             onClick={() => setShowToc(true)}
-            aria-label="Contents: open the table of contents"
+            aria-label={t('Contents: open the table of contents')}
             className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors hover:bg-black/10 cursor-pointer sm:min-h-12 sm:min-w-12 sm:px-2.5"
-            title="Table of Contents"
+            title={t('Table of Contents')}
           >
             <List className="w-4 h-4" />
-            <span className="hidden sm:inline">Contents</span>
+            <span className="hidden sm:inline">{t('Contents')}</span>
           </button>
 
           <div className="hidden md:flex flex-col min-w-0">
@@ -1360,7 +1377,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
             {currentChapter.title}
           </span>
           <span className="text-[11px] opacity-70 ml-2 hidden sm:inline">
-            ({currentChapterIndex + 1} of {chapters.length})
+            {t('({current} of {total})', { current: currentChapterIndex + 1, total: chapters.length })}
           </span>
         </div>
 
@@ -1369,26 +1386,26 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* Gemini AI Co-Pilot Button */}
           <button
             onClick={toggleCopilot}
-            aria-label={showAICopilot ? 'Close the AI Co-Pilot reading assistant' : 'Open the AI Co-Pilot reading assistant'}
+            aria-label={showAICopilot ? t('Close the AI Co-Pilot reading assistant') : t('Open the AI Co-Pilot reading assistant')}
             className={`hidden min-h-12 min-w-12 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer sm:flex ${
               showAICopilot
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100'
             }`}
-            title="Gemini AI Reader Co-Pilot (Literary Analysis)"
+            title={t('Gemini AI Reader Co-Pilot (Literary Analysis)')}
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-            <span className="hidden lg:inline">AI Co-Pilot</span>
+            <span className="hidden lg:inline">{t('AI Co-Pilot')}</span>
           </button>
 
           {/* Highlight Marker Mode */}
           <button
             onClick={() => setActiveHighlightMode(!activeHighlightMode)}
-            aria-label={activeHighlightMode ? 'Turn off highlight mode' : 'Turn on highlight mode'}
+            aria-label={activeHighlightMode ? t('Turn off highlight mode') : t('Turn on highlight mode')}
             className={`hidden min-h-12 min-w-12 place-items-center rounded-lg transition-colors cursor-pointer sm:grid ${
               activeHighlightMode ? 'bg-amber-400 text-slate-950 font-bold shadow-xs' : 'hover:bg-black/10'
             }`}
-            title="Highlight Mode (Click paragraph to highlight)"
+            title={t('Highlight Mode (Click paragraph to highlight)')}
           >
             <Highlighter className="w-4 h-4" />
           </button>
@@ -1396,11 +1413,11 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* Bookmark toggle */}
           <button
             onClick={toggleBookmark}
-            aria-label={bookmarked ? 'Remove page bookmark' : 'Bookmark this page'}
+            aria-label={bookmarked ? t('Remove page bookmark') : t('Bookmark this page')}
             className={`hidden min-h-12 min-w-12 place-items-center rounded-lg transition-colors cursor-pointer sm:grid ${
               bookmarked ? 'text-indigo-600' : 'hover:bg-black/10 opacity-75'
             }`}
-            title={bookmarked ? 'Bookmark Saved' : 'Bookmark this page'}
+            title={bookmarked ? t('Bookmark Saved') : t('Bookmark this page')}
           >
             <Bookmark className={`w-4 h-4 ${bookmarked ? 'fill-indigo-600' : ''}`} />
           </button>
@@ -1408,10 +1425,10 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* Reading assistant: ask the book, study, words */}
           <button
             onClick={() => (showAssistant ? setShowAssistant(false) : openAssistant('ask'))}
-            aria-label={showAssistant ? 'Close reading assistant' : 'Open reading assistant: ask the book, study, translate and define'}
+            aria-label={showAssistant ? t('Close reading assistant') : t('Open reading assistant: ask the book, study, translate and define')}
             aria-expanded={showAssistant}
             className={`hidden min-h-12 min-w-12 place-items-center rounded-lg transition-colors cursor-pointer sm:grid ${showAssistant ? 'bg-indigo-600 text-white' : 'hover:bg-black/10 opacity-75'}`}
-            title="Ask the book and study"
+            title={t('Ask the book and study')}
           >
             <GraduationCap className="w-4 h-4" />
           </button>
@@ -1420,10 +1437,10 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {book.hasReaderContent && (
             <button
               onClick={toggleCommunity}
-              aria-label={showCommunity ? 'Close readers panel' : 'Open readers panel: shared notes, popular highlights and reading groups'}
+              aria-label={showCommunity ? t('Close readers panel') : t('Open readers panel: shared notes, popular highlights and reading groups')}
               aria-expanded={showCommunity}
               className={`hidden min-h-12 min-w-12 place-items-center rounded-lg transition-colors cursor-pointer sm:grid ${showCommunity ? 'bg-indigo-600 text-white' : 'hover:bg-black/10 opacity-75'}`}
-              title="Readers and reading groups"
+              title={t('Readers and reading groups')}
             >
               <Users className="w-4 h-4" />
             </button>
@@ -1432,17 +1449,17 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* Notebook: highlights, bookmarks, notes, search, export and reading stats */}
           <button
             onClick={toggleNotebook}
-            aria-label={showNotebook ? 'Close notebook' : 'Open notebook: highlights, bookmarks, notes and reading stats'}
+            aria-label={showNotebook ? t('Close notebook') : t('Open notebook: highlights, bookmarks, notes and reading stats')}
             aria-expanded={showNotebook}
             className={`hidden min-h-12 min-w-12 place-items-center rounded-lg transition-colors cursor-pointer sm:grid ${showNotebook ? 'bg-indigo-600 text-white' : 'hover:bg-black/10 opacity-75'}`}
-            title="Notebook"
+            title={t('Notebook')}
           >
             <NotebookPen className="w-4 h-4" />
           </button>
 
           {/* Read in your language (2026-11-28) */}
           <button type="button" onClick={() => setShowTranslate(!showTranslate)} aria-pressed={showTranslate}
-            aria-label="Read in your language: this page, translated" title="Read in your language" data-testid="button-translate"
+            aria-label={t('Read in your language: this page, translated')} title={t('Read in your language')} data-testid="button-translate"
             className={`hidden min-h-12 min-w-12 place-items-center rounded-lg transition-colors cursor-pointer sm:grid ${showTranslate ? 'bg-indigo-600 text-white' : 'hover:bg-black/10 opacity-75'}`}>
             <Languages className="w-4 h-4" />
           </button>
@@ -1450,9 +1467,9 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* Fast Read (Reading Intelligence): one word or a few at a time, and a reading-speed check */}
           <button
             onClick={() => setShowFastRead(true)}
-            aria-label="Fast Read: the chapter one word or a few words at a time, and a speed check"
+            aria-label={t('Fast Read: the chapter one word or a few words at a time, and a speed check')}
             className={`hidden min-h-12 min-w-12 place-items-center rounded-lg transition-colors cursor-pointer sm:grid ${showFastRead ? 'bg-indigo-600 text-white' : 'hover:bg-black/10 opacity-75'}`}
-            title="Fast Read"
+            title={t('Fast Read')}
             data-testid="button-fast-read"
           >
             <Zap className="w-4 h-4" />
@@ -1464,8 +1481,8 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
             className={`grid min-h-11 min-w-11 place-items-center rounded-lg transition-colors cursor-pointer sm:min-h-12 sm:min-w-12 ${
               isSpeaking ? 'text-indigo-600 bg-indigo-50' : 'hover:bg-black/10 opacity-75'
             }`}
-            title={isSpeaking ? 'Stop reading aloud' : 'Read aloud (opens the player)'}
-            aria-label={isSpeaking ? 'Stop reading aloud' : 'Read aloud'}
+            title={isSpeaking ? t('Stop reading aloud') : t('Read aloud (opens the player)')}
+            aria-label={isSpeaking ? t('Stop reading aloud') : t('Read aloud')}
           >
             {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}
           </button>
@@ -1473,29 +1490,29 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* Display Settings Toggle */}
           <button
             onClick={() => setShowSettings(true)}
-            aria-label="Font & Theme Settings"
+            aria-label={t('Font & Theme Settings')}
             className={`grid min-h-11 min-w-11 place-items-center rounded-lg transition-colors cursor-pointer sm:min-h-12 sm:min-w-12 ${
               showSettings ? 'bg-black/15' : 'hover:bg-black/10'
             }`}
-            title="Font & Theme Settings"
+            title={t('Font & Theme Settings')}
           >
             <Type className="w-4 h-4" />
           </button>
 
           {/* Focus sprint (2026-11-26) */}
-          <button type="button" onClick={() => (focus.sprint ? focus.end(false) : setSprintPicker(true))} aria-label={focus.sprint ? 'Stop the focus sprint' : 'Focus sprint'} title="Focus sprint: a timed, distraction-free read" data-testid="reader-sprint"
+          <button type="button" onClick={() => (focus.sprint ? focus.end(false) : setSprintPicker(true))} aria-label={focus.sprint ? t('Stop the focus sprint') : t('Focus sprint')} title={t('Focus sprint: a timed, distraction-free read')} data-testid="reader-sprint"
             className={`hidden min-h-12 min-w-12 place-items-center rounded-lg transition-colors cursor-pointer sm:grid ${focus.sprint ? 'text-indigo-600' : 'hover:bg-black/10'}`}>
             <Timer className="w-4 h-4" />
           </button>
           {/* Offline reading (phase 11) */}
           {book.hasReaderContent && (
-            <button type="button" onClick={() => void toggleOffline()} aria-label={offlineSaved ? 'Remove the offline copy' : 'Save for offline reading'} title={offlineSaved ? 'Saved on this device: remove the offline copy' : 'Save for offline reading'} data-testid="reader-offline"
+            <button type="button" onClick={() => void toggleOffline()} aria-label={offlineSaved ? t('Remove the offline copy') : t('Save for offline reading')} title={offlineSaved ? t('Saved on this device: remove the offline copy') : t('Save for offline reading')} data-testid="reader-offline"
               className={`hidden min-h-12 min-w-12 place-items-center rounded-lg transition-colors cursor-pointer sm:grid ${offlineSaved ? 'text-emerald-600' : 'hover:bg-black/10'}`}>
               {offlineSaved ? <CloudOff className="w-4 h-4" /> : <HardDriveDownload className="w-4 h-4" />}
             </button>
           )}
           {/* Share and invite (phase 10) */}
-          <button type="button" onClick={() => setSharing(true)} aria-label="Share this book" title="Share this book" data-testid="reader-share"
+          <button type="button" onClick={() => setSharing(true)} aria-label={t('Share this book')} title={t('Share this book')} data-testid="reader-share"
             className="hidden min-h-12 min-w-12 place-items-center rounded-lg hover:bg-black/10 transition-colors cursor-pointer sm:grid">
             <Share2 className="w-4 h-4" />
           </button>
@@ -1503,7 +1520,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* Phones: the other tools in a menu */}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
-              <button type="button" aria-label="More reading tools" className="grid min-h-11 min-w-11 place-items-center rounded-lg hover:bg-black/10 transition-colors cursor-pointer sm:hidden">
+              <button type="button" aria-label={t('More reading tools')} className="grid min-h-11 min-w-11 place-items-center rounded-lg hover:bg-black/10 transition-colors cursor-pointer sm:hidden">
                 <MoreVertical className="w-4 h-4" />
               </button>
             </DropdownMenu.Trigger>
@@ -1511,17 +1528,17 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
               <DropdownMenu.Content align="end" sideOffset={6} collisionPadding={8}
                 className="z-[80] min-w-56 rounded-2xl bg-white p-1.5 text-slate-800 shadow-2xl ring-1 ring-slate-900/10 data-[state=open]:animate-fade-in">
                 {[
-                  { label: bookmarked ? 'Remove bookmark' : 'Bookmark this page', icon: Bookmark, on: toggleBookmark, show: true },
-                  { label: activeHighlightMode ? 'Stop highlighting' : 'Highlight paragraphs', icon: Highlighter, on: () => setActiveHighlightMode(!activeHighlightMode), show: true },
-                  { label: 'AI Co-Pilot', icon: Sparkles, on: toggleCopilot, show: true },
-                  { label: 'Ask the book, study, translate', icon: GraduationCap, on: () => openAssistant('ask'), show: true },
-                  { label: 'Readers and reading groups', icon: Users, on: toggleCommunity, show: !!book.hasReaderContent },
-                  { label: 'Notebook', icon: NotebookPen, on: toggleNotebook, show: true },
-                  { label: 'Read in your language', icon: Languages, on: () => setShowTranslate(true), show: true },
-                  { label: 'Fast Read and speed check', icon: Zap, on: () => setShowFastRead(true), show: true },
-                  { label: 'Share this book', icon: Share2, on: () => setSharing(true), show: true },
-                  { label: focus.sprint ? 'Stop the focus sprint' : 'Focus sprint', icon: Timer, on: () => (focus.sprint ? focus.end(false) : setSprintPicker(true)), show: true },
-                  { label: offlineSaved ? 'Remove the offline copy' : 'Save for offline reading', icon: offlineSaved ? CloudOff : HardDriveDownload, on: () => void toggleOffline(), show: !!book.hasReaderContent },
+                  { label: bookmarked ? t('Remove bookmark') : t('Bookmark this page'), icon: Bookmark, on: toggleBookmark, show: true },
+                  { label: activeHighlightMode ? t('Stop highlighting') : t('Highlight paragraphs'), icon: Highlighter, on: () => setActiveHighlightMode(!activeHighlightMode), show: true },
+                  { label: t('AI Co-Pilot'), icon: Sparkles, on: toggleCopilot, show: true },
+                  { label: t('Ask the book, study, translate'), icon: GraduationCap, on: () => openAssistant('ask'), show: true },
+                  { label: t('Readers and reading groups'), icon: Users, on: toggleCommunity, show: !!book.hasReaderContent },
+                  { label: t('Notebook'), icon: NotebookPen, on: toggleNotebook, show: true },
+                  { label: t('Read in your language'), icon: Languages, on: () => setShowTranslate(true), show: true },
+                  { label: t('Fast Read and speed check'), icon: Zap, on: () => setShowFastRead(true), show: true },
+                  { label: t('Share this book'), icon: Share2, on: () => setSharing(true), show: true },
+                  { label: focus.sprint ? t('Stop the focus sprint') : t('Focus sprint'), icon: Timer, on: () => (focus.sprint ? focus.end(false) : setSprintPicker(true)), show: true },
+                  { label: offlineSaved ? t('Remove the offline copy') : t('Save for offline reading'), icon: offlineSaved ? CloudOff : HardDriveDownload, on: () => void toggleOffline(), show: !!book.hasReaderContent },
                 ].filter((i) => i.show).map((i) => (
                   <DropdownMenu.Item key={i.label} onSelect={i.on}
                     className="flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-xl px-3 text-sm font-medium outline-none data-[highlighted]:bg-indigo-50 data-[highlighted]:text-indigo-900">
@@ -1543,9 +1560,9 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 setIsFullscreen(false);
               }
             }}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-label={isFullscreen ? t('Exit fullscreen') : t('Enter fullscreen')}
             className="hidden min-h-12 min-w-12 place-items-center rounded-lg hover:bg-black/10 transition-colors sm:grid cursor-pointer opacity-75"
-            title="Toggle Fullscreen"
+            title={t('Toggle Fullscreen')}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -1563,7 +1580,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           onClick={() => turn(-1)}
           disabled={!canTurnBack}
           className={`w-12 sm:w-16 items-center justify-center opacity-30 hover:opacity-100 transition-opacity cursor-pointer disabled:opacity-0 disabled:pointer-events-none z-10 ${paged ? 'hidden sm:flex' : 'flex'}`}
-          aria-label={paged ? 'Previous page' : 'Previous Chapter'}
+          aria-label={paged ? t('Previous page') : t('Previous Chapter')}
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
@@ -1595,25 +1612,25 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
             )}
             {(book.hasReaderContent || isSpeaking || device.supported) && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
-                {inPreview && <span className="px-2.5 py-1 rounded-full border border-current/20 opacity-80">Free preview for everyone</span>}
+                {inPreview && <span className="px-2.5 py-1 rounded-full border border-current/20 opacity-80">{t('Free preview for everyone')}</span>}
                 {isSpeaking ? (
                   <span className="px-3 py-1 rounded-full bg-indigo-600/10 text-current font-semibold inline-flex items-center gap-1.5">
                     <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-500 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-600" /></span>
-                    {natural ? `Listening · ${narration?.voice}, natural voice` : `Listening · ${voiceName(deviceVoice)}`}
+                    {natural ? t('Listening · {voice}, natural voice', { voice: String(narration?.voice) }) : t('Listening · {voice}', { voice: voiceName(deviceVoice) })}
                   </span>
                 ) : (
                   <button onClick={toggleSpeech} aria-pressed={false} className="px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
                     <Volume2 className="w-3.5 h-3.5" />
-                    {inPreview ? 'Listen to the preview' : 'Listen to the book'}
-                    <span className="text-[10px] font-normal opacity-80">{narration && useNatural ? `· ${narration.voice}, natural voice${audioUpsell ? ' (preview)' : ''}` : listeningInBookLanguage ? '· device voice (free)' : `· in ${LISTEN_LANGUAGES[listen.lang] ?? listen.lang}`}</span>
+                    {inPreview ? t('Listen to the preview') : t('Listen to the book')}
+                    <span className="text-[10px] font-normal opacity-80">{narration && useNatural ? (audioUpsell ? t('· {voice}, natural voice (preview)', { voice: narration.voice }) : t('· {voice}, natural voice', { voice: narration.voice })) : listeningInBookLanguage ? t('· device voice (free)') : t('· in {language}', { language: languageName(listen.lang) })}</span>
                   </button>
                 )}
                 {audioUpsell && (
                   <>
                     <button onClick={() => { onAddToCart(audioProductOf({ ...book, audioPrice: narration!.audioPrice })); onClose(); }}
                       className="px-3 py-1 rounded-full border border-indigo-500/60 font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-indigo-500/10 transition-colors">
-                      <Headphones className="w-3.5 h-3.5" />Whole audiobook in a natural voice: €{narration!.audioPrice!.toFixed(2)}
-                      <span className="text-[10px] font-normal opacity-80">· keeps playing with your screen off</span>
+                      <Headphones className="w-3.5 h-3.5" />{t('Whole audiobook in a natural voice: {price}', { price: formatPrice(narration!.audioPrice!) })}
+                      <span className="text-[10px] font-normal opacity-80">{t('· keeps playing with your screen off')}</span>
                     </button>
                     <NaturalVoiceInfo tone="reader" />
                   </>
@@ -1665,12 +1682,12 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 >
                   {zen.community && popularHere.has(pIdx) && (
                     <button type="button" tabIndex={-1} onClick={(e) => { e.stopPropagation(); setCommunityTab('chapter'); setShowCommunity(true); }}
-                      title={`${popularHere.get(pIdx)} readers highlighted this passage`} aria-hidden
+                      title={tn(popularHere.get(pIdx) ?? 0, '{n} readers highlighted this passage', '{n} readers highlighted this passage')} aria-hidden
                       className="absolute -right-6 top-1 hidden text-orange-500 sm:block cursor-pointer"><Flame className="h-3.5 w-3.5" /></button>
                   )}
                   {zen.community && !popularHere.has(pIdx) && sharedHere.has(pIdx) && (
                     <button type="button" tabIndex={-1} onClick={(e) => { e.stopPropagation(); setCommunityTab('chapter'); setShowCommunity(true); }}
-                      title="Other readers shared a note here" aria-hidden
+                      title={t('Other readers shared a note here')} aria-hidden
                       className="absolute -right-6 top-1 hidden text-indigo-500 sm:block cursor-pointer"><Users className="h-3.5 w-3.5" /></button>
                   )}
                   {(paraBookmarked || paraNotes.length > 0) && (
@@ -1696,19 +1713,19 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
 
           {inPreview && currentChapterIndex === chapters.length - 1 && (book.price === 0 ? !account && (
             <div className="mt-14 p-6 rounded-2xl break-inside-avoid border border-current/20 bg-current/5 text-center space-y-3">
-              <h3 className="font-bold text-base">Read the whole of {book.title} free</h3>
-              <p className="text-xs sm:text-sm opacity-80 max-w-md mx-auto">Sign in with a free BooksAtlas account to continue past this preview.</p>
+              <h3 className="font-bold text-base">{t('Read the whole of {title} free', { title: book.title })}</h3>
+              <p className="text-xs sm:text-sm opacity-80 max-w-md mx-auto">{t('Sign in with a free BooksAtlas account to continue past this preview.')}</p>
               <button onClick={() => requireSignIn('reading the full book')} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-colors cursor-pointer">
-                Sign in to keep reading
+                {t('Sign in to keep reading')}
               </button>
             </div>
           ) : (
             <div className="mt-14 p-6 rounded-2xl break-inside-avoid border border-current/20 bg-current/5 text-center space-y-3">
-              <h3 className="font-bold text-base">You have reached the end of the free preview</h3>
-              <p className="text-xs sm:text-sm opacity-80 max-w-md mx-auto">Buy {book.title} to read and listen to the whole book.</p>
+              <h3 className="font-bold text-base">{t('You have reached the end of the free preview')}</h3>
+              <p className="text-xs sm:text-sm opacity-80 max-w-md mx-auto">{t('Buy {title} to read and listen to the whole book.', { title: book.title })}</p>
               <button onClick={() => { onAddToCart(book); onClose(); }} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm rounded-xl inline-flex items-center gap-2 shadow-md transition-colors cursor-pointer">
                 <ShoppingBag className="w-4 h-4 text-amber-300" />
-                <span>Buy Full eBook for {symbol}{book.price.toFixed(2)}</span>
+                <span>{t('Buy Full eBook for {price}', { price: bookPrice })}</span>
               </button>
             </div>
           ))}
@@ -1716,9 +1733,9 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* End of Preview Banner */}
           {!book.hasReaderContent && (
           <div className="mt-14 p-6 rounded-2xl break-inside-avoid border border-current/20 bg-current/5 text-center space-y-3">
-            <h3 className="font-bold text-base">Enjoying this excerpt of {book.title}?</h3>
+            <h3 className="font-bold text-base">{t('Enjoying this excerpt of {title}?', { title: book.title })}</h3>
             <p className="text-xs sm:text-sm opacity-80 max-w-md mx-auto">
-              Buy the book to read all {book.pageCount} pages in the BooksAtlas reader on any device, with your place, highlights and notes kept in sync when you sign in.
+              {t('Buy the book to read all {pages} pages in the BooksAtlas reader on any device, with your place, highlights and notes kept in sync when you sign in.', { pages: book.pageCount })}
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -1729,12 +1746,12 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center gap-2 shadow-md transition-colors cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4 text-amber-300" />
-                <span>Buy Full eBook for {symbol}{book.price.toFixed(2)}</span>
+                <span>{t('Buy Full eBook for {price}', { price: bookPrice })}</span>
               </button>
 
               {(book.isBookatlasPlus) && (
                 <span className="px-4 py-2.5 border border-current/20 font-semibold text-xs sm:text-sm rounded-xl opacity-80">
-                  BooksAtlas Plus: coming soon
+                  {t('BooksAtlas Plus: coming soon')}
                 </span>
               )}
             </div>
@@ -1749,25 +1766,25 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           onClick={() => turn(1)}
           disabled={!canTurnForward}
           className={`w-12 sm:w-16 items-center justify-center opacity-30 hover:opacity-100 transition-opacity cursor-pointer disabled:opacity-0 disabled:pointer-events-none z-10 ${paged ? 'hidden sm:flex' : 'flex'}`}
-          aria-label={paged ? 'Next page' : 'Next Chapter'}
+          aria-label={paged ? t('Next page') : t('Next Chapter')}
         >
           <ChevronRight className="w-6 h-6" />
         </button>
       </div>
 
       {/* Bottom eReader Navigation & Scrubber Footer */}
-      <div role="group" aria-label="Reading progress" className={`px-3 sm:px-6 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t flex items-center justify-between gap-3 text-xs transition-[opacity,colors] duration-200 ${
+      <div role="group" aria-label={t('Reading progress')} className={`px-3 sm:px-6 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t flex items-center justify-between gap-3 text-xs transition-[opacity,colors] duration-200 ${
         darkChrome
           ? 'bg-black/70 border-white/10 text-slate-300'
           : 'bg-white/80 border-slate-200 text-slate-700'
       } backdrop-blur-md ${chromeOff ? 'pointer-events-none opacity-0' : ''}`}>
         <GoToPopover container={portal} page={pg.page} pages={paged ? pg.pages : null} onPage={(n) => pg.setPage(n)} percent={progressPercent} onPercent={goToPercent}>
-          <button type="button" aria-label={paged ? `Page ${pg.page + 1} / ${pg.pages} in this chapter. Go to a page` : `${minutesLeft} min left in chapter. Go to a place in the book`}
+          <button type="button" aria-label={paged ? t('Page {current} / {total} in this chapter. Go to a page', { current: pg.page + 1, total: pg.pages }) : t('{minutes} min left in chapter. Go to a place in the book', { minutes: minutesLeft })}
             className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 font-semibold tabular-nums hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">
             {paged ? (
               <><BookOpen className="w-3.5 h-3.5 opacity-70" aria-hidden />{pg.page + 1}<span className="opacity-80"> / {pg.pages}</span></>
             ) : (
-              <><Clock className="w-3.5 h-3.5 opacity-70" aria-hidden />{minutesLeft} min<span className="hidden sm:inline font-medium"> left in chapter</span></>
+              <><Clock className="w-3.5 h-3.5 opacity-70" aria-hidden />{rich(t('{minutes} min<0> left in chapter</0>', { minutes: minutesLeft }), [(c) => <span className="hidden sm:inline font-medium">{c}</span>])}</>
             )}
           </button>
         </GoToPopover>
@@ -1783,14 +1800,14 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
             <SliderPrimitive.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-current/20">
               <SliderPrimitive.Range className="absolute h-full rounded-full bg-indigo-600" />
             </SliderPrimitive.Track>
-            <SliderPrimitive.Thumb aria-label="Go to chapter" className="block h-4 w-4 rounded-full bg-white shadow ring-2 ring-indigo-600 transition-transform focus-visible:scale-125 focus-visible:outline-none cursor-grab active:cursor-grabbing" />
+            <SliderPrimitive.Thumb aria-label={t('Go to chapter')} className="block h-4 w-4 rounded-full bg-white shadow ring-2 ring-indigo-600 transition-transform focus-visible:scale-125 focus-visible:outline-none cursor-grab active:cursor-grabbing" />
           </SliderPrimitive.Root>
-          <span className="shrink-0 font-bold tabular-nums">{progressPercent}%</span>
+          <span className="shrink-0 font-bold tabular-nums">{formatNumber(progressPercent / 100, { style: 'percent' })}</span>
         </div>
 
         <div className="shrink-0 text-right tabular-nums">
-          <span className="sm:hidden">Ch. {currentChapterIndex + 1}/{chapters.length}</span>
-          <span className="hidden sm:inline">Chapter {currentChapterIndex + 1} of {chapters.length}</span>
+          <span className="sm:hidden">{t('Ch. {current}/{total}', { current: currentChapterIndex + 1, total: chapters.length })}</span>
+          <span className="hidden sm:inline">{t('Chapter {current} of {total}', { current: currentChapterIndex + 1, total: chapters.length })}</span>
         </div>
       </div>
 
@@ -1803,36 +1820,45 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
       />
 
       {activeHighlightMode && (
-        <div role="group" aria-label="Highlight colour" className="absolute left-1/2 top-[4.5rem] z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-slate-700 shadow-lg">
-          Tap a paragraph to highlight
+        <div role="group" aria-label={t('Highlight colour')} className="absolute left-1/2 top-[4.5rem] z-40 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-slate-700 shadow-lg">
+          {t('Tap a paragraph to highlight')}
           {HIGHLIGHT_COLORS.map((c) => (
-            <button key={c} type="button" onClick={() => setSelectedHighlightColor(c)} aria-label={`${c} highlighter`} aria-pressed={selectedHighlightColor === c}
+            <button key={c} type="button" onClick={() => setSelectedHighlightColor(c)} aria-label={HIGHLIGHTER_LABELS[c] ? t(HIGHLIGHTER_LABELS[c]) : `${c} highlighter`} aria-pressed={selectedHighlightColor === c}
               className={`h-5 w-5 rounded-full ${HIGHLIGHT_BG[c]} border border-slate-300 ${selectedHighlightColor === c ? 'ring-2 ring-slate-900 ring-offset-1' : ''} cursor-pointer`} />
           ))}
         </div>
       )}
       {remoteElsewhere && (
         <div role="status" className="absolute bottom-20 left-1/2 z-40 flex w-[min(30rem,calc(100%-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-indigo-200 bg-white px-4 py-3 text-xs text-slate-800 shadow-xl">
-          <span className="flex-1">You were at <b>{chapters[remoteElsewhere.chapter_index]?.title ?? `Chapter ${remoteElsewhere.chapter_index + 1}`}</b> ({remoteElsewhere.progress_percent}%){remoteElsewhere.device ? ` on your ${remoteElsewhere.device.toLowerCase()}` : ''}.</span>
-          <button type="button" onClick={() => { jumpTo(Math.min(remoteElsewhere.chapter_index, chapters.length - 1), remoteElsewhere.paragraph_index); sync.dismissRemote(); }} className="rounded-full bg-indigo-600 px-3 py-1.5 font-bold text-white hover:bg-indigo-500 cursor-pointer">Continue there</button>
-          <button type="button" onClick={sync.dismissRemote} className="rounded-full px-2 py-1.5 font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">Stay here</button>
+          <span className="flex-1">{(() => {
+            const vars = { title: chapters[remoteElsewhere.chapter_index]?.title ?? t('Chapter {number}', { number: remoteElsewhere.chapter_index + 1 }), percent: remoteElsewhere.progress_percent };
+            const d = remoteElsewhere.device ? remoteElsewhere.device.toLowerCase() : '';
+            const text = !d ? t('You were at <0>{title}</0> ({percent}%).', vars)
+              : d === 'phone' ? t('You were at <0>{title}</0> ({percent}%) on your phone.', vars)
+              : d === 'tablet' ? t('You were at <0>{title}</0> ({percent}%) on your tablet.', vars)
+              : d === 'computer' ? t('You were at <0>{title}</0> ({percent}%) on your computer.', vars)
+              : t('You were at <0>{title}</0> ({percent}%) on your {device}.', { ...vars, device: d });
+            return rich(text, [(c) => <b>{c}</b>]);
+          })()}</span>
+          <button type="button" onClick={() => { jumpTo(Math.min(remoteElsewhere.chapter_index, chapters.length - 1), remoteElsewhere.paragraph_index); sync.dismissRemote(); }} className="rounded-full bg-indigo-600 px-3 py-1.5 font-bold text-white hover:bg-indigo-500 cursor-pointer">{t('Continue there')}</button>
+          <button type="button" onClick={sync.dismissRemote} className="rounded-full px-2 py-1.5 font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">{t('Stay here')}</button>
         </div>
       )}
       {markError && (
         <div role="alert" className="absolute bottom-20 right-4 z-40 max-w-xs rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 shadow-lg">
-          {markError} <button type="button" onClick={() => setMarkError('')} className="ml-1 underline cursor-pointer">Close</button>
+          {markError} <button type="button" onClick={() => setMarkError('')} className="ml-1 underline cursor-pointer">{t('Close')}</button>
         </div>
       )}
       {selectionBar && (
-        <div role="toolbar" aria-label="Selected text" style={{ left: selectionBar.x, top: selectionBar.y }}
-          className="absolute z-50 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-slate-900 p-1 text-[11px] font-semibold text-white shadow-xl">
-          {selectionBar.text.split(' ').length <= 3 && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('define')} className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">Define</button>}
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('explain')} className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">Explain</button>
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('simplify')} className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">Simplify</button>
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('translate')} className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">Translate</button>
-          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQuote(selectionBar.text); setSelectionBar(null); window.getSelection()?.removeAllRanges(); }} data-testid="selection-share" className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">Share</button>
-          {selectionBar.text.split(' ').length >= 6 && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('flashcards')} data-testid="selection-flashcard" className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">Flashcard</button>}
-          <button type="button" onClick={() => setSelectionBar(null)} aria-label="Close" className="rounded-full px-1.5 py-1.5 text-white/60 hover:bg-white/15 cursor-pointer"><X className="h-3 w-3" /></button>
+        <div role="toolbar" aria-label={t('Selected text')} style={{ left: selectionBar.x, top: selectionBar.y }}
+          className="absolute z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 rounded-full bg-slate-900 p-1 text-[11px] font-semibold text-white shadow-xl">
+          {selectionBar.text.split(' ').length <= 3 && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('define')} className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">{t('Define')}</button>}
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('explain')} className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">{t('Explain')}</button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('simplify')} className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">{t('Simplify')}</button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('translate')} className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">{t('Translate')}</button>
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQuote(selectionBar.text); setSelectionBar(null); window.getSelection()?.removeAllRanges(); }} data-testid="selection-share" className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">{t('Share')}</button>
+          {selectionBar.text.split(' ').length >= 6 && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runSelection('flashcards')} data-testid="selection-flashcard" className="rounded-full px-2.5 py-1.5 hover:bg-white/15 cursor-pointer">{t('Flashcard')}</button>}
+          <button type="button" onClick={() => setSelectionBar(null)} aria-label={t('Close')} className="rounded-full px-1.5 py-1.5 text-white/60 hover:bg-white/15 cursor-pointer"><X className="h-3 w-3" /></button>
         </div>
       )}
       {showAssistant && (
@@ -1852,29 +1878,31 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
       {focus.note && (
         <div role="status" data-testid="sprint-note" className="fixed inset-x-3 bottom-24 z-[95] mx-auto flex max-w-md items-start gap-2 rounded-2xl bg-emerald-700 px-4 py-3 text-sm text-white shadow-xl sm:bottom-6">
           <Timer className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><span className="flex-1">{focus.note}</span>
-          <button type="button" onClick={() => focus.setNote('')} aria-label="Close" className="rounded-full p-0.5 text-white/80 hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={() => focus.setNote('')} aria-label={t('Close')} className="rounded-full p-0.5 text-white/80 hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
         </div>
       )}
       {tryHint && (
         <div role="status" data-testid="try-hint" className="fixed inset-x-3 bottom-24 z-[95] mx-auto flex max-w-md items-start gap-2 rounded-2xl bg-indigo-700 px-4 py-3 text-sm text-white shadow-xl sm:bottom-6">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
-          <span className="flex-1">{tryHint}</span>
-          <button type="button" onClick={() => setTryHint('')} aria-label="Close the tip" className="rounded-full p-0.5 text-white/80 hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
+          <span className="flex-1">{t(tryHint)}</span>
+          <button type="button" onClick={() => setTryHint('')} aria-label={t('Close the tip')} className="rounded-full p-0.5 text-white/80 hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
         </div>
       )}
       {welcomeBack && !offlineNote && !readingOffline && (
         <div role="status" data-testid="welcome-back" className="fixed inset-x-3 top-16 z-[70] mx-auto flex max-w-md flex-wrap items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl">
           <BookOpen className="h-4 w-4 shrink-0 text-amber-300" aria-hidden />
-          <span className="min-w-0 flex-1">Welcome back. You are {progressPercent}% in{currentChapter?.title ? <>, at <strong className="font-semibold">{currentChapter.title}</strong></> : null}.</span>
-          <button type="button" onClick={() => { setWelcomeBack(false); jumpTo(0, 0); }} data-testid="start-over" className="cursor-pointer rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-white/25">Start from the beginning</button>
-          <button type="button" onClick={() => setWelcomeBack(false)} aria-label="Close" className="rounded-full p-0.5 text-white/80 hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
+          <span className="min-w-0 flex-1">{currentChapter?.title
+            ? rich(t('Welcome back. You are {percent}% in, at <0>{title}</0>.', { percent: progressPercent, title: currentChapter.title }), [(c) => <strong className="font-semibold">{c}</strong>])
+            : t('Welcome back. You are {percent}% in.', { percent: progressPercent })}</span>
+          <button type="button" onClick={() => { setWelcomeBack(false); jumpTo(0, 0); }} data-testid="start-over" className="cursor-pointer rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-white/25">{t('Start from the beginning')}</button>
+          <button type="button" onClick={() => setWelcomeBack(false)} aria-label={t('Close')} className="rounded-full p-0.5 text-white/80 hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
         </div>
       )}
       {(offlineNote || readingOffline) && (
         <div role="status" data-testid="offline-note" className="fixed inset-x-3 top-16 z-[70] mx-auto flex max-w-md items-start gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl">
           {readingOffline && !offlineNote ? <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden /> : <HardDriveDownload className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden />}
-          <span className="flex-1">{offlineNote || 'No connection: you are reading the copy saved on this device. Your place is kept and sent when you are back online.'}</span>
-          {readingOffline && !offlineNote && <button type="button" onClick={() => setReadingOffline(false)} aria-label="Close" className="rounded-full p-0.5 text-white/70 hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>}
+          <span className="flex-1">{offlineNote || t('No connection: you are reading the copy saved on this device. Your place is kept and sent when you are back online.')}</span>
+          {readingOffline && !offlineNote && <button type="button" onClick={() => setReadingOffline(false)} aria-label={t('Close')} className="rounded-full p-0.5 text-white/70 hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>}
         </div>
       )}
       <ShareBookDialog book={{ id: book.id, title: book.title, author: book.author }} open={sharing} onOpenChange={setSharing} />
@@ -1907,7 +1935,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 <Sparkles className="w-4 h-4 text-amber-300" />
               </div>
               <div>
-                <h3 className="font-bold text-sm text-slate-900 leading-tight">Gemini Literary & Metaphysical Companion</h3>
+                <h3 className="font-bold text-sm text-slate-900 leading-tight">{t('Gemini Literary & Metaphysical Companion')}</h3>
                 <p className="text-[11px] text-slate-500">{book.title}</p>
               </div>
             </div>
@@ -1919,12 +1947,12 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* Tab Navigation */}
           <div className="flex items-center gap-1 p-2 bg-slate-100/70 border-b border-slate-200 overflow-x-auto text-[11px] font-semibold no-scrollbar">
             {[
-              { id: 'copilot', label: 'Co-Pilot', icon: Bot },
-              { id: 'deep_dive', label: 'Deep Dive', icon: Compass },
-              { id: 'mind_map', label: 'Mind Map', icon: Map },
-              { id: 'pronounce', label: 'Phonetics', icon: Languages },
-              { id: 'voice_companion', label: 'Voice Chat', icon: Mic },
-              { id: 'tts_studio', label: 'TTS Studio', icon: Headphones },
+              { id: 'copilot', label: t('Co-Pilot'), icon: Bot },
+              { id: 'deep_dive', label: t('Deep Dive'), icon: Compass },
+              { id: 'mind_map', label: t('Mind Map'), icon: Map },
+              { id: 'pronounce', label: t('Phonetics'), icon: Languages },
+              { id: 'voice_companion', label: t('Voice Chat'), icon: Mic },
+              { id: 'tts_studio', label: t('TTS Studio'), icon: Headphones },
             ].map((tab) => {
               const Icon = tab.icon;
               return (
@@ -1952,27 +1980,27 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-1.5 font-semibold">
                   {[
-                    { id: 'explain', label: 'Explain Passage' },
-                    { id: 'themes', label: 'Key Themes' },
-                    { id: 'historical_context', label: 'Cultural / Historical Context' },
-                    { id: 'character_dynamics', label: 'Subtext & Character Dynamics' },
-                  ].map((t) => (
+                    { id: 'explain', label: t('Explain Passage') },
+                    { id: 'themes', label: t('Key Themes') },
+                    { id: 'historical_context', label: t('Cultural / Historical Context') },
+                    { id: 'character_dynamics', label: t('Subtext & Character Dynamics') },
+                  ].map((q) => (
                     <button
-                      key={t.id}
-                      onClick={() => runAICopilot(t.id as any)}
+                      key={q.id}
+                      onClick={() => runAICopilot(q.id as any)}
                       className={`py-2 px-2 rounded-xl border text-center transition-all cursor-pointer ${
-                        copilotQueryType === t.id
+                        copilotQueryType === q.id
                           ? 'bg-indigo-600 text-white border-indigo-600 font-bold shadow-xs'
                           : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
-                      {t.label}
+                      {q.label}
                     </button>
                   ))}
                 </div>
 
                 <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-600">
-                  <span className="font-bold text-slate-900 block mb-0.5">Selected Passage:</span>
+                  <span className="font-bold text-slate-900 block mb-0.5">{t('Selected Passage:')}</span>
                   <p className="italic line-clamp-2">{selectedPassage || currentChapter.content[0]}</p>
                 </div>
 
@@ -1980,12 +2008,12 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                   {copilotLoading ? (
                     <div className="flex items-center gap-2 text-indigo-600 font-semibold">
                       <span className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
-                      <span>Synthesizing literary analysis...</span>
+                      <span>{t('Synthesizing literary analysis...')}</span>
                     </div>
                   ) : copilotResponse ? (
                     <p className="whitespace-pre-line">{copilotResponse}</p>
                   ) : (
-                    <span className="text-slate-400">Click an option above to generate Gemini insights.</span>
+                    <span className="text-slate-400">{t('Click an option above to generate Gemini insights.')}</span>
                   )}
                 </div>
               </div>
@@ -1996,7 +2024,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
               <div className="space-y-4">
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
-                    Explore Sacred Science & Literary Concepts
+                    {t('Explore Sacred Science & Literary Concepts')}
                   </label>
                   <div className="flex gap-1.5 flex-wrap mb-3">
                     {[
@@ -2022,7 +2050,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                       type="text"
                       value={deepDiveTerm}
                       onChange={(e) => setDeepDiveTerm(e.target.value)}
-                      placeholder="Enter any term, deity, or philosophical concept..."
+                      placeholder={t('Enter any term, deity, or philosophical concept...')}
                       className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                     <button
@@ -2030,7 +2058,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                       className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Deep Dive</span>
+                      <span>{t('Deep Dive')}</span>
                     </button>
                   </div>
                 </div>
@@ -2038,19 +2066,19 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 {deepDiveLoading ? (
                   <div className="p-8 text-center text-indigo-600 flex flex-col items-center gap-2">
                     <span className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
-                    <span className="font-semibold">Retrieving ancient & ontological lineage...</span>
+                    <span className="font-semibold">{t('Retrieving ancient & ontological lineage...')}</span>
                   </div>
                 ) : deepDiveData ? (
                   <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-2 text-emerald-950">
                     <div className="flex items-center justify-between border-b border-emerald-200/60 pb-1.5">
                       <h4 className="font-bold text-sm text-emerald-900">{deepDiveData.term}</h4>
-                      <span className="text-[10px] bg-emerald-200/60 text-emerald-800 px-2 py-0.5 rounded-full font-bold">Ontology</span>
+                      <span className="text-[10px] bg-emerald-200/60 text-emerald-800 px-2 py-0.5 rounded-full font-bold">{t('Ontology')}</span>
                     </div>
                     <p className="font-medium">{deepDiveData.briefDefinition}</p>
                     
                     {deepDiveData.keyTenets && (
                       <div className="space-y-1 pt-1">
-                        <span className="font-bold text-[10px] uppercase tracking-wider text-emerald-800">Core Mechanisms:</span>
+                        <span className="font-bold text-[10px] uppercase tracking-wider text-emerald-800">{t('Core Mechanisms:')}</span>
                         <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
                           {deepDiveData.keyTenets.map((t: string, i: number) => (
                             <li key={i}>{t}</li>
@@ -2061,13 +2089,13 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
 
                     {deepDiveData.historicalLineage && (
                       <p className="text-[11px] opacity-90 border-t border-emerald-200/60 pt-1.5">
-                        <span className="font-bold">Lineage: </span>{deepDiveData.historicalLineage}
+                        <span className="font-bold">{`${t('Lineage:')} `}</span>{deepDiveData.historicalLineage}
                       </p>
                     )}
                   </div>
                 ) : (
                   <div className="p-6 text-center text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                    Select a suggested concept or type any term to unpack its cosmological meaning.
+                    {t('Select a suggested concept or type any term to unpack its cosmological meaning.')}
                   </div>
                 )}
               </div>
@@ -2078,22 +2106,22 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="font-bold text-slate-900 text-xs">Chapter Visual Memory Map</h4>
-                    <p className="text-[11px] text-slate-500">Deconstruct narrative arc & key revelations</p>
+                    <h4 className="font-bold text-slate-900 text-xs">{t('Chapter Visual Memory Map')}</h4>
+                    <p className="text-[11px] text-slate-500">{t('Deconstruct narrative arc & key revelations')}</p>
                   </div>
                   <button
                     onClick={runMindMap}
                     className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Map className="w-3.5 h-3.5 text-amber-300" />
-                    <span>Generate Map</span>
+                    <span>{t('Generate Map')}</span>
                   </button>
                 </div>
 
                 {mindMapLoading ? (
                   <div className="p-8 text-center text-indigo-600 flex flex-col items-center gap-2">
                     <span className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
-                    <span className="font-semibold">Constructing thematic neural node map...</span>
+                    <span className="font-semibold">{t('Constructing thematic neural node map...')}</span>
                   </div>
                 ) : mindMapData ? (
                   <div className="space-y-3">
@@ -2124,7 +2152,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
 
                     {mindMapData.keyTakeaways && (
                       <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-2xl space-y-1">
-                        <span className="font-bold text-[10px] uppercase tracking-wider text-amber-900">Key Chapter Takeaways:</span>
+                        <span className="font-bold text-[10px] uppercase tracking-wider text-amber-900">{t('Key Chapter Takeaways:')}</span>
                         <ul className="list-disc pl-4 space-y-0.5 text-amber-950 text-[11px]">
                           {mindMapData.keyTakeaways.map((t: string, i: number) => (
                             <li key={i}>{t}</li>
@@ -2135,7 +2163,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                   </div>
                 ) : (
                   <div className="p-6 text-center text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                    Click "Generate Map" to transform this chapter into an interactive memory chart.
+                    {t('Click "Generate Map" to transform this chapter into an interactive memory chart.')}
                   </div>
                 )}
               </div>
@@ -2146,7 +2174,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
               <div className="space-y-4">
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
-                    Authentic Phonetics & Dialect Coaching
+                    {t('Authentic Phonetics & Dialect Coaching')}
                   </label>
                   <div className="flex gap-1.5 flex-wrap mb-3">
                     {['Medu Neter', 'Asase Yaa', 'Chukwu', 'Olodumare', 'Nommo', 'Ankh', 'Sankofa'].map((term) => (
@@ -2165,7 +2193,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                       type="text"
                       value={pronounceTerm}
                       onChange={(e) => setPronounceTerm(e.target.value)}
-                      placeholder="Enter term (e.g. Medu Neter)..."
+                      placeholder={t('Enter term (e.g. Medu Neter)...')}
                       className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                     <button
@@ -2173,7 +2201,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                       className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Volume2 className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Pronounce</span>
+                      <span>{t('Pronounce')}</span>
                     </button>
                   </div>
                 </div>
@@ -2181,7 +2209,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 {pronounceLoading ? (
                   <div className="p-8 text-center text-indigo-600 flex flex-col items-center gap-2">
                     <span className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
-                    <span className="font-semibold">Synthesizing authentic vocal acoustics...</span>
+                    <span className="font-semibold">{t('Synthesizing authentic vocal acoustics...')}</span>
                   </div>
                 ) : pronounceData ? (
                   <div className="p-4 bg-purple-50/80 border border-purple-200 rounded-2xl space-y-2.5 text-purple-950">
@@ -2197,13 +2225,13 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                         }}
                         className="px-2.5 py-1 bg-purple-600 text-white rounded-lg font-bold flex items-center gap-1 hover:bg-purple-500 cursor-pointer"
                       >
-                        <Volume2 className="w-3.5 h-3.5" /> Play Audio
+                        <Volume2 className="w-3.5 h-3.5" /> {t('Play Audio')}
                       </button>
                     </div>
 
                     <div className="p-2.5 bg-white/80 rounded-xl border border-purple-200/70 flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] font-bold text-purple-600 block uppercase">Phonetic Spelling</span>
+                        <span className="text-[10px] font-bold text-purple-600 block uppercase">{t('Phonetic Spelling')}</span>
                         <span className="text-sm font-mono font-bold text-purple-900">{pronounceData.phoneticSpelling}</span>
                       </div>
                       {pronounceData.ipaNotation && (
@@ -2214,10 +2242,10 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                     </div>
 
                     <div className="space-y-1 text-[11px]">
-                      <p><span className="font-bold">Origin Language:</span> {pronounceData.originLanguage}</p>
-                      <p><span className="font-bold">Meaning:</span> {pronounceData.literalMeaning}</p>
+                      <p><span className="font-bold">{t('Origin Language:')}</span> {pronounceData.originLanguage}</p>
+                      <p><span className="font-bold">{t('Meaning:')}</span> {pronounceData.literalMeaning}</p>
                       <p className="italic text-purple-800 bg-purple-100/60 p-2 rounded-lg">
-                        🗣️ <span className="font-semibold">Vocal Tip:</span> {pronounceData.audioTip}
+                        🗣️ <span className="font-semibold">{t('Vocal Tip:')}</span> {pronounceData.audioTip}
                       </p>
                     </div>
                   </div>
@@ -2231,9 +2259,9 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 <div className="p-2 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-[11px] text-indigo-950">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                    <span className="font-bold">Live Spoken Discussion</span>
+                    <span className="font-bold">{t('Live Spoken Discussion')}</span>
                   </div>
-                  <span className="text-slate-500">Gemini Voice Agent</span>
+                  <span className="text-slate-500">{t('Gemini Voice Agent')}</span>
                 </div>
 
                 {/* Messages scroll */}
@@ -2253,7 +2281,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                   {voiceLoading && (
                     <div className="p-2 bg-slate-100 text-slate-600 rounded-xl text-[11px] flex items-center gap-2 w-fit">
                       <span className="w-3 h-3 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
-                      <span>Voice companion speaking...</span>
+                      <span>{t('Voice companion speaking...')}</span>
                     </div>
                   )}
                 </div>
@@ -2265,7 +2293,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                     value={voiceUtterance}
                     onChange={(e) => setVoiceUtterance(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleSendVoiceMessage()}
-                    placeholder="Speak or type a question about this chapter..."
+                    placeholder={t('Speak or type a question about this chapter...')}
                     className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                   <button
@@ -2327,12 +2355,12 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           bookTitle={book.title}
           cover={book.coverImage}
           chapterTitle={chapters[listeningChapter]?.title ?? currentChapter.title}
-          voiceLabel={natural ? `${narration?.voice ?? 'Narrator'}, natural voice` : `${voiceName(deviceVoice)}${listeningInBookLanguage ? '' : ` · ${LISTEN_LANGUAGES[listen.lang] ?? listen.lang}`}`}
+          voiceLabel={natural ? t('{voice}, natural voice', { voice: narration?.voice ?? t('Narrator') }) : `${voiceName(deviceVoice)}${listeningInBookLanguage ? '' : ` · ${languageName(listen.lang)}`}`}
           progress={natural ? naturalPlace.progress : devicePlace.progress}
           elapsed={natural ? naturalPlace.elapsed : devicePlace.elapsed}
           remaining={natural ? naturalPlace.remaining : devicePlace.remaining}
           onSeek={playerSeek}
-          caption={!natural && device.caption ? { text: device.caption.text, note: device.caption.via === 'ai' ? `Translated into ${LISTEN_LANGUAGES[listen.lang] ?? listen.lang} by BooksAtlas AI` : `Translated into ${LISTEN_LANGUAGES[listen.lang] ?? listen.lang} on your device` } : null}
+          caption={!natural && device.caption ? { text: device.caption.text, note: device.caption.via === 'ai' ? t('Translated into {language} by BooksAtlas AI', { language: languageName(listen.lang) }) : t('Translated into {language} on your device', { language: languageName(listen.lang) }) } : null}
           error={pendingListen ? pendingError : natural ? '' : device.error}
           prefs={listen}
           onPrefs={setListen}
@@ -2340,8 +2368,8 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           onStop={stopSpeech}
           onBack={pendingListen ? () => undefined : playerBack}
           onForward={pendingListen ? () => undefined : playerForward}
-          backLabel={natural ? 'Back 15 seconds' : 'Previous paragraph'}
-          forwardLabel={natural ? 'Forward 15 seconds' : 'Next paragraph'}
+          backLabel={natural ? t('Back 15 seconds') : t('Previous paragraph')}
+          forwardLabel={natural ? t('Forward 15 seconds') : t('Next paragraph')}
           onPrevChapter={!pendingListen && listeningChapter > 0 ? () => playerChapter(-1) : undefined}
           onNextChapter={!pendingListen && listeningChapter < chapters.length - 1 ? () => playerChapter(1) : undefined}
           voices={device.voices}
@@ -2356,7 +2384,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           footer={audioUpsell ? (
             <button type="button" onClick={() => { onAddToCart(audioProductOf({ ...book, audioPrice: narration!.audioPrice })); onClose(); }}
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-50 py-2 text-xs font-bold text-indigo-800 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-100 cursor-pointer">
-              <Headphones className="h-3.5 w-3.5" />Whole audiobook in a natural voice: €{narration!.audioPrice!.toFixed(2)}
+              <Headphones className="h-3.5 w-3.5" />{t('Whole audiobook in a natural voice: {price}', { price: formatPrice(narration!.audioPrice!) })}
             </button>
           ) : undefined}
         />

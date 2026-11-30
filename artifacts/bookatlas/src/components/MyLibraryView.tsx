@@ -32,7 +32,7 @@ import { OfflineShelf } from './reader/OfflineShelf';
 import { UserLibraryItem, Book } from '../types';
 import { exportUserLibraryPDF } from '../utils/exportLibraryPdf';
 import { OrdersPanel, ORDERS_SECTION_ID } from './AccountInvoices';
-import { TRANSLATIONS } from '../data/translations';
+import { useT, rich } from '../i18n';
 import { wishlistShareUrl } from './share/shareLinks';
 
 interface MyLibraryViewProps {
@@ -46,6 +46,7 @@ interface MyLibraryViewProps {
   onRemoveFromWishlist: (bookId: string) => void;
   onAddToCart: (book: Book) => void;
   onExploreStore: () => void;
+  /** Not used any more: the site language (useT) decides. */
   language?: 'en' | 'nl';
   userEmail?: string;
   userName?: string;
@@ -62,14 +63,13 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
   onRemoveFromWishlist,
   onAddToCart,
   onExploreStore,
-  language = 'en',
   userEmail = '',
   userName = 'Reader',
   initialTab = 'reading',
 }) => {
   const { account } = useAccount();
   const storagePrefix = `bookatlas:account:${account?.id || 'guest'}:`;
-  const t = TRANSLATIONS[language] || TRANSLATIONS.en;
+  const { t, tn, lang, formatPrice } = useT();
   const [activeTab, setActiveTab] = useState<'reading' | 'all' | 'finished' | 'wishlist'>(initialTab);
   const [shareNote, setShareNote] = useState('');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -90,11 +90,11 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
         userEmail, userName, streakDays: readingStreakDays, totalReadingHours,
         booksCompleted: completedBooks, totalShelfCount: library.length,
         libraryItems: library, wishlistItems: wishlist, highlightsCount: totalHighlightsCount,
-      }, language === 'nl' ? 'nl' : 'en');
+      }, lang === 'nl' ? 'nl' : 'en');
       setPdfSuccessBanner(true);
       setTimeout(() => setPdfSuccessBanner(false), 5000);
     } catch {
-      setLibraryNotice(language === 'nl' ? 'PDF downloaden mislukt. Probeer het opnieuw.' : 'PDF download failed. Please try again.');
+      setLibraryNotice(t('PDF download failed. Please try again.'));
     } finally { setIsExportingPdf(false); }
   };
 
@@ -116,8 +116,8 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
   // Arriving from "Orders & invoices" in the account bar (/user-portal#orders-and-invoices).
   useEffect(() => {
     if (window.location.hash === `#${ORDERS_SECTION_ID}`) {
-      const t = window.setTimeout(() => document.getElementById(ORDERS_SECTION_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-      return () => window.clearTimeout(t);
+      const timer = window.setTimeout(() => document.getElementById(ORDERS_SECTION_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+      return () => window.clearTimeout(timer);
     }
     return undefined;
   }, []);
@@ -136,15 +136,15 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-sm font-bold text-emerald-950">{t.exportSuccess}</p>
-              <p className="text-xs text-emerald-700">Official reader manifest & reading stats downloaded as PDF.</p>
+              <p className="text-sm font-bold text-emerald-950">{t('Library reading report generated and downloaded successfully!')}</p>
+              <p className="text-xs text-emerald-700">{t('Official reader manifest & reading stats downloaded as PDF.')}</p>
             </div>
           </div>
           <button 
             onClick={() => setPdfSuccessBanner(false)}
             className="text-xs text-emerald-700 hover:text-emerald-950 font-bold underline cursor-pointer"
           >
-            Dismiss
+            {t('Dismiss')}
           </button>
         </div>
       )}
@@ -157,27 +157,27 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <span className="bg-amber-400 text-slate-950 text-xs font-extrabold px-3 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5" />
-                {t.myBookshelf}
+                {t('My Digital Bookshelf')}
               </span>
               <span className="text-xs text-slate-400 font-medium">
-                {userEmail} • Saved in this browser
+                {t('{email} • Saved in this browser', { email: userEmail })}
               </span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-serif font-extrabold text-white leading-tight">
-              {t.personalLibrary}
+              {t('Your Personal Digital Library')}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-              Your bookshelf and reading progress are saved for this account in this browser. Other devices have their own local library.
+              {t('Your bookshelf and reading progress are saved for this account in this browser. Other devices have their own local library.')}
             </p>
 
             {/* Reading Challenge 2026 Progress */}
             <div className="pt-1 max-w-md bg-white/5 p-4 rounded-2xl border border-white/10">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-200 mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs font-bold text-slate-200 mb-2">
                 <span className="flex items-center gap-1.5 text-amber-300">
-                  <Trophy className="w-4 h-4" /> {t.readingChallenge}
+                  <Trophy className="w-4 h-4" /> {t('2026 Reading Challenge')}
                 </span>
-                <span>{completedBooks} of 20 books</span>
+                <span>{t('{count} of 20 books', { count: completedBooks })}</span>
               </div>
               <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-white/10">
                 <div 
@@ -193,23 +193,23 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                 onClick={(e) => { e.preventDefault(); document.getElementById(ORDERS_SECTION_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); history.replaceState(null, '', `#${ORDERS_SECTION_ID}`); }}
                 className="px-4 py-2.5 bg-white/10 hover:bg-white/15 text-white border border-white/15 font-bold text-xs rounded-xl transition-all flex items-center gap-2 cursor-pointer">
                 <Receipt className="w-4 h-4" aria-hidden />
-                <span>Orders &amp; invoices</span>
+                <span>{t('Orders & invoices')}</span>
               </a>
               <button
                 onClick={handleExportPDF}
                 disabled={isExportingPdf}
                 className="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
-                title={t.exportPdfTooltip}
+                title={t('Download a beautifully formatted personal reading log, active progress, and shelf manifest in PDF')}
               >
                 {isExportingPdf ? (
                   <span className="flex items-center gap-1.5">
                     <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-950 border-t-transparent animate-spin"></span>
-                    <span>Generating PDF...</span>
+                    <span>{t('Generating PDF...')}</span>
                   </span>
                 ) : (
                   <>
                     <FileDown className="w-4 h-4" />
-                    <span>{t.exportPdf}</span>
+                    <span>{t('Export Library Report (PDF)')}</span>
                   </>
                 )}
               </button>
@@ -225,7 +225,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                 <Flame className="w-5 h-5 fill-amber-400" />
               </div>
               <div className="text-2xl font-extrabold text-white">{readingStreakDays}</div>
-              <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{language === 'nl' ? 'Vastgelegde leesreeks' : 'Recorded reading streak'}</p>
+              <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t('Recorded reading streak')}</p>
             </div>
 
             <div className="space-y-1.5 p-2 border-x border-white/10">
@@ -233,15 +233,15 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                 <BookOpen className="w-5 h-5" />
               </div>
               <div className="text-2xl font-extrabold text-white">{library.length}</div>
-              <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Titles</p>
+              <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t('Titles')}</p>
             </div>
 
             <div className="space-y-1.5 p-2">
               <div className="flex items-center justify-center text-emerald-400">
                 <Clock className="w-5 h-5" />
               </div>
-              <div className="text-2xl font-extrabold text-white">{totalReadingHours}h</div>
-              <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t.totalReadTime}</p>
+              <div className="text-2xl font-extrabold text-white">{t('{hours}h', { hours: totalReadingHours })}</div>
+              <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t('Total Read Time')}</p>
             </div>
           </div>
 
@@ -253,9 +253,9 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="shelf-orders-title" className="flex items-center gap-2 font-serif text-xl font-extrabold text-slate-950">
-              <Receipt className="h-5 w-5 text-indigo-600" aria-hidden />Orders &amp; invoices
+              <Receipt className="h-5 w-5 text-indigo-600" aria-hidden />{t('Orders & invoices')}
             </h2>
-            <p className="mt-1 text-xs text-slate-600">Bought eBooks open in full on every device you sign in on. Download VAT invoices and request a refund within 14 days. <a href={`${import.meta.env.BASE_URL}refunds`} className="font-semibold text-indigo-700 underline">Refund Policy</a></p>
+            <p className="mt-1 text-xs text-slate-600">{rich(t('Bought eBooks open in full on every device you sign in on. Download VAT invoices and request a refund within 14 days. <0>Refund Policy</0>'), [(c) => <a href={`${import.meta.env.BASE_URL}refunds`} className="font-semibold text-indigo-700 underline">{c}</a>])}</p>
           </div>
         </div>
         <OrdersPanel active wide />
@@ -263,7 +263,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
       {/* Library Navigation & Filters */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3">
-        <div className="flex items-center space-x-2 text-sm font-semibold">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
           <button
             onClick={() => setActiveTab('reading')}
             className={`px-4 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
@@ -273,7 +273,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
             }`}
           >
             <BookOpen className="w-4 h-4 text-amber-400" />
-            <span>{t.currentlyReading} ({currentlyReading.length})</span>
+            <span>{t('Currently Reading ({count})', { count: currentlyReading.length })}</span>
           </button>
 
           <button
@@ -285,7 +285,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
             }`}
           >
             <Layers className="w-4 h-4 text-indigo-400" />
-            <span>All Bookshelf ({library.length})</span>
+            <span>{t('All Bookshelf ({count})', { count: library.length })}</span>
           </button>
 
           <button
@@ -297,7 +297,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
             }`}
           >
             <CheckCircle className="w-4 h-4 text-emerald-400" />
-            <span>{t.finished} ({finishedBooks.length})</span>
+            <span>{t('Finished Books ({count})', { count: finishedBooks.length })}</span>
           </button>
 
           <button
@@ -309,7 +309,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
             }`}
           >
             <Heart className="w-4 h-4 text-rose-400" />
-            <span>Wishlist ({wishlist.length})</span>
+            <span>{t('Wishlist ({count})', { count: wishlist.length })}</span>
           </button>
         </div>
 
@@ -317,7 +317,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
           onClick={onExploreStore}
           className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1.5 cursor-pointer py-1.5 px-3 rounded-lg hover:bg-indigo-50 transition-colors"
         >
-          <span>Discover More Books</span>
+          <span>{t('Discover More Books')}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -325,12 +325,12 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
       {/* Main Tab Content */}
       {activeTab === 'wishlist' && wishlist.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-rose-50 px-4 py-3 text-xs text-rose-950">
-          <span>Share your wishlist: friends and family see these books, no account needed. Only your first name is in the link.</span>
+          <span>{t('Share your wishlist: friends and family see these books, no account needed. Only your first name is in the link.')}</span>
           <button type="button" data-testid="share-wishlist" onClick={async () => {
             const url = wishlistShareUrl(wishlist.map((b) => b.id), account?.name ?? '');
-            try { if (navigator.share) { await navigator.share({ title: 'My BooksAtlas wishlist', url }); return; } } catch { return; }
-            try { await navigator.clipboard.writeText(url); setShareNote('Link copied. Paste it in a message.'); } catch { setShareNote(url); }
-          }} className="cursor-pointer rounded-full bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700">Share my wishlist</button>
+            try { if (navigator.share) { await navigator.share({ title: t('My BooksAtlas wishlist'), url }); return; } } catch { return; }
+            try { await navigator.clipboard.writeText(url); setShareNote(t('Link copied. Paste it in a message.')); } catch { setShareNote(url); }
+          }} className="cursor-pointer rounded-full bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700">{t('Share my wishlist')}</button>
           {shareNote && <p role="status" className="w-full break-all font-semibold">{shareNote}</p>}
         </div>
       )}
@@ -338,13 +338,13 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
         wishlist.length === 0 ? (
           <div className="text-center py-16 bg-slate-50 rounded-3xl border border-dashed border-slate-300">
             <Heart className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-base font-serif font-bold text-slate-900 mb-1">Your wishlist is empty</h3>
-            <p className="text-xs text-slate-500 mb-5">Save interesting titles while browsing the catalog.</p>
+            <h3 className="text-base font-serif font-bold text-slate-900 mb-1">{t('Your wishlist is empty')}</h3>
+            <p className="text-xs text-slate-500 mb-5">{t('Save interesting titles while browsing the catalog.')}</p>
             <button
               onClick={onExploreStore}
               className="px-5 py-2.5 bg-slate-950 text-white text-xs font-bold rounded-xl shadow hover:bg-slate-800 cursor-pointer"
             >
-              Browse Bookstore
+              {t('Browse Bookstore')}
             </button>
           </div>
         ) : (
@@ -370,7 +370,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                     className="font-serif font-bold text-slate-900 text-sm line-clamp-1 hover:text-indigo-600"
                   ><button type="button" onClick={() => onOpenBookDetail(book)} className="cursor-pointer text-left rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{book.title}</button></h3>
                   <p className="text-xs text-slate-500">{book.author}</p>
-                  <p className="text-xs font-bold text-slate-900 mt-1">€{book.price.toFixed(2)}</p>
+                  <p className="text-xs font-bold text-slate-900 mt-1">{formatPrice(book.price)}</p>
                 </div>
 
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 mt-3">
@@ -379,12 +379,12 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                     className="flex-1 py-2 bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ShoppingBag className="w-3.5 h-3.5 text-amber-400" />
-                    <span>{t.addToCart}</span>
+                    <span>{t('Add to Cart')}</span>
                   </button>
                   <button
                     onClick={() => onRemoveFromWishlist(book.id)}
                     className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-slate-100 cursor-pointer"
-                    title="Remove"
+                    title={t('Remove')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -399,19 +399,19 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
             <BookOpen className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <h3 className="text-base font-serif font-bold text-slate-900 mb-1">
               {activeTab === 'reading'
-                ? 'No active books being read right now'
+                ? t('No active books being read right now')
                 : activeTab === 'finished'
-                ? 'No finished books yet'
-                : 'Your bookshelf is empty'}
+                ? t('No finished books yet')
+                : t('Your bookshelf is empty')}
             </h3>
             <p className="text-xs text-slate-500 mb-5">
-              Explore the eBooks and audiobooks in our store and add them to your shelf.
+              {t('Explore the eBooks and audiobooks in our store and add them to your shelf.')}
             </p>
             <button
               onClick={onExploreStore}
               className="px-5 py-2.5 bg-slate-950 text-white text-xs font-bold rounded-xl shadow hover:bg-slate-800 cursor-pointer"
             >
-              Discover Titles in Store
+              {t('Discover Titles in Store')}
             </button>
           </div>
         ) : (
@@ -441,11 +441,11 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                     <div>
                       <div className="flex items-center gap-1.5 mb-1">
                         <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md">
-                          {item.format === 'audiobook' ? 'Audiobook' : 'EPUB3'}
+                          {item.format === 'audiobook' ? t('Audiobook') : 'EPUB3'}
                         </span>
                         {item.finished && (
                           <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
-                            <CheckCircle className="w-3 h-3" /> Finished
+                            <CheckCircle className="w-3 h-3" /> {t('Finished')}
                           </span>
                         )}
                       </div>
@@ -459,9 +459,9 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                     {/* Progress Bar */}
                     <div className="pt-2 space-y-1">
                       <div className="flex justify-between text-xs font-bold text-slate-700">
-                        <span>{item.progressPercent}% {item.finished ? 'Done' : 'Read'}</span>
+                        <span>{item.finished ? t('{percent}% Done', { percent: item.progressPercent }) : t('{percent}% Read', { percent: item.progressPercent })}</span>
                         <span className="text-[11px] text-slate-400 font-normal">
-                          Ch. {item.currentChapterIndex + 1} of {item.book.sampleChapters?.length || 4}
+                          {t('Ch. {current} of {total}', { current: item.currentChapterIndex + 1, total: item.book.sampleChapters?.length || 4 })}
                         </span>
                       </div>
                       <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -476,7 +476,7 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
 
                     {item.highlights && item.highlights.length > 0 && (
                       <p className="text-[11px] text-amber-700 pt-1 font-medium flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" /> {item.highlights.length} saved insights
+                        <Sparkles className="w-3 h-3" /> {tn(item.highlights.length, '{n} saved insights', '{n} saved insights')}
                       </p>
                     )}
                   </div>
@@ -489,24 +489,24 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
                     className="flex-1 py-2.5 px-4 bg-slate-950 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <BookOpen className="w-3.5 h-3.5 text-amber-400" />
-                    <span>{item.progressPercent > 0 ? 'Continue Reading' : 'Start Reading'}</span>
+                    <span>{item.progressPercent > 0 ? t('Continue Reading') : t('Start Reading')}</span>
                   </button>
                   {onListen && isNarrated(item.book) && (
                     <button
                       type="button"
                       onClick={() => onListen(item)}
-                      aria-label={`Listen to ${item.book.title}`}
+                      aria-label={t('Listen to {title}', { title: item.book.title })}
                       className="py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Headphones className="w-3.5 h-3.5" />
-                      <span>Listen</span>
+                      <span>{t('Listen')}</span>
                     </button>
                   )}
 
                   <button
                     onClick={() => onRemoveFromLibrary(item.book.id)}
                     className="p-2.5 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
-                    title="Remove from Shelf"
+                    title={t('Remove from Shelf')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

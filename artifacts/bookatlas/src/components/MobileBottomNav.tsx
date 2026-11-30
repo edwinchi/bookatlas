@@ -6,6 +6,7 @@ import {
   BookOpen, 
   ShoppingBag 
 } from 'lucide-react';
+import { useT } from '../i18n';
 
 interface MobileBottomNavProps {
   activeTab: 'store' | 'library' | 'deals' | 'audiobooks' | 'bookatlasplus' | 'manager' | 'publish';
@@ -22,9 +23,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onOpenCart,
   onOpenAIHub,
 }) => {
+  const { t, tn } = useT();
   return (
     <nav 
-      aria-label="Mobile Navigation Bar" 
+      aria-label={t('Mobile Navigation Bar')} 
       className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
@@ -37,10 +39,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               ? 'my-1.5 rounded-2xl bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200'
               : 'my-1.5 rounded-2xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
           }`}
-          aria-label="Store Explore"
+          aria-label={t('Store Explore')}
         >
           <Compass className={`w-5 h-5 mb-0.5 ${activeTab === 'store' ? 'stroke-[2.5]' : ''}`} />
-          <span className="text-[10px] tracking-tight">Explore</span>
+          <span className="text-[10px] tracking-tight">{t('Explore')}</span>
         </button>
 
         {/* Audiobooks */}
@@ -52,10 +54,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               ? 'my-1.5 rounded-2xl bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200'
               : 'my-1.5 rounded-2xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
           }`}
-          aria-label="Audio books"
+          aria-label={t('Audio books')}
         >
           <Headphones className={`w-5 h-5 mb-0.5 ${activeTab === 'audiobooks' ? 'stroke-[2.5]' : ''}`} />
-          <span className="text-[10px] tracking-tight">Audio</span>
+          <span className="text-[10px] tracking-tight">{t('Audio')}</span>
         </button>
 
         {/* AI Studio / Matchmaker */}
@@ -63,12 +65,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           type="button"
           onClick={onOpenAIHub}
           className="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] py-1 text-xs font-semibold text-purple-600 hover:text-purple-700 transition-colors cursor-pointer group"
-          aria-label="Gemini AI Studio Hub"
+          aria-label={t('Gemini AI Studio Hub')}
         >
           <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-sm -mt-2 group-active:scale-95 transition-transform">
             <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
           </div>
-          <span className="text-[10px] tracking-tight mt-0.5 font-bold">AI Studio</span>
+          <span className="text-[10px] tracking-tight mt-0.5 font-bold">{t('AI Studio')}</span>
         </button>
 
         {/* My Bookshelf */}
@@ -80,10 +82,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               ? 'my-1.5 rounded-2xl bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200'
               : 'my-1.5 rounded-2xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
           }`}
-          aria-label="My Bookshelf"
+          aria-label={t('My Bookshelf')}
         >
           <BookOpen className={`w-5 h-5 mb-0.5 ${activeTab === 'library' ? 'stroke-[2.5]' : ''}`} />
-          <span className="text-[10px] tracking-tight">Bookshelf</span>
+          <span className="text-[10px] tracking-tight">{t('Bookshelf')}</span>
         </button>
 
         {/* Cart Drawer */}
@@ -91,7 +93,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           type="button"
           onClick={onOpenCart}
           className="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] py-1 my-1.5 rounded-2xl text-xs font-semibold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition-colors cursor-pointer relative"
-          aria-label={`Cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
+          aria-label={tn(cartCount, 'Cart ({n} item)', 'Cart ({n} items)')}
         >
           <div className="relative">
             <ShoppingBag className="w-5 h-5 mb-0.5" />
@@ -101,7 +103,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               </span>
             )}
           </div>
-          <span className="text-[10px] tracking-tight">Cart</span>
+          <span className="text-[10px] tracking-tight">{t('Cart')}</span>
         </button>
       </div>
     </nav>

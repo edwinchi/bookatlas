@@ -1,5 +1,6 @@
 import { useAuth } from '@clerk/react';
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../../i18n/core';
 
 export interface InvoiceSummary {
   method?: 'card' | 'crypto';
@@ -43,7 +44,7 @@ export function usePayments() {
       headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new PaymentRequestError(body.error ?? `Request failed (${res.status}).`, res.status);
+    if (!res.ok) throw new PaymentRequestError(body.error ?? t('Request failed ({status}).', { status: res.status }), res.status);
     return body as T;
   };
 
@@ -78,7 +79,7 @@ export function usePayments() {
         let token: string | null = null;
         try { token = await tokenRef.current(); } catch { token = null; }
         const res = await fetch(`/api/invoices/${seq}`, { credentials: 'include', headers: token ? { Authorization: `Bearer ${token}` } : {} });
-        if (!res.ok) throw new PaymentRequestError('The invoice could not be opened.', res.status);
+        if (!res.ok) throw new PaymentRequestError(t('The invoice could not be opened.'), res.status);
         const url = URL.createObjectURL(new Blob([await res.text()], { type: 'text/html' }));
         if (tab) tab.location.href = url; else window.location.href = url;
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
