@@ -10,7 +10,8 @@ import {
   CONTRAST_PATTERNS, LITTLE_EN, activityLink, activityMinutes, emptyLittle, fill, lastWeek, loadLittle, monthsOld, readLittle, toggleDone,
   type Activity, type ContrastPattern, type LittleContent, type LittleProgress, type Rhyme, type StageId,
 } from './littleOnes';
-import { ENGLISH, YOUNG_LANGS, YoungContext, loadYoung, startLang, type YoungContent, type YoungLangId } from './youngLang';
+import { ENGLISH, YOUNG_LANGS, YoungContext, loadYoung, siteStartLang, type YoungContent, type YoungLangId } from './youngLang';
+import { useLang, useT } from '../../i18n';
 
 /** The program in the chosen language (owner request 2026-11-26). */
 const LittleContext = createContext<LittleContent>(LITTLE_EN);
@@ -140,8 +141,9 @@ const KIND_ICON: Record<Activity['kind'], React.ComponentType<{ className?: stri
  */
 export default function LittleOnesPage() {
   const { p, save, reader } = useLittle();
-  // The language, shared with Young readers (owner request 2026-11-26).
-  const [langId, setLangId] = useState<YoungLangId>(() => { let saved: string | null = null; try { saved = localStorage.getItem('bookatlas:young-lang'); } catch { /* this device */ } return startLang(saved, typeof navigator === 'undefined' ? undefined : navigator.language); });
+  // The language, shared with Young readers (owner request 2026-11-26); a Dutch or French site starts in its language.
+  const siteLang = useLang();
+  const [langId, setLangId] = useState<YoungLangId>(() => { let saved: string | null = null; try { saved = localStorage.getItem('bookatlas:young-lang'); } catch { /* this device */ } return siteStartLang(saved, typeof navigator === 'undefined' ? undefined : navigator.language, siteLang); });
   const [content, setContent] = useState<LittleContent>(LITTLE_EN);
   const [young, setYoung] = useState<YoungContent>(ENGLISH);
   useEffect(() => {
@@ -151,6 +153,7 @@ export default function LittleOnesPage() {
     return () => { live = false; };
   }, [langId]);
   const { ui, stages } = content;
+  const { t } = useT();
   const now = new Date();
   const months = monthsOld(p.birth, now);
   const byAge = months !== null ? stages.find((s) => months >= s.from && months < s.to) ?? null : null;
@@ -162,15 +165,15 @@ export default function LittleOnesPage() {
   const years = useMemo(() => Array.from({ length: 5 }, (_, i) => now.getFullYear() - i), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [by, bm] = p.birth ? p.birth.split('-') : ['', ''];
   const setBirth = (y: string, m: string) => save({ ...p, birth: y && m ? `${y}-${m}` : null, stage: null });
-  useEffect(() => { document.title = 'Little ones: reading from birth to 3 · BooksAtlas'; }, []);
+  useEffect(() => { document.title = t('Little ones: reading from birth to 3 · BooksAtlas'); }, [t]);
   return (
     <LittleContext.Provider value={content}>
     <YoungContext.Provider value={young}>
     <main className="min-h-[100dvh] bg-[#fffaf0]" lang={langId}>
       <header className="bg-[radial-gradient(ellipse_70%_120%_at_90%_0%,rgba(251,113,133,0.35),transparent),linear-gradient(to_bottom,#9f1239,#831843)] px-4 pb-8 pt-6 text-white sm:px-6">
         <div className="mx-auto max-w-5xl">
-          <Link href="/reading-intelligence" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-rose-100 hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden />Reading Intelligence</Link>
-          <h1 className="mt-3 flex items-center gap-3 font-serif text-4xl font-bold sm:text-5xl"><Baby className="h-10 w-10" aria-hidden />Little ones</h1>
+          <Link href="/reading-intelligence" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-rose-100 hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden />{t('Reading Intelligence')}</Link>
+          <h1 className="mt-3 flex items-center gap-3 font-serif text-4xl font-bold sm:text-5xl"><Baby className="h-10 w-10" aria-hidden />{t('Little ones')}</h1>
           <p className="mt-2 max-w-2xl text-rose-100">{ui.intro}</p>
           <div className="mt-5 flex flex-wrap items-end gap-3 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20" data-testid="little-age">
             <div>
@@ -217,7 +220,7 @@ export default function LittleOnesPage() {
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="text-sm text-slate-700"><span className="font-bold">{ui.today}</span> {stage.minutes} ({fill(ui.inAll, { n: activityMinutes(stage) })}).</p>
             <div className="flex items-center gap-1.5" aria-label={ui.weekLabel} data-testid="little-week">
-              {week.map((d) => <span key={d.day} title={d.day} className={`grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold ${d.done ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{d.done ? <Check className="h-3.5 w-3.5" aria-label="read" /> : d.weekday}</span>)}
+              {week.map((d) => <span key={d.day} title={d.day} className={`grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold ${d.done ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{d.done ? <Check className="h-3.5 w-3.5" aria-label={t('read')} /> : d.weekday}</span>)}
             </div>
           </div>
         </section>

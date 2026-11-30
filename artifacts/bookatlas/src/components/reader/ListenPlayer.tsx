@@ -11,6 +11,7 @@ import {
 import {
   LISTEN_LANGUAGES, MAX_RATE, MIN_RATE, WORDS_PER_MINUTE, clampRate, groupVoices, pickVoice, voiceName, type ListenPrefs,
 } from './listening';
+import { LOCALES, rich, useT } from '../../i18n';
 
 export type PlayerStatus = 'loading' | 'playing' | 'paused';
 
@@ -63,6 +64,7 @@ const SLEEP_MINUTES = [5, 10, 15, 30, 45, 60];
 
 /** Sleep timer: pauses after a number of minutes, or at the end of the chapter being read. */
 function useSleepTimer(p: ListenPlayerProps) {
+  const { t } = useT();
   const [sleep, setSleep] = useState<Sleep>({ kind: 'off' });
   const [now, setNow] = useState(() => Date.now());
   const pRef = useRef(p); pRef.current = p;
@@ -73,7 +75,7 @@ function useSleepTimer(p: ListenPlayerProps) {
     return () => window.clearInterval(id);
   }, [sleep]);
   useEffect(() => { if (sleep.kind === 'chapter' && p.chapterTitle !== sleep.chapter) fire(); }, [p.chapterTitle]);
-  const label = sleep.kind === 'time' ? `${Math.max(1, Math.ceil((sleep.until - now) / 60000))} min` : sleep.kind === 'chapter' ? 'End of chapter' : '';
+  const label = sleep.kind === 'time' ? t('{minutes} min', { minutes: Math.max(1, Math.ceil((sleep.until - now) / 60000)) }) : sleep.kind === 'chapter' ? t('End of chapter') : '';
   return { sleep, setSleep, label, setNow };
 }
 
@@ -98,10 +100,12 @@ function Tip({ label, children, container }: { label: string; children: React.Re
  * and language. It shrinks to a small round button and keeps playing.
  */
 export function ListenPlayer(p: ListenPlayerProps) {
+  const { t, formatNumber } = useT();
   const [minimized, setMinimized] = useState(false);
   const timer = useSleepTimer(p);
   const playing = p.status === 'playing';
-  const toggleLabel = p.status === 'paused' ? 'Resume listening' : 'Pause listening';
+  const toggleLabel = p.status === 'paused' ? t('Resume listening') : t('Pause listening');
+  const rate = formatNumber(p.prefs.rate, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   if (minimized) {
     return (
@@ -110,8 +114,8 @@ export function ListenPlayer(p: ListenPlayerProps) {
           className="grid h-11 w-11 place-items-center rounded-full bg-indigo-500 hover:bg-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer">
           {p.status === 'loading' ? <Loader2 className="h-5 w-5 animate-spin" /> : playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 translate-x-px" />}
         </button>
-        <span className="hidden px-1 text-[11px] font-bold tabular-nums sm:inline">{p.prefs.rate.toFixed(1)}x</span>
-        <button type="button" onClick={() => setMinimized(false)} aria-label="Open the listening window"
+        <span className="hidden px-1 text-[11px] font-bold tabular-nums sm:inline">{t('{rate}x', { rate })}</span>
+        <button type="button" onClick={() => setMinimized(false)} aria-label={t('Open the listening window')}
           className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer">
           <Maximize2 className="h-4 w-4" />
         </button>
@@ -121,7 +125,7 @@ export function ListenPlayer(p: ListenPlayerProps) {
 
   return (
     <Tooltip.Provider delayDuration={400}>
-      <section role="region" aria-label="Listening controls"
+      <section role="region" aria-label={t('Listening controls')}
         className="pointer-events-auto absolute inset-x-2 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[55] rounded-2xl bg-white/95 text-slate-900 shadow-[0_18px_50px_-12px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/10 backdrop-blur-md animate-sheet-up motion-reduce:animate-none sm:inset-x-auto sm:right-6 sm:w-[400px]">
         {/* Title row */}
         <div className="flex items-center gap-3 px-3 pt-3">
@@ -134,11 +138,11 @@ export function ListenPlayer(p: ListenPlayerProps) {
               {p.bookTitle} · <span className={p.mode === 'natural' ? 'font-semibold text-indigo-700' : ''}>{p.voiceLabel}</span>
             </p>
           </div>
-          <Tip label="Shrink the player" container={p.container}>
-            <button type="button" onClick={() => setMinimized(true)} aria-label="Shrink the listening window" className={iconBtn}><ChevronDown className="h-5 w-5" /></button>
+          <Tip label={t('Shrink the player')} container={p.container}>
+            <button type="button" onClick={() => setMinimized(true)} aria-label={t('Shrink the listening window')} className={iconBtn}><ChevronDown className="h-5 w-5" /></button>
           </Tip>
-          <Tip label="Stop and close" container={p.container}>
-            <button type="button" onClick={p.onStop} aria-label="Stop listening" className={iconBtn}><X className="h-5 w-5" /></button>
+          <Tip label={t('Stop and close')} container={p.container}>
+            <button type="button" onClick={p.onStop} aria-label={t('Stop listening')} className={iconBtn}><X className="h-5 w-5" /></button>
           </Tip>
         </div>
 
@@ -150,7 +154,7 @@ export function ListenPlayer(p: ListenPlayerProps) {
             <Slider.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-slate-200">
               <Slider.Range className="absolute h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" />
             </Slider.Track>
-            <Slider.Thumb aria-label="Position" className="block h-3.5 w-3.5 rounded-full bg-white shadow ring-2 ring-indigo-600 transition-transform group-hover:scale-110 focus-visible:scale-125 focus-visible:outline-none" />
+            <Slider.Thumb aria-label={t('Position')} className="block h-3.5 w-3.5 rounded-full bg-white shadow ring-2 ring-indigo-600 transition-transform group-hover:scale-110 focus-visible:scale-125 focus-visible:outline-none" />
           </Slider.Root>
           <div className="flex justify-between text-[10px] font-medium tabular-nums text-slate-500">
             <span>{p.elapsed}</span><span>{p.remaining}</span>
@@ -167,8 +171,8 @@ export function ListenPlayer(p: ListenPlayerProps) {
         {/* Controls */}
         <div className="flex items-center justify-between gap-0.5 px-2 py-2 sm:px-3">
           <SpeedControl prefs={p.prefs} onPrefs={p.onPrefs} container={p.container} />
-          <Tip label="Previous chapter" container={p.container}>
-            <button type="button" onClick={p.onPrevChapter} disabled={!p.onPrevChapter} aria-label="Previous chapter" className={iconBtn}><SkipBack className="h-[18px] w-[18px]" /></button>
+          <Tip label={t('Previous chapter')} container={p.container}>
+            <button type="button" onClick={p.onPrevChapter} disabled={!p.onPrevChapter} aria-label={t('Previous chapter')} className={iconBtn}><SkipBack className="h-[18px] w-[18px]" /></button>
           </Tip>
           <Tip label={p.backLabel} container={p.container}>
             <button type="button" onClick={p.onBack} aria-label={p.backLabel} className={iconBtn}><Rewind className="h-5 w-5" /></button>
@@ -180,8 +184,8 @@ export function ListenPlayer(p: ListenPlayerProps) {
           <Tip label={p.forwardLabel} container={p.container}>
             <button type="button" onClick={p.onForward} aria-label={p.forwardLabel} className={iconBtn}><FastForward className="h-5 w-5" /></button>
           </Tip>
-          <Tip label="Next chapter" container={p.container}>
-            <button type="button" onClick={p.onNextChapter} disabled={!p.onNextChapter} aria-label="Next chapter" className={iconBtn}><SkipForward className="h-[18px] w-[18px]" /></button>
+          <Tip label={t('Next chapter')} container={p.container}>
+            <button type="button" onClick={p.onNextChapter} disabled={!p.onNextChapter} aria-label={t('Next chapter')} className={iconBtn}><SkipForward className="h-[18px] w-[18px]" /></button>
           </Tip>
           <VoiceLanguageDialog {...p} />
         </div>
@@ -189,7 +193,7 @@ export function ListenPlayer(p: ListenPlayerProps) {
         {/* Chapters, sleep timer, volume, stop */}
         <div className="flex items-center gap-1 border-t border-slate-100 px-2 py-1.5">
           <button type="button" onClick={p.onStop} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">
-            <Square className="h-3 w-3 fill-current" />Stop
+            <Square className="h-3 w-3 fill-current" />{t('Stop')}
           </button>
           <span className="flex-1" />
           {p.chapters && p.chapters.length > 1 && p.onChapter && <ChapterMenu {...p} />}
@@ -198,7 +202,7 @@ export function ListenPlayer(p: ListenPlayerProps) {
         </div>
         {p.error
           ? <p role="alert" className="truncate px-3 pb-2 text-[11px] font-medium text-rose-700">{p.error}</p>
-          : <p className="truncate px-3 pb-2 text-[11px] text-slate-500">{p.mode === 'natural' ? 'Keeps playing with your screen off' : 'Free device voice · follows the text'}</p>}
+          : <p className="truncate px-3 pb-2 text-[11px] text-slate-500">{p.mode === 'natural' ? t('Keeps playing with your screen off') : t('Free device voice · follows the text')}</p>}
         {p.footer && <div className="border-t border-slate-100 px-3 py-2">{p.footer}</div>}
       </section>
     </Tooltip.Provider>
@@ -210,22 +214,23 @@ const menuItem = 'flex cursor-pointer select-none items-center gap-2 rounded-lg 
 
 /** Every chapter, to jump straight to one. */
 function ChapterMenu(p: ListenPlayerProps) {
+  const { t } = useT();
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button type="button" aria-label="Chapters" className={smallBtn}><ListOrdered className="h-4 w-4" />Chapters</button>
+        <button type="button" aria-label={t('Chapters')} className={smallBtn}><ListOrdered className="h-4 w-4" />{t('Chapters')}</button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal container={p.container ?? undefined}>
         <DropdownMenu.Content side="top" align="end" sideOffset={8} collisionPadding={12}
           className="z-[80] w-72 rounded-2xl bg-white p-1.5 text-slate-900 shadow-2xl ring-1 ring-slate-900/10 data-[state=open]:animate-fade-in">
-          <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Go to a chapter</DropdownMenu.Label>
+          <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">{t('Go to a chapter')}</DropdownMenu.Label>
           <ScrollArea.Root type="auto" className="overflow-hidden">
             <ScrollArea.Viewport className="max-h-72">
               <DropdownMenu.RadioGroup value={String(p.currentChapter ?? 0)} onValueChange={(v) => p.onChapter?.(Number(v))}>
                 {p.chapters!.map((title, i) => (
                   <DropdownMenu.RadioItem key={i} value={String(i)} className={menuItem}>
                     <span className="w-6 shrink-0 text-right text-[11px] tabular-nums text-slate-400">{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate">{title || `Chapter ${i + 1}`}</span>
+                    <span className="min-w-0 flex-1 truncate">{title || t('Chapter {n}', { n: i + 1 })}</span>
                     <DropdownMenu.ItemIndicator><Check className="h-4 w-4 text-indigo-600" /></DropdownMenu.ItemIndicator>
                   </DropdownMenu.RadioItem>
                 ))}
@@ -240,18 +245,19 @@ function ChapterMenu(p: ListenPlayerProps) {
 }
 
 function SleepMenu({ container, timer, chapterTitle }: { container: HTMLElement | null; timer: ReturnType<typeof useSleepTimer>; chapterTitle: string }) {
+  const { t } = useT();
   const value = timer.sleep.kind === 'off' ? 'off' : timer.sleep.kind === 'chapter' ? 'chapter' : '';
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button type="button" aria-label={timer.label ? `Sleep timer: ${timer.label}` : 'Sleep timer'} className={`${smallBtn} ${timer.label ? 'text-indigo-700' : ''}`}>
-          <Moon className="h-4 w-4" />{timer.label || <span className="sr-only sm:not-sr-only">Sleep</span>}
+        <button type="button" aria-label={timer.label ? t('Sleep timer: {time}', { time: timer.label }) : t('Sleep timer')} className={`${smallBtn} ${timer.label ? 'text-indigo-700' : ''}`}>
+          <Moon className="h-4 w-4" />{timer.label || <span className="sr-only sm:not-sr-only">{t('Sleep')}</span>}
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal container={container ?? undefined}>
         <DropdownMenu.Content side="top" align="end" sideOffset={8} collisionPadding={12}
           className="z-[80] w-56 rounded-2xl bg-white p-1.5 text-slate-900 shadow-2xl ring-1 ring-slate-900/10 data-[state=open]:animate-fade-in">
-          <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Stop playing after</DropdownMenu.Label>
+          <DropdownMenu.Label className="px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">{t('Stop playing after')}</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={value} onValueChange={(v) => {
             if (v === 'off') timer.setSleep({ kind: 'off' });
             else if (v === 'chapter') timer.setSleep({ kind: 'chapter', chapter: chapterTitle });
@@ -259,15 +265,15 @@ function SleepMenu({ container, timer, chapterTitle }: { container: HTMLElement 
           }}>
             {SLEEP_MINUTES.map((m) => (
               <DropdownMenu.RadioItem key={m} value={String(m)} className={menuItem}>
-                <span className="flex-1">{m} minutes</span>
+                <span className="flex-1">{t('{minutes} minutes', { minutes: m })}</span>
               </DropdownMenu.RadioItem>
             ))}
             <DropdownMenu.RadioItem value="chapter" className={menuItem}>
-              <span className="flex-1">End of this chapter</span><DropdownMenu.ItemIndicator><Check className="h-4 w-4 text-indigo-600" /></DropdownMenu.ItemIndicator>
+              <span className="flex-1">{t('End of this chapter')}</span><DropdownMenu.ItemIndicator><Check className="h-4 w-4 text-indigo-600" /></DropdownMenu.ItemIndicator>
             </DropdownMenu.RadioItem>
             <DropdownMenu.Separator className="my-1 h-px bg-slate-100" />
             <DropdownMenu.RadioItem value="off" className={menuItem}>
-              <span className="flex-1">Off</span><DropdownMenu.ItemIndicator><Check className="h-4 w-4 text-indigo-600" /></DropdownMenu.ItemIndicator>
+              <span className="flex-1">{t('Off')}</span><DropdownMenu.ItemIndicator><Check className="h-4 w-4 text-indigo-600" /></DropdownMenu.ItemIndicator>
             </DropdownMenu.RadioItem>
           </DropdownMenu.RadioGroup>
         </DropdownMenu.Content>
@@ -277,23 +283,24 @@ function SleepMenu({ container, timer, chapterTitle }: { container: HTMLElement 
 }
 
 function VolumeControl({ container, volume, onVolume }: { container: HTMLElement | null; volume: number; onVolume: (v: number) => void }) {
+  const { t } = useT();
   const last = useRef(volume || 1);
   const Icon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <button type="button" aria-label="Volume" className={smallBtn}><Icon className="h-4 w-4" /></button>
+        <button type="button" aria-label={t('Volume')} className={smallBtn}><Icon className="h-4 w-4" /></button>
       </Popover.Trigger>
       <Popover.Portal container={container ?? undefined}>
         <Popover.Content side="top" align="end" sideOffset={8} collisionPadding={12}
           className="z-[80] flex w-56 items-center gap-2 rounded-2xl bg-white p-3 shadow-2xl ring-1 ring-slate-900/10 data-[state=open]:animate-fade-in focus-visible:outline-none">
-          <button type="button" aria-label={volume === 0 ? 'Unmute' : 'Mute'} aria-pressed={volume === 0}
+          <button type="button" aria-label={volume === 0 ? t('Unmute') : t('Mute')} aria-pressed={volume === 0}
             onClick={() => { if (volume === 0) onVolume(last.current); else { last.current = volume; onVolume(0); } }}
             className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"><Icon className="h-4 w-4" /></button>
           <Slider.Root value={[Math.round(volume * 100)]} max={100} step={5} onValueChange={([v]) => onVolume((v ?? 100) / 100)}
             className="relative flex h-5 flex-1 touch-none select-none items-center cursor-pointer">
             <Slider.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-slate-200"><Slider.Range className="absolute h-full rounded-full bg-indigo-600" /></Slider.Track>
-            <Slider.Thumb aria-label="Volume" className="block h-3.5 w-3.5 rounded-full bg-white shadow ring-2 ring-indigo-600 focus-visible:outline-none focus-visible:ring-4" />
+            <Slider.Thumb aria-label={t('Volume')} className="block h-3.5 w-3.5 rounded-full bg-white shadow ring-2 ring-indigo-600 focus-visible:outline-none focus-visible:ring-4" />
           </Slider.Root>
           <Popover.Arrow className="fill-white" />
         </Popover.Content>
@@ -304,13 +311,15 @@ function VolumeControl({ container, volume, onVolume }: { container: HTMLElement
 
 /** Listening speed, as on the best listening apps: a big 1.5x with − and +, a slider and words per minute. */
 function SpeedControl({ prefs, onPrefs, container }: { prefs: ListenPrefs; onPrefs: (p: ListenPrefs) => void; container: HTMLElement | null }) {
+  const { t, formatNumber } = useT();
   const set = (r: number) => onPrefs({ ...prefs, rate: clampRate(r) });
+  const rate = formatNumber(prefs.rate, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <button type="button" aria-label={`Listening speed ${prefs.rate.toFixed(1)}x`}
+        <button type="button" aria-label={t('Listening speed {rate}x', { rate })}
           className="inline-flex h-10 min-w-12 shrink-0 items-center justify-center rounded-full px-2 text-xs font-extrabold tabular-nums text-indigo-700 ring-1 ring-inset ring-indigo-200 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">
-          {prefs.rate.toFixed(1)}x
+          {t('{rate}x', { rate })}
         </button>
       </Popover.Trigger>
       <Popover.Portal container={container ?? undefined}>
@@ -318,20 +327,20 @@ function SpeedControl({ prefs, onPrefs, container }: { prefs: ListenPrefs; onPre
           className="z-[80] w-[17rem] rounded-2xl bg-white p-4 text-slate-900 shadow-2xl ring-1 ring-slate-900/10 data-[state=open]:animate-fade-in focus-visible:outline-none">
           <div className="flex gap-4">
             <div className="flex-1 text-center">
-              <p className="flex items-center justify-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-500"><Gauge className="h-3.5 w-3.5" />Listening speed</p>
+              <p className="flex items-center justify-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-500"><Gauge className="h-3.5 w-3.5" />{t('Listening speed')}</p>
               <div className="mt-3 flex items-center justify-center gap-2">
-                <button type="button" onClick={() => set(prefs.rate - 0.1)} disabled={prefs.rate <= MIN_RATE} aria-label="Slower"
+                <button type="button" onClick={() => set(prefs.rate - 0.1)} disabled={prefs.rate <= MIN_RATE} aria-label={t('Slower')}
                   className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"><Minus className="h-4 w-4" /></button>
-                <span className="w-16 text-3xl font-extrabold tabular-nums" aria-live="polite">{prefs.rate.toFixed(1)}x</span>
-                <button type="button" onClick={() => set(prefs.rate + 0.1)} disabled={prefs.rate >= MAX_RATE} aria-label="Faster"
+                <span className="w-16 text-3xl font-extrabold tabular-nums" aria-live="polite">{t('{rate}x', { rate })}</span>
+                <button type="button" onClick={() => set(prefs.rate + 0.1)} disabled={prefs.rate >= MAX_RATE} aria-label={t('Faster')}
                   className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"><Plus className="h-4 w-4" /></button>
               </div>
-              <p className="mt-2 text-[11px] text-slate-500">About {Math.round(WORDS_PER_MINUTE * prefs.rate)} words a minute</p>
+              <p className="mt-2 text-[11px] text-slate-500">{t('About {words} words a minute', { words: Math.round(WORDS_PER_MINUTE * prefs.rate) })}</p>
               <div className="mt-3 grid grid-cols-3 gap-1.5">
                 {[0.8, 1, 1.2, 1.5, 2, 2.5].map((r) => (
                   <button key={r} type="button" onClick={() => set(r)} aria-pressed={prefs.rate === r}
                     className={`rounded-lg py-1.5 text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer ${prefs.rate === r ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
-                    {r}x
+                    {t('{rate}x', { rate: formatNumber(r) })}
                   </button>
                 ))}
               </div>
@@ -342,7 +351,7 @@ function SpeedControl({ prefs, onPrefs, container }: { prefs: ListenPrefs; onPre
               <Slider.Track className="relative w-full grow overflow-hidden rounded-xl bg-slate-100 ring-1 ring-inset ring-slate-200">
                 <Slider.Range className="absolute w-full rounded-b-xl bg-indigo-600" />
               </Slider.Track>
-              <Slider.Thumb aria-label="Listening speed" className="block h-2 w-8 rounded-full bg-white shadow ring-1 ring-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" />
+              <Slider.Thumb aria-label={t('Listening speed')} className="block h-2 w-8 rounded-full bg-white shadow ring-1 ring-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" />
             </Slider.Root>
           </div>
           <Popover.Arrow className="fill-white" />
@@ -363,20 +372,30 @@ const Wave = () => (
 
 /** Voice & language window: choose a language (each card plays a sample), then a voice. */
 function VoiceLanguageDialog(p: ListenPlayerProps) {
+  const { t, tn, lang: uiLang } = useT();
   const groups = useMemo(() => groupVoices(p.voices, p.bookLang), [p.voices, p.bookLang]);
+  // groupVoices names the groups in English; other site languages name the language and region in their own words.
+  const regions = useMemo(() => { try { return new Intl.DisplayNames([LOCALES[uiLang]], { type: 'region' }); } catch { return null; } }, [uiLang]);
+  const languageName = (code: string) => (LISTEN_LANGUAGES[code] ? t(LISTEN_LANGUAGES[code]) : code);
+  const groupLabel = (g: { label: string; lang: string; region: string }) => {
+    if (uiLang === 'en') return g.label;
+    let region = g.region;
+    try { region = regions?.of(g.region) ?? g.region; } catch { /* keep the code */ }
+    return `${languageName(g.lang)}${g.region ? ` – ${region}` : ''}`;
+  };
   const lang = p.prefs.lang || p.bookLang;
   const current = pickVoice(p.voices, lang, p.prefs.voiceURI);
   const voicesHere = groups.filter((g) => g.lang === lang).flatMap((g) => g.voices);
   const [filter, setFilter] = useState('');
-  const shown = groups.filter((g) => !filter || g.label.toLowerCase().includes(filter.toLowerCase()));
+  const shown = groups.filter((g) => !filter || g.label.toLowerCase().includes(filter.toLowerCase()) || groupLabel(g).toLowerCase().includes(filter.toLowerCase()));
   const choose = (g: { lang: string; voices: SpeechSynthesisVoice[] }) => {
     p.onPrefs({ ...p.prefs, lang: g.lang === p.bookLang ? '' : g.lang, voiceURI: g.voices[0]?.voiceURI ?? '' });
   };
   return (
     <Dialog.Root>
-      <Tip label="Voice & language" container={p.container}>
+      <Tip label={t('Voice & language')} container={p.container}>
         <Dialog.Trigger asChild>
-          <button type="button" aria-label="Voice and language" className={iconBtn}><Languages className="h-5 w-5" /></button>
+          <button type="button" aria-label={t('Voice and language')} className={iconBtn}><Languages className="h-5 w-5" /></button>
         </Dialog.Trigger>
       </Tip>
       <Dialog.Portal container={p.container ?? undefined}>
@@ -385,29 +404,31 @@ function VoiceLanguageDialog(p: ListenPlayerProps) {
           className="fixed inset-x-0 bottom-0 z-[71] flex max-h-[90dvh] flex-col rounded-t-3xl bg-slate-50 text-slate-900 shadow-2xl outline-none data-[state=open]:animate-sheet-up motion-reduce:animate-none sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[85vh] sm:w-[min(56rem,calc(100vw-3rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
           <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-5">
             <div>
-              <Dialog.Title className="font-serif text-xl font-bold">Voice &amp; language</Dialog.Title>
+              <Dialog.Title className="font-serif text-xl font-bold">{t('Voice & language')}</Dialog.Title>
               <Dialog.Description className="mt-0.5 text-xs text-slate-600">
-                Press ▶ to hear a voice. Choose a language other than the book’s and each paragraph is translated before it is read.
+                {t('Press ▶ to hear a voice. Choose a language other than the book’s and each paragraph is translated before it is read.')}
               </Dialog.Description>
             </div>
-            <Dialog.Close aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"><X className="h-5 w-5" /></Dialog.Close>
+            <Dialog.Close aria-label={t('Close')} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"><X className="h-5 w-5" /></Dialog.Close>
           </div>
 
           {p.naturalVoice && (
             <p className="mx-5 mb-3 rounded-xl bg-indigo-50 px-3 py-2 text-xs text-indigo-900 ring-1 ring-inset ring-indigo-100">
-              This book has a natural narration by <strong>{p.naturalVoice}</strong> in {LISTEN_LANGUAGES[p.bookLang] ?? 'its language'}. It plays when the book’s own language is chosen. Other languages use your device’s voices.
+              {LISTEN_LANGUAGES[p.bookLang]
+                ? rich(t('This book has a natural narration by <0>{voice}</0> in {language}. It plays when the book’s own language is chosen. Other languages use your device’s voices.', { voice: p.naturalVoice, language: languageName(p.bookLang) }), [(c) => <strong>{c}</strong>])
+                : rich(t('This book has a natural narration by <0>{voice}</0> in its language. It plays when the book’s own language is chosen. Other languages use your device’s voices.', { voice: p.naturalVoice }), [(c) => <strong>{c}</strong>])}
             </p>
           )}
 
           <div className="px-5 pb-2">
-            <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a language" aria-label="Find a language"
+            <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Find a language')} aria-label={t('Find a language')}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" />
           </div>
 
           <ScrollArea.Root type="auto" className="min-h-0 flex-1 overflow-hidden">
             <ScrollArea.Viewport className="h-full max-h-[52dvh] w-full sm:max-h-[50vh]">
               {groups.length === 0 ? (
-                <p className="px-5 py-6 text-sm text-slate-600">This browser has no voices to read aloud. Try Chrome, Edge or Safari.</p>
+                <p className="px-5 py-6 text-sm text-slate-600">{t('This browser has no voices to read aloud. Try Chrome, Edge or Safari.')}</p>
               ) : (
                 <ul className="grid grid-cols-1 gap-2.5 px-5 pb-4 sm:grid-cols-2 lg:grid-cols-3">
                   {shown.map((g) => {
@@ -420,13 +441,13 @@ function VoiceLanguageDialog(p: ListenPlayerProps) {
                               {g.region || g.lang}
                             </span>
                             <span className="min-w-0">
-                              <span className="block truncate text-sm font-semibold">{g.label}</span>
+                              <span className="block truncate text-sm font-semibold">{groupLabel(g)}</span>
                               <span className="flex items-center gap-2 text-[10px] text-slate-500">
-                                <Wave />{g.voices.length} voice{g.voices.length === 1 ? '' : 's'}{g.lang === p.bookLang ? ' · book' : ''}
+                                <Wave />{tn(g.voices.length, '{n} voice', '{n} voices')}{g.lang === p.bookLang ? ` · ${t('voices::book')}` : ''}
                               </span>
                             </span>
                           </button>
-                          <button type="button" onClick={() => p.onPreview(g.voices[0]!)} aria-label={`Hear ${g.label}`}
+                          <button type="button" onClick={() => p.onPreview(g.voices[0]!)} aria-label={t('Hear {name}', { name: groupLabel(g) })}
                             className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-md shadow-sky-500/30 ring-4 ring-sky-100 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-sky-300 cursor-pointer">
                             <Play className="h-4 w-4 translate-x-px fill-current" />
                           </button>
@@ -442,7 +463,7 @@ function VoiceLanguageDialog(p: ListenPlayerProps) {
 
           {voicesHere.length > 1 && (
             <div className="shrink-0 border-t border-slate-200 bg-white px-5 py-3">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Voices for {LISTEN_LANGUAGES[lang]}</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">{t('Voices for {language}', { language: languageName(lang) })}</p>
               <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
                 {voicesHere.map((v) => {
                   const on = v.voiceURI === current?.voiceURI;
@@ -451,7 +472,7 @@ function VoiceLanguageDialog(p: ListenPlayerProps) {
                       <button type="button" onClick={() => p.onPrefs({ ...p.prefs, voiceURI: v.voiceURI })} aria-pressed={on} className="inline-flex items-center gap-1 focus-visible:outline-none cursor-pointer">
                         {on && <Check className="h-3.5 w-3.5" />}{voiceName(v)}
                       </button>
-                      <button type="button" onClick={() => p.onPreview(v)} aria-label={`Hear ${voiceName(v)}`} className={`grid h-7 w-7 place-items-center rounded-full ${on ? 'hover:bg-white/15' : 'hover:bg-slate-100'} cursor-pointer`}>
+                      <button type="button" onClick={() => p.onPreview(v)} aria-label={t('Hear {name}', { name: voiceName(v) })} className={`grid h-7 w-7 place-items-center rounded-full ${on ? 'hover:bg-white/15' : 'hover:bg-slate-100'} cursor-pointer`}>
                         <Play className="h-3 w-3 fill-current" />
                       </button>
                     </div>
@@ -461,7 +482,7 @@ function VoiceLanguageDialog(p: ListenPlayerProps) {
             </div>
           )}
           <p className="shrink-0 border-t border-slate-200 bg-white px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[11px] leading-relaxed text-slate-500">
-            Translation runs free on your device in Chrome on a computer. Elsewhere it uses BooksAtlas’s AI translator (sign in; it counts towards your daily AI allowance). Voices come from your device, so phones and computers offer different ones.
+            {t('Translation runs free on your device in Chrome on a computer. Elsewhere it uses BooksAtlas’s AI translator (sign in; it counts towards your daily AI allowance). Voices come from your device, so phones and computers offer different ones.')}
           </p>
         </Dialog.Content>
       </Dialog.Portal>

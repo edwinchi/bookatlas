@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { BookOpen, ShoppingBag, Sparkles, ChevronRight, ChevronLeft, ShieldCheck, Flame, Star, Award } from 'lucide-react';
 import { Book } from '../types';
 import { hasRealRating, isSampleTitle } from '../utils/ratings';
+import { rich, useT } from '../i18n';
 
 interface HeroCarouselProps {
   books: Book[];
@@ -19,24 +20,13 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
   onReadSample,
   onAddToCart,
   onExploreBookatlasPlus,
-  currency = 'EUR',
 }) => {
+  const { t, formatPrice, formatNumber } = useT();
   // Books for sale lead the carousel; sample titles only fill the remaining slides (found 2026-11-20).
   const featuredBooks = [...books.filter((b) => !isSampleTitle(b)), ...books.filter((b) => isSampleTitle(b))].slice(0, 4);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  const getCurrencySymbol = (c: string) => {
-    switch (c) {
-      case 'EUR': return '€';
-      case 'GBP': return '£';
-      case 'CAD': return 'CA$';
-      case 'JPY': return '¥';
-      default: return '$';
-    }
-  };
-
-  const symbol = getCurrencySymbol(currency);
-
+  // Prices are in euros, the currency every checkout charges (the old symbol switch is gone, 2026-11-28).
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % featuredBooks.length);
@@ -59,11 +49,11 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
           <div className="lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500 text-slate-950 shadow-xs">
-                <Flame className="w-3.5 h-3.5 fill-slate-950" /> Spotlight of the Week
+                <Flame className="w-3.5 h-3.5 fill-slate-950" /> {t('Spotlight of the Week')}
               </span>
               {(currentBook.isBookatlasPlus) && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-950/80 text-indigo-200 border border-indigo-700/50">
-                  <Sparkles className="w-3 h-3 text-amber-300" /> BooksAtlas Plus Unlimited
+                  <Sparkles className="w-3 h-3 text-amber-300" /> {t('BooksAtlas Plus Unlimited')}
                 </span>
               )}
               {currentBook.awards && currentBook.awards.length > 0 && (
@@ -88,7 +78,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
             </div>
 
             <p className="text-sm text-slate-300 font-medium">
-              By <span className="text-white font-semibold underline decoration-dotted decoration-slate-500">{currentBook.author}</span>
+              {rich(t('By <0>{author}</0>', { author: currentBook.author }), [(c) => <span className="text-white font-semibold underline decoration-dotted decoration-slate-500">{c}</span>])}
               <span className="text-slate-500 mx-2">·</span>
               <span className="text-slate-400 text-xs">{currentBook.publisher}</span>
             </p>
@@ -102,15 +92,15 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                       <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                     ))}
                   </div>
-                  <span className="font-bold text-white text-sm ml-1">{currentBook.rating}</span>
-                  <span className="text-slate-400">({currentBook.reviewCount.toLocaleString()} verified reviews)</span>
+                  <span className="font-bold text-white text-sm ml-1">{formatNumber(currentBook.rating)}</span>
+                  <span className="text-slate-400">{t('({count} verified reviews)', { count: formatNumber(currentBook.reviewCount) })}</span>
                 </div>
-              ) : <span className="text-slate-400">{isSampleTitle(currentBook) ? 'Sample title' : 'New · no ratings yet'}</span>}
+              ) : <span className="text-slate-400">{isSampleTitle(currentBook) ? t('Sample title') : t('New · no ratings yet')}</span>}
               <span>•</span>
-              <span>{currentBook.pageCount} Pages</span>
+              <span>{t('{pages} Pages', { pages: currentBook.pageCount })}</span>
               <span>•</span>
               <span className="text-emerald-400 font-semibold flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> Read in your browser
+                <ShieldCheck className="w-3.5 h-3.5" /> {t('Read in your browser')}
               </span>
             </div>
 
@@ -126,7 +116,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                 className="flex min-h-12 items-center gap-2 px-5 py-3 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-semibold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer group"
               >
                 <BookOpen className="w-4 h-4 text-indigo-600 group-hover:scale-110 transition-transform" />
-                <span>Read Instant Sample</span>
+                <span>{t('Read Instant Sample')}</span>
               </button>
 
               <button
@@ -134,10 +124,10 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                 className="flex min-h-12 items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4 text-amber-300" />
-                <span>Add eBook to cart · {symbol}{currentBook.price.toFixed(2)}</span>
+                <span>{t('Add eBook to cart · {price}', { price: formatPrice(currentBook.price) })}</span>
                 {currentBook.originalPrice > currentBook.price && (
                   <span className="text-xs text-indigo-100 line-through">
-                    {symbol}{currentBook.originalPrice.toFixed(2)}
+                    {formatPrice(currentBook.originalPrice)}
                   </span>
                 )}
               </button>
@@ -147,7 +137,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                 className="px-4 py-3 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-white font-medium text-sm border border-slate-700 transition-all cursor-pointer flex items-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>AI Briefing & Reviews</span>
+                <span>{t('AI Briefing & Reviews')}</span>
               </button>
             </div>
           </div>
@@ -173,14 +163,14 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                 {/* Instant sample badge overlay */}
                 <div className="absolute bottom-3 inset-x-3 bg-slate-950/85 backdrop-blur-md py-2 px-2.5 rounded-lg text-center text-xs font-semibold text-white flex items-center justify-center gap-1.5 opacity-90 group-hover:opacity-100 transition-opacity border border-white/10">
                   <BookOpen className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Click for In-Browser Reader Preview</span>
+                  <span>{t('Click for In-Browser Reader Preview')}</span>
                 </div>
               </div>
 
               {/* Discount Tag */}
               {currentBook.originalPrice > currentBook.price && (
                 <div className="absolute -top-3 -right-3 bg-amber-400 text-slate-950 font-black text-xs px-3 py-1 rounded-full shadow-lg border border-amber-300 transform rotate-6">
-                  {Math.round(((currentBook.originalPrice - currentBook.price) / currentBook.originalPrice) * 100)}% OFF
+                  {t('{percent}% OFF', { percent: Math.round(((currentBook.originalPrice - currentBook.price) / currentBook.originalPrice) * 100) })}
                 </div>
               )}
             </div>
@@ -190,7 +180,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
               <button
                 onClick={() => setCurrentIndex((prev) => (prev === 0 ? featuredBooks.length - 1 : prev - 1))}
                 className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                aria-label="Previous Featured Book"
+                aria-label={t('Previous Featured Book')}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -201,7 +191,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                     key={idx}
                     onClick={() => setCurrentIndex(idx)}
                     className="group grid h-6 min-w-6 place-items-center cursor-pointer"
-                    aria-label={`Slide ${idx + 1}`}
+                    aria-label={t('Slide {n}', { n: idx + 1 })}
                     aria-current={currentIndex === idx ? 'true' : undefined}
                   >
                     {/* The dot stays small; the button gives a 24 px touch target (WCAG 2.2). */}
@@ -215,7 +205,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
               <button
                 onClick={() => setCurrentIndex((prev) => (prev + 1) % featuredBooks.length)}
                 className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                aria-label="Next Featured Book"
+                aria-label={t('Next Featured Book')}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -229,14 +219,14 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
         <div className="flex items-center gap-3">
           <span className="font-serif italic font-bold text-amber-400 text-sm">BooksAtlas Plus</span>
           <span className="text-slate-300">
-            Read and listen to every Plus title as much as you like. Coming soon.
+            {t('Read and listen to every Plus title as much as you like. Coming soon.')}
           </span>
         </div>
         <button
           onClick={onExploreBookatlasPlus}
           className="text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1 cursor-pointer"
         >
-          <span>Explore BooksAtlas Plus Plans</span>
+          <span>{t('Explore BooksAtlas Plus Plans')}</span>
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>

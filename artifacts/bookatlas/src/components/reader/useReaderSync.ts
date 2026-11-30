@@ -6,16 +6,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Chapter, ReaderSettings } from '../../types';
 import { sanitizeReaderSettings } from '../../utils/readerSettings';
 import { EbookApiError, type Annotation, type AnnotationKind, type SyncedProgress, type useEbookApi } from '../ebook/ebookApi';
+import { formatDate, t, tk } from '../../i18n/core';
 
 type Api = ReturnType<typeof useEbookApi>;
 
 /** "Phone", "Tablet" or "Computer", so "continue where you left off" can say where. */
 export function deviceLabel() {
-  if (typeof navigator === 'undefined') return 'Computer';
+  // Sent to the account as it is (English); the screen that shows it translates it with t().
+  if (typeof navigator === 'undefined') return tk('Computer');
   const ua = navigator.userAgent;
-  if (/iPad|Tablet/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'Tablet';
-  if (/Mobi|Android|iPhone/i.test(ua)) return 'Phone';
-  return 'Computer';
+  if (/iPad|Tablet/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return tk('Tablet');
+  if (/Mobi|Android|iPhone/i.test(ua)) return tk('Phone');
+  return tk('Computer');
 }
 
 const words = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
@@ -148,7 +150,7 @@ export function useReaderSync(opts: {
       return saved;
     } catch (e) {
       setAnnotations((list) => list.filter((a) => a.id !== draft.id));
-      throw e instanceof EbookApiError ? e : new Error('Could not save. Please retry.');
+      throw e instanceof EbookApiError ? e : new Error(t('Could not save. Please retry.'));
     }
   };
   const remove = async (id: string) => {
@@ -166,7 +168,7 @@ export function useReaderSync(opts: {
 
   /** Phase 3 (cycle 10): share a highlight or note with other readers of the book, or stop sharing it. */
   const share = async (id: string, shared: boolean) => {
-    if (!signedIn || id.startsWith('local-')) throw new Error('Sign in to share with other readers.');
+    if (!signedIn || id.startsWith('local-')) throw new Error(t('Sign in to share with other readers.'));
     const saved = await api.shareAnnotation(id, bookId, shared);
     setAnnotations((list) => list.map((a) => (a.id === id ? saved : a)));
   };
@@ -174,14 +176,20 @@ export function useReaderSync(opts: {
   return { annotations, add, remove, update, share, remote, status, device, dismissRemote: () => setRemote(null) };
 }
 
+/** Highlight colours as people read them (the stored value stays the English word). */
+export const COLOUR_NAMES: Record<string, string> = {
+  yellow: tk('colour::yellow'), green: tk('colour::green'), blue: tk('colour::blue'), pink: tk('colour::pink'), purple: tk('colour::purple'), orange: tk('colour::orange'),
+};
+
 /** Markdown of the book's highlights, bookmarks and notes, for "Export". */
 export function annotationsMarkdown(title: string, author: string, chapters: Chapter[], list: Annotation[]) {
   const sorted = [...list].sort((a, b) => a.chapter_index - b.chapter_index || a.paragraph_index - b.paragraph_index);
-  const lines = [`# ${title}`, `*${author}*`, '', `Exported from BooksAtlas on ${new Date().toLocaleDateString('en-GB')}.`, ''];
+  const lines = [`# ${title}`, `*${author}*`, '', t('Exported from BooksAtlas on {date}.', { date: formatDate(new Date(), { day: '2-digit', month: '2-digit', year: 'numeric' }) }), ''];
   let chapter = -1;
   for (const a of sorted) {
-    if (a.chapter_index !== chapter) { chapter = a.chapter_index; lines.push(`## ${chapters[chapter]?.title ?? `Chapter ${chapter + 1}`}`, ''); }
-    const label = a.kind === 'highlight' ? `Highlight (${a.color})` : a.kind === 'bookmark' ? 'Bookmark' : 'Note';
+    if (a.chapter_index !== chapter) { chapter = a.chapter_index; lines.push(`## ${chapters[chapter]?.title ?? t('Chapter {n}', { n: chapter + 1 })}`, ''); }
+    const colour = a.color && COLOUR_NAMES[a.color] ? t(COLOUR_NAMES[a.color]) : String(a.color);
+    const label = a.kind === 'highlight' ? t('Highlight ({colour})', { colour }) : a.kind === 'bookmark' ? t('Bookmark') : t('Note');
     if (a.excerpt) lines.push(`> ${a.excerpt.replace(/\n+/g, ' ')}`);
     lines.push(`*${label}*${a.note ? `: ${a.note}` : ''}`, '');
   }

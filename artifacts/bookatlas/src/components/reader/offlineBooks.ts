@@ -5,6 +5,7 @@
  * is only what this reader may already read (the whole book when bought, else the preview).
  */
 import type { Book, Chapter } from '../../types';
+import { formatNumber, t } from '../../i18n/core';
 
 export interface OfflineBook {
   id: string;
@@ -45,13 +46,13 @@ export const picturesOf = (chapters: Chapter[]) => [...new Set(chapters.flatMap(
 /** About how much room the text takes. */
 export const textBytes = (chapters: Chapter[]) => chapters.reduce((n, c) => n + c.title.length + c.content.reduce((m, p) => m + p.length, 0), 0) * 2;
 export function formatBytes(n: number) {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  if (n < 1024) return t('{n} B', { n });
+  if (n < 1024 * 1024) return t('{n} KB', { n: Math.round(n / 1024) });
+  return t('{n} MB', { n: formatNumber(n / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) });
 }
 
 export async function saveOffline(entry: Omit<OfflineBook, 'savedAt' | 'bytes' | 'pictures'>, loadPicture: (name: string) => Promise<Blob>): Promise<OfflineBook> {
-  if (!hasIdb()) throw new Error('This browser cannot keep books for offline reading.');
+  if (!hasIdb()) throw new Error(t('This browser cannot keep books for offline reading.'));
   // Ask the browser not to clear saved books when space runs low (it may say no; the books still save).
   try { await navigator.storage?.persist?.(); } catch { /* not offered */ }
   let pictureBytes = 0, pictures = 0;

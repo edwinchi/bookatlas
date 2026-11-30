@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Chapter } from '../../types';
 import { pickVoice, sentences, type ListenPrefs } from './listening';
+import { t } from '../../i18n/core';
 
 export type DeviceState = 'idle' | 'loading' | 'playing' | 'paused';
 export type Translated = { text: string; via?: 'device' | 'ai' };
@@ -109,7 +110,7 @@ export function useDeviceVoice(o: Options) {
     let said: Translated;
     try { said = await textOf(c, p); } catch (e) {
       if (me !== run.current) return;
-      setError(e instanceof Error ? e.message : 'The translation could not be loaded.');
+      setError(e instanceof Error ? e.message : t('The translation could not be loaded.'));
       pause();
       return;
     }
@@ -151,12 +152,12 @@ export function useDeviceVoice(o: Options) {
         u.onend = () => say(i + 1);
         u.onerror = (e) => {
           if (me !== run.current || e.error === 'interrupted' || e.error === 'canceled') return;
-          setError('The device voice stopped. Press play to continue.');
+          setError(t('The device voice stopped. Press play to continue.'));
           pause();
         };
         synth.speak(u);
       } catch {
-        setError('This device could not read this passage aloud. Press play to try again.');
+        setError(t('This device could not read this passage aloud. Press play to try again.'));
         pause();
       }
     };
@@ -164,7 +165,7 @@ export function useDeviceVoice(o: Options) {
   };
 
   const start = (c: number, p: number, s = 0) => {
-    if (!synth) { setError('This browser has no voice to read aloud.'); return; }
+    if (!synth) { setError(t('This browser has no voice to read aloud.')); return; }
     synth.cancel();
     run.current += 1;
     setError('');

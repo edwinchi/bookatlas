@@ -2,6 +2,7 @@ import { coverProps } from '../../utils/coverImage';
 import React, { useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { Book } from '../../types';
+import { useT } from '../../i18n';
 
 interface CoverMarqueeProps {
   books: Book[];
@@ -13,6 +14,7 @@ const OFFSETS = ['translate-y-0', 'translate-y-6', 'translate-y-2', 'translate-y
 /** An endless shelf of catalogue covers. The list is rendered twice so the -50% loop is seamless. */
 export const CoverMarquee: React.FC<CoverMarqueeProps> = ({ books, onOpenBook }) => {
   const [paused, setPaused] = useState(false);
+  const { t } = useT();
   const covers = books.filter((b) => b.coverImage).slice(0, 14);
   if (covers.length < 4) return null;
 
@@ -22,7 +24,7 @@ export const CoverMarquee: React.FC<CoverMarqueeProps> = ({ books, onOpenBook })
         type="button"
         tabIndex={copy ? -1 : undefined}
         onClick={() => onOpenBook(book)}
-        aria-label={`View ${book.title} by ${book.author}`}
+        aria-label={t('View {title} by {author}', { title: book.title, author: book.author })}
         className="group/cover block cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-amber-300"
       >
         <img
@@ -58,7 +60,7 @@ export const CoverMarquee: React.FC<CoverMarqueeProps> = ({ books, onOpenBook })
         className="absolute bottom-0 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-300 backdrop-blur transition-colors hover:bg-white/10 hover:text-white motion-reduce:hidden cursor-pointer sm:right-6"
       >
         {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-        {paused ? 'Play covers' : 'Pause covers'}
+        {paused ? t('Play covers') : t('Pause covers')}
       </button>
     </div>
   );

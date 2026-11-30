@@ -2,12 +2,13 @@ import { coverProps } from '../utils/coverImage';
 import { useEffect, useState } from 'react';
 import { UserCheck } from 'lucide-react';
 import { useEbookApi } from './ebook/ebookApi';
+import { useT } from '../i18n';
 
 type NewBook = { id: string; title: string; author: string; coverImage?: string; publishDate?: string; authorSlug: string };
 
-const when = (d?: string) => {
-  const t = Date.parse(d ?? '');
-  return Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+const whenWith = (fmt: (d: Date, o?: Intl.DateTimeFormatOptions) => string) => (d?: string) => {
+  const ms = Date.parse(d ?? '');
+  return Number.isFinite(ms) ? fmt(new Date(ms), { day: 'numeric', month: 'short' }) : '';
 };
 
 /**
@@ -16,6 +17,8 @@ const when = (d?: string) => {
  */
 export function FollowedShelf({ accountId, onOpen }: { accountId: string; onOpen: (bookId: string) => void | Promise<void> }) {
   const api = useEbookApi();
+  const { t, formatDate } = useT();
+  const when = whenWith(formatDate);
   const [books, setBooks] = useState<NewBook[]>([]);
   const [opening, setOpening] = useState<string | null>(null);
   useEffect(() => {
@@ -26,8 +29,8 @@ export function FollowedShelf({ accountId, onOpen }: { accountId: string; onOpen
   if (!books.length) return null;
   return (
     <section aria-labelledby="followed-title" data-testid="followed-shelf" className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4 sm:p-5">
-      <h2 id="followed-title" className="flex items-center gap-2 text-lg font-bold text-slate-900"><UserCheck className="h-5 w-5 text-emerald-700" aria-hidden />New from authors you follow</h2>
-      <p className="text-xs text-slate-600">Their latest books. Follow more authors from any author page.</p>
+      <h2 id="followed-title" className="flex items-center gap-2 text-lg font-bold text-slate-900"><UserCheck className="h-5 w-5 text-emerald-700" aria-hidden />{t('New from authors you follow')}</h2>
+      <p className="text-xs text-slate-600">{t('Their latest books. Follow more authors from any author page.')}</p>
       <ul className="mt-3 flex gap-3 overflow-x-auto pb-1 scrollbar-none snap-x">
         {books.map((b) => (
           <li key={b.id} className="w-36 shrink-0 snap-start">

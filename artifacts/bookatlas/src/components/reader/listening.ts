@@ -13,6 +13,8 @@ export interface ListenPrefs {
   lang: string;
 }
 
+import { t, tk } from '../../i18n/core';
+
 const KEY = 'bookatlas:reader-listen:v1';
 export const DEFAULT_LISTEN: ListenPrefs = { rate: 1, voiceURI: '', lang: '' };
 export const MIN_RATE = 0.5;
@@ -39,12 +41,12 @@ export function saveListenPrefs(p: ListenPrefs) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* listening works without storage */ }
 }
 
-/** The languages BooksAtlas can translate into (the same list as the reader's translator on the server). */
+/** The languages BooksAtlas can translate into (the same list as the reader's translator on the server). English names; show them with t(). */
 export const LISTEN_LANGUAGES: Record<string, string> = {
-  en: 'English', nl: 'Dutch', fr: 'French', de: 'German', es: 'Spanish', pt: 'Portuguese', it: 'Italian', pl: 'Polish', ro: 'Romanian', sv: 'Swedish',
-  da: 'Danish', no: 'Norwegian', fi: 'Finnish', cs: 'Czech', el: 'Greek', hu: 'Hungarian', tr: 'Turkish', ru: 'Russian', uk: 'Ukrainian', ar: 'Arabic',
-  he: 'Hebrew', fa: 'Persian', hi: 'Hindi', bn: 'Bengali', ur: 'Urdu', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', vi: 'Vietnamese', th: 'Thai',
-  id: 'Indonesian', ms: 'Malay', tl: 'Filipino', sw: 'Swahili', yo: 'Yoruba', ig: 'Igbo', ha: 'Hausa', am: 'Amharic', zu: 'Zulu', af: 'Afrikaans',
+  en: tk('English'), nl: tk('Dutch'), fr: tk('French'), de: tk('German'), es: tk('Spanish'), pt: tk('Portuguese'), it: tk('Italian'), pl: tk('Polish'), ro: tk('Romanian'), sv: tk('Swedish'),
+  da: tk('Danish'), no: tk('Norwegian'), fi: tk('Finnish'), cs: tk('Czech'), el: tk('Greek'), hu: tk('Hungarian'), tr: tk('Turkish'), ru: tk('Russian'), uk: tk('Ukrainian'), ar: tk('Arabic'),
+  he: tk('Hebrew'), fa: tk('Persian'), hi: tk('Hindi'), bn: tk('Bengali'), ur: tk('Urdu'), zh: tk('Chinese'), ja: tk('Japanese'), ko: tk('Korean'), vi: tk('Vietnamese'), th: tk('Thai'),
+  id: tk('Indonesian'), ms: tk('Malay'), tl: tk('Filipino'), sw: tk('Swahili'), yo: tk('Yoruba'), ig: tk('Igbo'), ha: tk('Hausa'), am: tk('Amharic'), zu: tk('Zulu'), af: tk('Afrikaans'),
 };
 
 const BOOK_LANGUAGE_CODES: Record<string, string> = {
@@ -56,7 +58,7 @@ export const bookLanguageCode = (language?: string) => BOOK_LANGUAGE_CODES[langu
 /** A short line each voice reads when previewed. Other languages say their own name. */
 const SAMPLE_LINES: Record<string, string> = {
   en: 'Hello! This is how I sound reading your book.',
-  nl: 'Hallo! Zo klink ik als ik je boek voorlees.',
+  nl: 'Hallo! Zo klink ik als ik uw boek voorlees.',
   fr: 'Bonjour ! Voici comment je lis votre livre.',
   de: 'Hallo! So klinge ich, wenn ich dein Buch vorlese.',
   es: '¡Hola! Así sueno al leer tu libro.',
@@ -125,7 +127,7 @@ export function pickVoice(voices: SpeechSynthesisVoice[], lang: string, voiceURI
 
 /** A short, readable name for a device voice ("Microsoft Aria Online (Natural) - English (United States)" → "Aria (Natural)"). */
 export function voiceName(v: SpeechSynthesisVoice | null | undefined) {
-  if (!v?.name) return 'Device voice';
+  if (!v?.name) return t('Device voice');
   const name = v.name.replace(/^(Microsoft|Google|Apple)\s+/i, '').replace(/\s+-\s+.*$/, '').replace(/\s+Online/i, '').trim();
   return name || v.name;
 }

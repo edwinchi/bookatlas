@@ -5,12 +5,14 @@
  */
 
 /** When a checkpoint is offered. A reader can always start one by hand. */
+import { tk } from '../../i18n/core';
+
 export type CheckpointMode = 'off' | 'chapter' | 'words' | 'time';
 export const CHECKPOINT_MODES: { id: CheckpointMode; label: string; note: string }[] = [
-  { id: 'off', label: 'Off', note: 'Only when you ask for one in the reading assistant.' },
-  { id: 'chapter', label: 'Chapter end', note: 'A quick check when you finish a chapter.' },
-  { id: 'words', label: '1,000 words', note: 'A quick check after every 1,000 words you read.' },
-  { id: 'time', label: '10 minutes', note: 'A quick check after every 10 minutes of reading.' },
+  { id: 'off', label: tk('Off'), note: tk('Only when you ask for one in the reading assistant.') },
+  { id: 'chapter', label: tk('Chapter end'), note: tk('A quick check when you finish a chapter.') },
+  { id: 'words', label: tk('1,000 words'), note: tk('A quick check after every 1,000 words you read.') },
+  { id: 'time', label: tk('10 minutes'), note: tk('A quick check after every 10 minutes of reading.') },
 ];
 export const DEFAULT_CHECKPOINT_MODE: CheckpointMode = 'chapter';
 export const cleanCheckpointMode = (v: unknown): CheckpointMode => (CHECKPOINT_MODES.some((m) => m.id === v) ? v as CheckpointMode : DEFAULT_CHECKPOINT_MODE);
@@ -56,19 +58,19 @@ export function scoreCheckpoint(score: number): CheckpointBand {
   return 'needs-improvement';
 }
 export const BANDS: Record<CheckpointBand, { label: string; className: string }> = {
-  excellent: { label: 'Excellent', className: 'bg-emerald-100 text-emerald-900' },
-  good: { label: 'Good', className: 'bg-sky-100 text-sky-900' },
-  fair: { label: 'Fair', className: 'bg-amber-100 text-amber-900' },
-  'needs-improvement': { label: 'Needs improvement', className: 'bg-rose-100 text-rose-900' },
+  excellent: { label: tk('Excellent'), className: 'bg-emerald-100 text-emerald-900' },
+  good: { label: tk('Good'), className: 'bg-sky-100 text-sky-900' },
+  fair: { label: tk('Fair'), className: 'bg-amber-100 text-amber-900' },
+  'needs-improvement': { label: tk('Needs improvement'), className: 'bg-rose-100 text-rose-900' },
 };
 
 /** The specification's speed integration: under 70, read slower; over 90, try faster. */
 export function checkpointAdvice(score: number): { direction: 'slower' | 'faster' | 'steady'; text: string } {
-  if (score < 70) return { direction: 'slower', text: 'Slow down a little or reread the hard parts: understanding comes before speed.' };
-  if (score > 90) return { direction: 'faster', text: 'You understood it well. You could try reading a little faster.' };
-  return { direction: 'steady', text: 'Good understanding. Keep this pace.' };
+  if (score < 70) return { direction: 'slower', text: tk('Slow down a little or reread the hard parts: understanding comes before speed.') };
+  if (score > 90) return { direction: 'faster', text: tk('You understood it well. You could try reading a little faster.') };
+  return { direction: 'steady', text: tk('Good understanding. Keep this pace.') };
 }
 
 export type CheckpointType = 'multiple_choice' | 'true_false' | 'fill_blank' | 'key_concept';
-export const TYPE_LABELS: Record<CheckpointType, string> = { multiple_choice: 'Choose the answer', true_false: 'True or false', fill_blank: 'Fill the blank', key_concept: 'Key idea' };
+export const TYPE_LABELS: Record<CheckpointType, string> = { multiple_choice: tk('Choose the answer'), true_false: tk('True or false'), fill_blank: tk('Fill the blank'), key_concept: tk('Key idea') };
 export interface CheckpointQuestion { type: CheckpointType; question: string; options: string[]; answer: number; explanation: string }

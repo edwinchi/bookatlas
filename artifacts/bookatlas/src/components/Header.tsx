@@ -281,7 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
                 { label: t('Audiobook publishing'), description: t('Natural studio voice, from €24.99'), icon: Headphones, badge: t('New'), onSelect: () => onNavigateSection('audiobook-publishing') },
               ] },
             ] },
-    { label: t('Author hub'), groups: [
+    { label: t('menu::Author hub'), groups: [
               { items: [
                 { label: t('Books and drafts'), description: t('Published, in review and drafts'), icon: Library, onSelect: () => onNavigateSection('author-hub:books') },
                 { label: t('Sales and CSV export'), description: t('Every sale, ready for Excel'), icon: FileText, onSelect: () => onNavigateSection('author-hub:sales') },

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight, Sparkles } from 'lucide-react';
 import { Book } from '../types';
 import { BookCard } from './BookCard';
+import { useT } from '../i18n';
 
 interface HorizontalProductCarouselProps {
   title: string;
@@ -34,6 +35,7 @@ export const HorizontalProductCarousel: React.FC<HorizontalProductCarouselProps>
   wishlistIds,
   currencySymbol = '€',
 }) => {
+  const { t } = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
   /** Which ends are reached: the arrows switch off there and the edge fade goes away (no scrollbar). */
   const [edges, setEdges] = useState({ start: true, end: false });
@@ -66,7 +68,7 @@ export const HorizontalProductCarousel: React.FC<HorizontalProductCarouselProps>
       {/* Header with Title and View All */}
       <div className="flex items-end justify-between gap-3 border-b border-slate-200/80 pb-3">
         <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {badge && (
               <span className="text-[11px] font-extrabold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full flex items-center gap-1 border border-indigo-200/60">
                 <Sparkles className="w-3 h-3 text-amber-500 fill-amber-500" />
@@ -91,7 +93,7 @@ export const HorizontalProductCarousel: React.FC<HorizontalProductCarouselProps>
               onClick={onViewAll}
               className="whitespace-nowrap rounded-full text-xs sm:text-sm font-bold text-indigo-700 hover:text-indigo-900 hover:bg-indigo-50 flex items-center gap-1 cursor-pointer transition-colors px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              <span>View All</span>
+              <span>{t('View All')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
@@ -102,7 +104,7 @@ export const HorizontalProductCarousel: React.FC<HorizontalProductCarouselProps>
               onClick={() => handleScroll('left')}
               disabled={edges.start}
               className="p-2 rounded-full border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-700 transition-all shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white"
-              aria-label="Scroll carousel left"
+              aria-label={t('Scroll carousel left')}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -110,7 +112,7 @@ export const HorizontalProductCarousel: React.FC<HorizontalProductCarouselProps>
               onClick={() => handleScroll('right')}
               disabled={edges.end}
               className="p-2 rounded-full border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-700 transition-all shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white"
-              aria-label="Scroll carousel right"
+              aria-label={t('Scroll carousel right')}
             >
               <ChevronRight className="w-4 h-4" />
             </button>

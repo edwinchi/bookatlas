@@ -165,7 +165,6 @@
   "Tell us about your book": "Parlez-nous de votre livre",
   "Audiobook publishing": "Publication de livres audio",
   "Natural studio voice, from €24.99": "Voix de studio naturelle, à partir de 24,99 €",
-  "Author hub": "Espace auteur",
   "Books and drafts": "Livres et brouillons",
   "Published, in review and drafts": "Publiés, en cours de vérification et brouillons",
   "Sales and CSV export": "Ventes et export CSV",
@@ -277,5 +276,6 @@
   "Opt in to new-release emails": "S’abonner aux alertes nouveautés",
   "Reload preference": "Recharger la préférence",
   "{count} waiting": "{count} en attente",
-  "Close": "Fermer"
+  "Close": "Fermer",
+  "menu::Author hub": "Espace auteur"
 }

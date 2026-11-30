@@ -165,7 +165,6 @@
   "Tell us about your book": "Vertel ons over uw boek",
   "Audiobook publishing": "Luisterboeken uitgeven",
   "Natural studio voice, from €24.99": "Natuurlijke studiostem, vanaf € 24,99",
-  "Author hub": "Auteurs",
   "Books and drafts": "Boeken en concepten",
   "Published, in review and drafts": "Gepubliceerd, in controle en concepten",
   "Sales and CSV export": "Verkopen en CSV-export",
@@ -277,5 +276,6 @@
   "Opt in to new-release emails": "Aanmelden voor e-mail bij nieuwe boeken",
   "Reload preference": "Voorkeur opnieuw laden",
   "{count} waiting": "{count} wachtend",
-  "Close": "Sluiten"
+  "Close": "Sluiten",
+  "menu::Author hub": "Auteurs"
 }

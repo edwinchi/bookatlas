@@ -1,5 +1,6 @@
 import { lazyPage } from './utils/lazyPage';
-import { useLang } from './i18n';
+import { useLang, useT, type Vars } from './i18n';
+import { tk } from './i18n/core';
 import { ErrorBoundary } from './components/error-boundary';
 import { showRequirements, type RequirementsTab } from './utils/requirementsLink';
 import { AuthorProfileModal } from './components/AuthorProfileModal';
@@ -31,7 +32,6 @@ import { useAccount, useAccountList } from './auth/AuthContext';
 import { AIAccessGateModal } from './components/AIAccessGateModal';
 import { PublishingLanding } from './components/landing/PublishingLanding';
 import { safeReaderReturnPath } from './auth/navigation';
-import { TRANSLATIONS } from './data/translations';
 import { INITIAL_BOOKS } from './data/booksData';
 import { usePayments } from './components/checkout/usePayments';
 
@@ -114,6 +114,7 @@ const normalizeCartReturn = (returnTo: string) =>
 
 /** Loads the next page when the reader scrolls near the end of the grid; the button is the fallback. */
 function LoadMoreSentinel({ loading, onLoadMore }: { loading: boolean; onLoadMore: () => void }) {
+  const { t } = useT();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = ref.current;
@@ -125,7 +126,7 @@ function LoadMoreSentinel({ loading, onLoadMore }: { loading: boolean; onLoadMor
   return (
     <div ref={ref} className="flex justify-center pt-2">
       <button type="button" onClick={onLoadMore} disabled={loading} className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer">
-        {loading ? 'Loading…' : 'Show more titles'}
+        {loading ? t('Loading…') : t('Show more titles')}
       </button>
     </div>
   );
@@ -149,6 +150,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   pendingReaderService?: string;
 }) {
   const { account, tier: accountTier, requireSignIn, requireAdmin, signOut, loading: accountLoading } = useAccount();
+  const { t, tn, formatPrice, formatNumber } = useT();
   const [books, setBooks] = useState<Book[]>(() => INITIAL_BOOKS.map(honestSample));
   const [activeTab, setActiveTabState] = useState<ReaderTab>(initialTab);
   const setActiveTab = (tab: typeof activeTab) => {
@@ -162,7 +164,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   const [, setCurrency] = useState<string>(() => readStorePreferences().currency);
   const currency = 'EUR';
   const currencySymbol = '€';
-  // The site language comes from src/i18n now (2026-11-29); these screens still take the old en/nl value.
+  // The site language comes from src/i18n (2026-11-29); the library and unsubscribe screens still take the old en/nl value.
   const siteLang = useLang();
   const language: StoreLanguage = siteLang === 'nl' ? 'nl' : 'en';
 
@@ -347,7 +349,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
           else {
             // An old or mistyped link: say so instead of silently showing the front page (found 2026-11-20).
             window.history.replaceState(null, '', import.meta.env.BASE_URL);
-            setCheckoutNotice({ tone: 'info', text: 'We could not find that book. It may have been renamed or removed; search the store to find it.' });
+            setCheckoutNotice({ tone: 'info', text: tk('We could not find that book. It may have been renamed or removed; search the store to find it.') });
           }
         }).catch(() => undefined);
         return current;
@@ -360,9 +362,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   useEffect(() => {
     if (!selectedBookForDetail) return;
     const before = document.title;
-    document.title = `${selectedBookForDetail.title} by ${selectedBookForDetail.author} | BooksAtlas`;
+    document.title = t('{title} by {author} | BooksAtlas', { title: selectedBookForDetail.title, author: selectedBookForDetail.author });
     return () => { document.title = before; };
-  }, [selectedBookForDetail?.id]);
+  }, [selectedBookForDetail?.id, t]);
   const [activeReadingBook, setActiveReadingBook] = useState<{ book: Book; chapterIndex: number; paragraphIndex: number; listen?: boolean } | null>(null);
   const [activeAudiobook, setActiveAudiobook] = useState<Book | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -382,8 +384,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
     if (!account || !pendingReaderService) return;
     if (!hasAiAccess) {
       setAiAccessGate({
-        featureTitle: 'BooksAtlas Plus membership required',
-        featureDescription: 'Personalized AI features require an active membership. Signing in alone does not grant membership.',
+        featureTitle: tk('BooksAtlas Plus membership required'),
+        featureDescription: tk('Personalized AI features require an active membership. Signing in alone does not grant membership.'),
       });
       return;
     }
@@ -440,11 +442,11 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   // Cart & Wishlist Actions
   const handleAddToCart = (book: Book, format: 'ebook' | 'audiobook' = 'ebook') => {
     if (book.isSample) {
-      setCheckoutNotice({ tone: 'info', text: `"${book.title}" is a sample title to show what BooksAtlas offers. It is not for sale.` });
+      setCheckoutNotice({ tone: 'info', text: tk('"{title}" is a sample title to show what BooksAtlas offers. It is not for sale.'), vars: { title: book.title } });
       return;
     }
     if (book.availability === 'listed') {
-      setCheckoutNotice({ tone: 'info', text: `"${book.title}" is coming soon to BooksAtlas. Add it to your wishlist and we will show it in your library when it is available.` });
+      setCheckoutNotice({ tone: 'info', text: tk('"{title}" is coming soon to BooksAtlas. Add it to your wishlist and we will show it in your library when it is available.'), vars: { title: book.title } });
       return;
     }
     setCart((prev) => {
@@ -492,12 +494,12 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   const openBookById = async (id: string) => {
     const book = booksRef.current.find((b) => b.id === id) ?? (await fetchFullBook(id).catch(() => null));
     if (book) setSelectedBookForDetail(book);
-    else setCheckoutNotice({ tone: 'info', text: 'That book is no longer in the store.' });
+    else setCheckoutNotice({ tone: 'info', text: tk('That book is no longer in the store.') });
   };
   const continueBook = async (id: string, listen: boolean) => {
     const book = booksRef.current.find((b) => b.id === id) ?? (await fetchFullBook(id).catch(() => null));
     if (book) await handleReadSample(book, { listen });
-    else setCheckoutNotice({ tone: 'info', text: 'That book is no longer in the store.' });
+    else setCheckoutNotice({ tone: 'info', text: tk('That book is no longer in the store.') });
   };
   /** Listening (owner request 2026-11-22): the reader opens with the pop-up player already playing. */
   const handleListen = (b: Book) => { setSelectedBookForDetail(null); void handleReadSample(b, { listen: true }); };
@@ -507,7 +509,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   // Payments (TASK-0004): the books this account bought, and the return from Stripe Checkout.
   const payments = usePayments();
   const [ownedBookIds, setOwnedBookIds] = useState<string[]>([]);
-  const [checkoutNotice, setCheckoutNotice] = useState<{ tone: 'ok' | 'info' | 'error'; text: string; actions?: NoticeAction[] } | null>(null);
+  // The text is an English key (tk), shown with t() so it follows the language; raw text (a server message) is shown as it is.
+  const [checkoutNotice, setCheckoutNotice] = useState<{ tone: 'ok' | 'info' | 'error'; text: string; vars?: Vars; raw?: boolean; actions?: NoticeAction[] } | null>(null);
   const booksRef = useRef(books);
   booksRef.current = books;
   useEffect(() => {
@@ -522,10 +525,10 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
     const sessionId = params.get('session_id');
     params.delete('narration'); params.delete('session_id');
     window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`);
-    if (outcome === 'cancelled') { setCheckoutNotice({ tone: 'info', text: 'Narration order cancelled. You have not been charged.' }); return; }
+    if (outcome === 'cancelled') { setCheckoutNotice({ tone: 'info', text: tk('Narration order cancelled. You have not been charged.') }); return; }
     if (outcome !== 'paid' || !sessionId) return;
     payments.confirmNarration(sessionId).catch(() => undefined).finally(() => setCheckoutNotice({
-      tone: 'ok', text: 'Payment received for your natural audiobook, thank you. An administrator approves it, usually within 2 working days; follow its progress under Publish, on your book. Your invoice is under "Orders & invoices".',
+      tone: 'ok', text: tk('Payment received for your natural audiobook, thank you. An administrator approves it, usually within 2 working days; follow its progress under Publish, on your book. Your invoice is under "Orders & invoices".'),
     }));
   }, [account?.id]);
   // "Try it now" (2026-11-26): /?try=<tool> opens a book that has the full reader, on that tool.
@@ -554,10 +557,12 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
     params.delete('join');
     window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`);
     readerApi.joinGroup(code).then(async (g) => {
-      setCheckoutNotice({ tone: 'ok', text: `You joined the reading group "${g.name}"${g.bookTitle ? ` for ${g.bookTitle}` : ''}.` });
+      setCheckoutNotice(g.bookTitle
+        ? { tone: 'ok', text: tk('You joined the reading group "{name}" for {book}.'), vars: { name: g.name, book: g.bookTitle } }
+        : { tone: 'ok', text: tk('You joined the reading group "{name}".'), vars: { name: g.name } });
       const book = await fetchFullBook(g.bookId).catch(() => null);
       if (book) { setJoinGroupId(g.id); await handleReadSample(book); }
-    }).catch((e) => setCheckoutNotice({ tone: 'error', text: e instanceof Error ? e.message : 'The invite link could not be used.' }));
+    }).catch((e) => setCheckoutNotice(e instanceof Error ? { tone: 'error', text: e.message, raw: true } : { tone: 'error', text: tk('The invite link could not be used.') }));
   }, [account?.id, accountLoading]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -569,11 +574,11 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
       params.delete('checkout'); params.delete('session_id'); params.delete('crypto'); params.delete('order');
       window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`);
     };
-    if (outcome === 'cancelled') { setCheckoutNotice({ tone: 'info', text: crypto ? 'Crypto payment cancelled. Nothing was charged.' : 'Checkout cancelled. You have not been charged.' }); clearParams(); return; }
+    if (outcome === 'cancelled') { setCheckoutNotice({ tone: 'info', text: crypto ? tk('Crypto payment cancelled. Nothing was charged.') : tk('Checkout cancelled. You have not been charged.') }); clearParams(); return; }
     const sessionId = crypto ? params.get('order') : params.get('session_id');
     if (outcome !== 'success' || !sessionId || !account) return;
     let cancelled = false;
-    setCheckoutNotice({ tone: 'info', text: crypto ? 'Waiting for the network to confirm your crypto payment… This usually takes a few minutes; you can keep browsing.' : 'Confirming your payment…' });
+    setCheckoutNotice({ tone: 'info', text: crypto ? tk('Waiting for the network to confirm your crypto payment… This usually takes a few minutes; you can keep browsing.') : tk('Confirming your payment…') });
     (async () => {
       // Card payments confirm at once; some methods take a few seconds; crypto waits for block confirmations.
       for (let attempt = 0; attempt < (crypto ? 90 : 15) && !cancelled; attempt += 1) {
@@ -598,12 +603,19 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
             const audioIds = result.bookIds.filter(isAudioAddOn).map((id) => id.slice(0, -AUDIO_SUFFIX.length));
             const target = bought.length === 1 ? bought[0]! : audioOnly && audioIds.length === 1 ? booksRef.current.find((b) => b.id === audioIds[0]) : undefined;
             const actions: NoticeAction[] = target ? [
-              ...(audioOnly ? [] : [{ label: 'Read now', onClick: () => { setCheckoutNotice(null); void handleReadSample(target); } }]),
-              ...(isNarrated(target) ? [{ label: 'Listen now', onClick: () => { setCheckoutNotice(null); void handleReadSample(target, { listen: true }); } }] : []),
-            ] : [{ label: 'Go to my library', onClick: () => { setCheckoutNotice(null); setLibraryDefaultTab('reading'); setActiveTab('library'); } }];
-            setCheckoutNotice({ tone: 'ok', actions, text: audioOnly
-              ? 'Payment received, thank you. The whole audiobook is yours: press “Listen now”, or open the book any time and choose “Listen to the audiobook”. Your invoice is under "Orders & invoices".'
-              : `Payment received, thank you. ${bought.length === 1 ? `"${bought[0]!.title}" is` : 'Your books are'} in your library, ready to read${result.bookIds.length > ebookIds.length ? ' and listen to' : ''}. Your invoice is under "Orders & invoices".` });
+              ...(audioOnly ? [] : [{ label: tk('Read now'), onClick: () => { setCheckoutNotice(null); void handleReadSample(target); } }]),
+              ...(isNarrated(target) ? [{ label: tk('Listen now'), onClick: () => { setCheckoutNotice(null); void handleReadSample(target, { listen: true }); } }] : []),
+            ] : [{ label: tk('Go to my library'), onClick: () => { setCheckoutNotice(null); setLibraryDefaultTab('reading'); setActiveTab('library'); } }];
+            const withAudio = result.bookIds.length > ebookIds.length;
+            setCheckoutNotice({ tone: 'ok', actions, ...(audioOnly
+              ? { text: tk('Payment received, thank you. The whole audiobook is yours: press “Listen now”, or open the book any time and choose “Listen to the audiobook”. Your invoice is under "Orders & invoices".') }
+              : bought.length === 1
+                ? { text: withAudio
+                  ? tk('Payment received, thank you. "{title}" is in your library, ready to read and listen to. Your invoice is under "Orders & invoices".')
+                  : tk('Payment received, thank you. "{title}" is in your library, ready to read. Your invoice is under "Orders & invoices".'), vars: { title: bought[0]!.title } }
+                : { text: withAudio
+                  ? tk('Payment received, thank you. Your books are in your library, ready to read and listen to. Your invoice is under "Orders & invoices".')
+                  : tk('Payment received, thank you. Your books are in your library, ready to read. Your invoice is under "Orders & invoices".') }) });
             clearParams();
             return;
           }
@@ -613,8 +625,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
       }
       if (!cancelled) {
         setCheckoutNotice({ tone: 'error', text: crypto
-          ? 'Your crypto payment is not confirmed yet. If you sent it, your books appear in your library as soon as the network confirms it (CoinGate also e-mails you); an expired or underpaid payment is handled by CoinGate.'
-          : 'We could not confirm your payment yet. If you were charged, your books appear in your library within a few minutes; otherwise nothing was charged.' });
+          ? tk('Your crypto payment is not confirmed yet. If you sent it, your books appear in your library as soon as the network confirms it (CoinGate also e-mails you); an expired or underpaid payment is handled by CoinGate.')
+          : tk('We could not confirm your payment yet. If you were charged, your books appear in your library within a few minutes; otherwise nothing was charged.') });
         clearParams();
       }
     })();
@@ -758,19 +770,19 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
             : checkoutNotice.tone === 'error' ? 'border-amber-200 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-800'
         }`}>
           <div className="flex-1">
-            <p>{checkoutNotice.text}</p>
+            <p>{checkoutNotice.raw ? checkoutNotice.text : t(checkoutNotice.text, checkoutNotice.vars)}</p>
             {checkoutNotice.actions && checkoutNotice.actions.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {checkoutNotice.actions.map((a, i) => (
                   <button key={a.label} type="button" onClick={a.onClick}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer ${i === 0 ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-white text-emerald-900 ring-1 ring-inset ring-emerald-300 hover:bg-emerald-100'}`}>
-                    {a.label}
+                    {t(a.label)}
                   </button>
                 ))}
               </div>
             )}
           </div>
-          <button onClick={() => setCheckoutNotice(null)} className="text-xs font-semibold opacity-70 hover:opacity-100 cursor-pointer" aria-label="Dismiss">Close</button>
+          <button onClick={() => setCheckoutNotice(null)} className="text-xs font-semibold opacity-70 hover:opacity-100 cursor-pointer" aria-label={t('Dismiss')}>{t('Close')}</button>
         </div>
       )}
       
@@ -787,12 +799,12 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         onOpenCart={() => setIsCartOpen(true)}
         onOpenWishlist={openWishlist}
         onOpenArchitectureGuide={() => setIsArchitectureGuideOpen(true)}
-        onOpenAIMatchmaker={() => requireAiAccess('AI Matchmaker', 'Get personalized reading recommendations, matched by mood and theme, powered by AI.', () => setIsAIMatchmakerOpen(true))}
-        onOpenAIHub={() => requireAiAccess('AI Studio', 'Open personalized AI tools for your reading.', () => setIsAIHubOpen(true))}
-        onOpenChat={() => requireAiAccess('Interactive Literary Assistant', 'Chat with our persona-driven AI literary companion.', () => setIsChatOpen(true))}
-        onOpenVoice={() => requireAiAccess('Live Voice Companion', 'Have a real-time spoken conversation with our AI voice companion.', () => setIsVoiceOpen(true))}
+        onOpenAIMatchmaker={() => requireAiAccess(tk('AI Matchmaker'), tk('Get personalized reading recommendations, matched by mood and theme, powered by AI.'), () => setIsAIMatchmakerOpen(true))}
+        onOpenAIHub={() => requireAiAccess(tk('AI Studio'), tk('Open personalized AI tools for your reading.'), () => setIsAIHubOpen(true))}
+        onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Chat with our persona-driven AI literary companion.'), () => setIsChatOpen(true))}
+        onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Have a real-time spoken conversation with our AI voice companion.'), () => setIsVoiceOpen(true))}
         onOpenVideo={() => setIsVideoOpen(true)}
-        onOpenSearch={() => requireAiAccess('Search Grounding Literary Radar', 'Get real-time bestseller trends and literary news grounded in live Google Search.', () => setIsSearchOpen(true))}
+        onOpenSearch={() => requireAiAccess(tk('Search Grounding Literary Radar'), tk('Get real-time bestseller trends and literary news grounded in live Google Search.'), () => setIsSearchOpen(true))}
         onOpenDocs={() => setIsDocsOpen(true)}
         currency={currency}
         setCurrency={setCurrency}
@@ -817,7 +829,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8 pb-24 lg:pb-8">
-        <React.Suspense fallback={<p role="status" className="py-16 text-center text-sm text-slate-500">Loading…</p>}>
+        <React.Suspense fallback={<p role="status" className="py-16 text-center text-sm text-slate-500">{t('Loading…')}</p>}>
         
         {/* VIEW 1: SINGLE MANAGER OPERATIONS STUDIO (SECURED ADMIN ZONE) */}
         {activeTab === 'manager' ? (
@@ -829,11 +841,11 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
               onDeleteBook={handleDeleteBook}
               onPreviewBook={handleReadSample}
               onReturnToStore={() => setActiveTab('store')}
-              onOpenAIHub={() => requireAiAccess('AI Studio', 'Open personalized AI tools for your reading.', () => setIsAIHubOpen(true))}
-              onOpenChat={() => requireAiAccess('Interactive Literary Assistant', 'Chat with our persona-driven AI literary companion.', () => setIsChatOpen(true))}
-              onOpenVoice={() => requireAiAccess('Live Voice Companion', 'Have a real-time spoken conversation with our AI voice companion.', () => setIsVoiceOpen(true))}
+              onOpenAIHub={() => requireAiAccess(tk('AI Studio'), tk('Open personalized AI tools for your reading.'), () => setIsAIHubOpen(true))}
+              onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Chat with our persona-driven AI literary companion.'), () => setIsChatOpen(true))}
+              onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Have a real-time spoken conversation with our AI voice companion.'), () => setIsVoiceOpen(true))}
               onOpenVideo={() => setIsVideoOpen(true)}
-              onOpenSearch={() => requireAiAccess('Search Grounding Literary Radar', 'Get real-time bestseller trends and literary news grounded in live Google Search.', () => setIsSearchOpen(true))}
+              onOpenSearch={() => requireAiAccess(tk('Search Grounding Literary Radar'), tk('Get real-time bestseller trends and literary news grounded in live Google Search.'), () => setIsSearchOpen(true))}
               onOpenDocs={() => setIsDocsOpen(true)}
               currencySymbol={currencySymbol}
               adminEmail={adminEmail}
@@ -847,13 +859,13 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
               <div className="space-y-2">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-amber-700 bg-amber-100/70 px-3 py-1 rounded-full border border-amber-200">
-                  Secured Administrator Zone
+                  {t('Secured Administrator Zone')}
                 </span>
                 <h2 className="text-2xl font-serif font-bold text-slate-900">
-                  Manager Studio is Locked
+                  {t('Manager Studio is Locked')}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-                  This operational studio is restricted to verified administrator accounts. Sign in with an authorized account to proceed.
+                  {t('This operational studio is restricted to verified administrator accounts. Sign in with an authorized account to proceed.')}
                 </p>
               </div>
 
@@ -863,13 +875,13 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                   className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Unlock className="w-4 h-4" />
-                  <span>Sign in as administrator</span>
+                  <span>{t('Sign in as administrator')}</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('store')}
                   className="w-full sm:w-auto px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all cursor-pointer"
                 >
-                  Return to Storefront
+                  {t('Return to Storefront')}
                 </button>
               </div>
             </div>
@@ -884,7 +896,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
             wishlist={wishlist}
             language={language}
             userEmail={registeredUser?.email || ''}
-            userName={registeredUser?.name || 'Reader'}
+            userName={registeredUser?.name || t('Reader')}
             initialTab={libraryDefaultTab}
             onOpenReader={(item) => {
               setActiveReadingBook({
@@ -908,9 +920,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
           <>
             {isFrontPage && (
               <div id="bookstore" className="scroll-mt-36 lg:scroll-mt-44 pt-6 text-center space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-indigo-600">Bookstore</p>
-                <h2 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900">The BooksAtlas bookstore</h2>
-                <p className="text-sm text-slate-600">eBooks and audiobooks you can read and listen to right in your browser.</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-indigo-600">{t('Bookstore')}</p>
+                <h2 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900">{t('The BooksAtlas bookstore')}</h2>
+                <p className="text-sm text-slate-600">{t('eBooks and audiobooks you can read and listen to right in your browser.')}</p>
               </div>
             )}
 
@@ -930,18 +942,18 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
               <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-purple-900 text-white rounded-2xl p-6 sm:p-8 shadow-lg flex flex-col md:flex-row items-center justify-between gap-6 border border-indigo-400/20">
                 <div className="space-y-2 max-w-xl">
                   <span className="text-xs font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full flex items-center gap-1 w-fit text-amber-300">
-                    <Sparkles className="w-3.5 h-3.5" /> BooksAtlas Plus Unlimited
+                    <Sparkles className="w-3.5 h-3.5" /> {t('BooksAtlas Plus Unlimited')}
                   </span>
                   <h1 className="text-2xl sm:text-3xl font-serif font-extrabold text-white">
-                    Read & Listen All You Want for €9.99/Month
+                    {t('Read & Listen All You Want for {price}/Month', { price: formatPrice(9.99) })}
                   </h1>
                   <p className="text-xs sm:text-sm text-indigo-100">
-                    Every title marked Plus, to read and listen to as much as you like. No due dates. Plus is coming soon.
+                    {t('Every title marked Plus, to read and listen to as much as you like. No due dates. Plus is coming soon.')}
                   </p>
                 </div>
                 <div className="flex gap-3">
                   <span className="px-5 py-2.5 bg-white/15 text-white ring-1 ring-inset ring-white/30 font-bold text-sm rounded-xl">
-                    Coming soon
+                    {t('Coming soon')}
                   </span>
                 </div>
               </div>
@@ -951,10 +963,10 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
               <div className="bg-gradient-to-r from-amber-600 to-amber-700 text-white rounded-2xl p-6 shadow-md flex items-center justify-between">
                 <div>
                   <h1 className="text-xl sm:text-2xl font-serif font-extrabold">
-                    Today’s Daily Deals & Free eBooks
+                    {t('Today’s Daily Deals & Free eBooks')}
                   </h1>
                   <p className="text-xs text-amber-100 mt-0.5">
-                    Titles with a lower price right now.
+                    {t('Titles with a lower price right now.')}
                   </p>
                 </div>
 
@@ -971,32 +983,32 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                 {/* Category Quick Pills */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
                   {[
-                    { name: '✨ All Categories', genre: 'All Genres' },
-                    { name: '🌍 African Literature & Classics', genre: 'African Literature & Classics' },
-                    { name: '🚀 Afrofuturism & Speculative', genre: 'Afrofuturism & Speculative Fiction' },
-                    { name: '👁️ Consciousness & Wisdom', genre: 'Consciousness & Ancient Wisdom' },
-                    { name: '☥ Kemetic Science & Geometry', genre: 'Kemetic Science & Sacred Geometry' },
-                    { name: '🔮 Metaphysics & Quantum', genre: 'Metaphysics & Higher Dimensions' },
-                    { name: '🌌 Sci-Fi & Fantasy', genre: 'Sci-Fi & Fantasy' },
-                    { name: '🕵️ Mystery & Thriller', genre: 'Mystery & Suspense' },
-                    { name: '🏛️ Dutch & European Classics', genre: 'Dutch & European Classics' },
-                    { name: '💡 Self-Improvement', genre: 'Self-Improvement & Psychology' },
+                    { name: tk('✨ All Categories'), genre: 'All Genres' },
+                    { name: tk('🌍 African Literature & Classics'), genre: 'African Literature & Classics' },
+                    { name: tk('🚀 Afrofuturism & Speculative'), genre: 'Afrofuturism & Speculative Fiction' },
+                    { name: tk('👁️ Consciousness & Wisdom'), genre: 'Consciousness & Ancient Wisdom' },
+                    { name: tk('☥ Kemetic Science & Geometry'), genre: 'Kemetic Science & Sacred Geometry' },
+                    { name: tk('🔮 Metaphysics & Quantum'), genre: 'Metaphysics & Higher Dimensions' },
+                    { name: tk('🌌 Sci-Fi & Fantasy'), genre: 'Sci-Fi & Fantasy' },
+                    { name: tk('🕵️ Mystery & Thriller'), genre: 'Mystery & Suspense' },
+                    { name: tk('🏛️ Dutch & European Classics'), genre: 'Dutch & European Classics' },
+                    { name: tk('💡 Self-Improvement'), genre: 'Self-Improvement & Psychology' },
                   ].map((cat) => (
                     <button
                       key={cat.name}
                       onClick={() => handleViewAllCategory(cat.genre)}
                       className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 transition-colors cursor-pointer shadow-2xs"
                     >
-                      {cat.name}
+                      {t(cat.name)}
                     </button>
                   ))}
                 </div>
 
                 {/* Carousel 1: African Literature, Afrofuturism & Pan-African Classics */}
                 <HorizontalProductCarousel
-                  title="African Literature & Pan-African Renaissance"
-                  subtitle="From ancient Timbuktu manuscripts to cosmic Dogon astronomy & contemporary diaspora classics"
-                  badge="🌍 African Spotlight"
+                  title={t('African Literature & Pan-African Renaissance')}
+                  subtitle={t('From ancient Timbuktu manuscripts to cosmic Dogon astronomy & contemporary diaspora classics')}
+                  badge={t('🌍 African Spotlight')}
                   icon={<Globe className="w-5 h-5 text-amber-600" />}
                   books={africanLitPicks}
                   onViewAll={() => handleViewAllCategory('African Literature & Classics')}
@@ -1014,9 +1026,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
                 {/* Carousel 2: Consciousness Community, Kemetic Science & Quantum Wisdom */}
                 <HorizontalProductCarousel
-                  title="Consciousness Community & Sacred Wisdom"
-                  subtitle="Kemetic sciences, the 42 Laws of Ma'at, bio-resonance, and quantum mind mastery"
-                  badge="👁️ Consciousness"
+                  title={t('Consciousness Community & Sacred Wisdom')}
+                  subtitle={t("Kemetic sciences, the 42 Laws of Ma'at, bio-resonance, and quantum mind mastery")}
+                  badge={t('👁️ Consciousness')}
                   icon={<Compass className="w-5 h-5 text-emerald-600" />}
                   books={consciousnessPicks}
                   onViewAll={() => handleViewAllCategory('Consciousness & Ancient Wisdom')}
@@ -1031,9 +1043,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
                 {/* Carousel 3: Atlantean Curated Picks & Trending in the Netherlands */}
                 <HorizontalProductCarousel
-                  title="Trending in the Netherlands & Europe"
-                  subtitle="Curated by Atlantean Globals Services editorial team in Zwolle"
-                  badge="Curator Choice"
+                  title={t('Trending in the Netherlands & Europe')}
+                  subtitle={t('Curated by Atlantean Globals Services editorial team in Zwolle')}
+                  badge={t('Curator Choice')}
                   icon={<Award className="w-5 h-5 text-amber-500" />}
                   books={amsterdamPicks}
                   onViewAll={() => handleViewAllCategory('Dutch & European Classics')}
@@ -1048,9 +1060,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
                 {/* Carousel 2: BooksAtlas Plus Unlimited */}
                 <HorizontalProductCarousel
-                  title="BooksAtlas Plus: Unlimited Reading & Listening"
-                  subtitle="The titles that will be included with BooksAtlas Plus (coming soon)"
-                  badge="Included in Plus"
+                  title={t('BooksAtlas Plus: Unlimited Reading & Listening')}
+                  subtitle={t('The titles that will be included with BooksAtlas Plus (coming soon)')}
+                  badge={t('Included in Plus')}
                   icon={<Sparkles className="w-5 h-5 text-indigo-600" />}
                   books={plusPicks}
                   onViewAll={() => setActiveTab('bookatlasplus')}
@@ -1076,9 +1088,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
                 {/* Carousel 3: Bestselling Sci-Fi & Speculative Masterpieces */}
                 <HorizontalProductCarousel
-                  title="Science Fiction & Cosmic Sagas"
-                  subtitle="Imaginative future worlds, deep space exploration, and AI dystopias"
-                  badge="Top Rated"
+                  title={t('Science Fiction & Cosmic Sagas')}
+                  subtitle={t('Imaginative future worlds, deep space exploration, and AI dystopias')}
+                  badge={t('Top Rated')}
                   icon={<BookOpen className="w-5 h-5 text-indigo-500" />}
                   books={sciFiPicks}
                   onViewAll={() => handleViewAllCategory('Sci-Fi & Fantasy')}
@@ -1094,14 +1106,14 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                 {/* Editorial Content Blocks */}
                 <EditorialCuratorBlock
                   onExploreGenre={(genre) => handleViewAllCategory(genre)}
-                  onOpenMatchmaker={() => requireAiAccess('AI Matchmaker', 'Get personalized reading recommendations, matched by mood and theme, powered by AI.', () => setIsAIMatchmakerOpen(true))}
+                  onOpenMatchmaker={() => requireAiAccess(tk('AI Matchmaker'), tk('Get personalized reading recommendations, matched by mood and theme, powered by AI.'), () => setIsAIMatchmakerOpen(true))}
                 />
 
                 {/* Carousel 4: Immersive Audiobooks with Narrator Previews */}
                 <HorizontalProductCarousel
-                  title="Audiobooks"
-                  subtitle="Hear a free sample of every audiobook on any device"
-                  badge="Audio Exclusive"
+                  title={t('Audiobooks')}
+                  subtitle={t('Hear a free sample of every audiobook on any device')}
+                  badge={t('Audio Exclusive')}
                   icon={<Headphones className="w-5 h-5 text-purple-600" />}
                   books={audioPicks}
                   onViewAll={() => handleViewAllCategory('All Genres', 'audiobook')}
@@ -1116,9 +1128,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
                 {/* Carousel 5: Thrillers & Crime */}
                 <HorizontalProductCarousel
-                  title="Atmospheric Thrillers & Crime Fiction"
-                  subtitle="Page-turners, psychological suspense, and gripping whodunits"
-                  badge="Page-turners"
+                  title={t('Atmospheric Thrillers & Crime Fiction')}
+                  subtitle={t('Page-turners, psychological suspense, and gripping whodunits')}
+                  badge={t('Page-turners')}
                   books={thrillerPicks}
                   onViewAll={() => handleViewAllCategory('Mystery & Suspense')}
                   onOpenDetail={(b) => setSelectedBookForDetail(b)}
@@ -1163,30 +1175,30 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
                   <div>
                     <h2 className="text-base font-bold text-slate-900">
-                      {filters.genre !== 'All Genres' ? filters.genre : activeTab === 'audiobooks' ? 'Audiobook Collection' : activeTab === 'deals' ? 'Special Offers' : 'Complete Bookstore Catalog'}
+                      {filters.genre !== 'All Genres' ? filters.genre : activeTab === 'audiobooks' ? t('Audiobook Collection') : activeTab === 'deals' ? t('Special Offers') : t('Complete Bookstore Catalog')}
                     </h2>
                     <p role="status" aria-live="polite" className="text-xs text-slate-500">
-                      {catalogPage.loading && !filteredBooks.length ? 'Searching…' : `Showing ${filteredBooks.length.toLocaleString()} of ${catalogPage.total.toLocaleString()} titles`}
+                      {catalogPage.loading && !filteredBooks.length ? t('Searching…') : t('Showing {shown} of {total} titles', { shown: formatNumber(filteredBooks.length), total: formatNumber(catalogPage.total) })}
                     </p>
                   </div>
 
                   {/* Sorting dropdown */}
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="text-slate-500 font-medium flex items-center gap-1">
-                      <ArrowUpDown className="w-3.5 h-3.5" /> Sort By:
+                      <ArrowUpDown className="w-3.5 h-3.5" /> {t('Sort By:')}
                     </span>
                     <SelectBox
-                      aria-label="Sort by"
+                      aria-label={t('Sort by')}
                       value={filters.sortBy}
                       onChange={(e) => setFilters((f) => ({ ...f, sortBy: e.target.value as any }))}
                       className="bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-900 font-semibold py-1.5 px-3 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-indigo-600 cursor-pointer"
                     >
-                      <option value="featured">Featured & Editorial Picks</option>
-                      <option value="bestseller">Bestselling Rank</option>
-                      <option value="rating">Highest Rated (★)</option>
-                      <option value="priceAsc">Price: Low to High</option>
-                      <option value="priceDesc">Price: High to Low</option>
-                      <option value="newest">New Releases</option>
+                      <option value="featured">{t('Featured & Editorial Picks')}</option>
+                      <option value="bestseller">{t('Bestselling Rank')}</option>
+                      <option value="rating">{t('Highest Rated (★)')}</option>
+                      <option value="priceAsc">{t('Price: Low to High')}</option>
+                      <option value="priceDesc">{t('Price: High to Low')}</option>
+                      <option value="newest">{t('New Releases')}</option>
                     </SelectBox>
                   </div>
                 </div>
@@ -1208,9 +1220,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                 ) : filteredBooks.length === 0 ? (
                   <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
                     <BookOpen className="w-10 h-10 text-slate-400 mx-auto" />
-                    <h3 className="text-base font-bold text-slate-900">No books found matching your filters</h3>
+                    <h3 className="text-base font-bold text-slate-900">{t('No books found matching your filters')}</h3>
                     <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                      Try clearing some filters or searching for different titles or authors.
+                      {t('Try clearing some filters or searching for different titles or authors.')}
                     </p>
                     <button
                       onClick={() => {
@@ -1226,7 +1238,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                       }}
                       className="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-500 cursor-pointer shadow-sm"
                     >
-                      Reset Filters
+                      {t('Reset Filters')}
                     </button>
                   </div>
                 ) : (
@@ -1268,17 +1280,17 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
           <div className="space-y-3">
             <img src={`${import.meta.env.BASE_URL}logo-96.webp`} srcSet={`${import.meta.env.BASE_URL}logo-96.webp 1x, ${import.meta.env.BASE_URL}logo-192.webp 2x`} alt="BooksAtlas" width={344} height={96} loading="lazy" className="h-12 w-auto drop-shadow-[0_0_10px_rgba(250,204,21,0.45)]" />
             <p className="text-slate-400 leading-relaxed text-[11px]">
-              The premier eBook Store and in-browser eReader by Atlantean Globals Services, registered in the Netherlands. Discover curated eBooks, Audiobooks, and AI reading companions.
+              {t('The premier eBook Store and in-browser eReader by Atlantean Globals Services, registered in the Netherlands. Discover curated eBooks, Audiobooks, and AI reading companions.')}
             </p>
           </div>
 
           <div className="space-y-2">
-            <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Store & Formats</h4>
+            <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">{t('Store & Formats')}</h4>
             <ul className="space-y-0.5 [&>li>button]:min-h-6">
-              <li><button onClick={() => setActiveTab('store')} className="hover:text-white cursor-pointer">All eBooks</button></li>
-              <li><button onClick={() => setActiveTab('audiobooks')} className="hover:text-white cursor-pointer">Audiobooks</button></li>
-              <li><button onClick={() => setActiveTab('bookatlasplus')} className="hover:text-white cursor-pointer">BooksAtlas Plus Unlimited</button></li>
-              <li><button onClick={() => setActiveTab('deals')} className="hover:text-white cursor-pointer">Daily Deals Under €4.99</button></li>
+              <li><button onClick={() => setActiveTab('store')} className="hover:text-white cursor-pointer">{t('All eBooks')}</button></li>
+              <li><button onClick={() => setActiveTab('audiobooks')} className="hover:text-white cursor-pointer">{t('Audiobooks')}</button></li>
+              <li><button onClick={() => setActiveTab('bookatlasplus')} className="hover:text-white cursor-pointer">{t('BooksAtlas Plus Unlimited')}</button></li>
+              <li><button onClick={() => setActiveTab('deals')} className="hover:text-white cursor-pointer">{t('Daily Deals Under {price}', { price: formatPrice(4.99) })}</button></li>
               <li>
                 <button 
                   onClick={() => {
@@ -1291,10 +1303,10 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                   className="text-amber-400 hover:text-amber-300 font-bold cursor-pointer flex items-center gap-1"
                 >
                   {isAdminAuthenticated ? <Unlock className="w-3.5 h-3.5 text-emerald-400" /> : <Lock className="w-3.5 h-3.5 text-amber-400" />}
-                  <span>Single Manager Studio</span>
+                  <span>{t('Single Manager Studio')}</span>
                   {!isAdminAuthenticated && (
                     <span className="text-[9px] bg-amber-950 text-amber-300 px-1.5 py-0.2 rounded-full border border-amber-800">
-                      PIN
+                      {t('PIN')}
                     </span>
                   )}
                 </button>
@@ -1303,41 +1315,41 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
           </div>
 
           <div className="space-y-2">
-            <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Reading Experience</h4>
+            <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">{t('Reading Experience')}</h4>
             <ul className="space-y-0.5 [&>li>button]:min-h-6">
-              <li><button onClick={() => requireAiAccess('AI Matchmaker', 'Get personalized reading recommendations, matched by mood and theme, powered by AI.', () => setIsAIMatchmakerOpen(true))} className="hover:text-white cursor-pointer flex items-center gap-1"><Sparkles className="w-3 h-3 text-purple-400" /> AI Matchmaker</button></li>
-              <li><button onClick={() => setActiveTab('library')} className="hover:text-white cursor-pointer">My Bookshelf & Reading Progress</button></li>
-              <li><button onClick={() => setIsArchitectureGuideOpen(true)} className="hover:text-amber-400 cursor-pointer font-semibold">BooksAtlas Architecture Blueprint</button></li>
+              <li><button onClick={() => requireAiAccess(tk('AI Matchmaker'), tk('Get personalized reading recommendations, matched by mood and theme, powered by AI.'), () => setIsAIMatchmakerOpen(true))} className="hover:text-white cursor-pointer flex items-center gap-1"><Sparkles className="w-3 h-3 text-purple-400" /> {t('AI Matchmaker')}</button></li>
+              <li><button onClick={() => setActiveTab('library')} className="hover:text-white cursor-pointer">{t('My Bookshelf & Reading Progress')}</button></li>
+              <li><button onClick={() => setIsArchitectureGuideOpen(true)} className="hover:text-amber-400 cursor-pointer font-semibold">{t('BooksAtlas Architecture Blueprint')}</button></li>
             </ul>
           </div>
 
           <div className="space-y-2">
-            <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">Buying on BooksAtlas</h4>
+            <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">{t('Buying on BooksAtlas')}</h4>
             <p className="text-[11px] text-slate-400">
-              Your book opens in the BooksAtlas reader right after payment. Prices include VAT. Payments are handled by Stripe.
+              {t('Your book opens in the BooksAtlas reader right after payment. Prices include VAT. Payments are handled by Stripe.')}
             </p>
             <a href={`${import.meta.env.BASE_URL}refunds`} className="pt-2 inline-flex items-center gap-1.5 text-emerald-400 font-semibold text-[11px] hover:text-emerald-300 underline-offset-2 hover:underline">
               <ShieldCheck className="w-4 h-4" />
-              <span>Read our refund policy</span>
+              <span>{t('Read our refund policy')}</span>
             </a>
           </div>
 
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-8"><div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
-          <p>© 2026 Atlantean Globals Services (Netherlands), KvK 89423496. All rights reserved. BooksAtlas™ eBook Store & Reader.</p>
+          <p>{t('© 2026 Atlantean Globals Services (Netherlands), KvK 89423496. All rights reserved. BooksAtlas™ eBook Store & Reader.')}</p>
           <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
             <a href={`${import.meta.env.BASE_URL}privacy`} className="inline-flex min-h-6 items-center text-slate-400 hover:text-slate-200 underline">
-              Privacy Notice
+              {t('Privacy Notice')}
             </a>
             <a href={`${import.meta.env.BASE_URL}legal`} className="inline-flex min-h-6 items-center text-slate-400 hover:text-slate-200 underline">
-              Legal Notice
+              {t('Legal Notice')}
             </a>
             <a href={`${import.meta.env.BASE_URL}refunds`} className="inline-flex min-h-6 items-center text-slate-400 hover:text-slate-200 underline">
-              Refund Policy
+              {t('Refund Policy')}
             </a>
             <button onClick={() => setIsArchitectureGuideOpen(true)} className="inline-flex min-h-6 items-center hover:text-white underline cursor-pointer">
-              Technical Architecture & EPUB Specs
+              {t('Technical Architecture & EPUB Specs')}
             </button>
             <button 
               onClick={() => {
@@ -1346,7 +1358,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
               }} 
               className="text-slate-400 hover:text-slate-200 underline cursor-pointer"
             >
-              Email Preferences & 1-Click Opt-Out
+              {t('Email Preferences & 1-Click Opt-Out')}
             </button>
           </div>
         </div></div>
@@ -1394,11 +1406,11 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         <ErrorBoundary resetKey={activeReadingBook.book.id} FallbackComponent={({ resetError }) => (
           <div role="alertdialog" aria-labelledby="reader-crash-title" className="fixed inset-0 z-[70] grid place-items-center bg-slate-950/70 p-4">
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
-              <h2 id="reader-crash-title" className="text-lg font-bold text-slate-900">The reader stopped unexpectedly</h2>
-              <p className="mt-2 text-sm text-slate-600">We have been told about it. Your place in the book is saved.</p>
+              <h2 id="reader-crash-title" className="text-lg font-bold text-slate-900">{t('The reader stopped unexpectedly')}</h2>
+              <p className="mt-2 text-sm text-slate-600">{t('We have been told about it. Your place in the book is saved.')}</p>
               <div className="mt-5 flex justify-center gap-2">
-                <button type="button" onClick={resetError} className="cursor-pointer rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">Open it again</button>
-                <button type="button" onClick={() => { setActiveReadingBook(null); setJoinGroupId(null); }} className="cursor-pointer rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Close</button>
+                <button type="button" onClick={resetError} className="cursor-pointer rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">{t('Open it again')}</button>
+                <button type="button" onClick={() => { setActiveReadingBook(null); setJoinGroupId(null); }} className="cursor-pointer rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{t('Close')}</button>
               </div>
             </div>
           </div>
@@ -1433,23 +1445,25 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         currencySymbol={currencySymbol}
       />
       {showGuestCartMerge && account && guestCart.length > 0 && (
-        <AppModal onClose={dismissGuestCartMerge} label={'Your guest cart'} overlayClassName="z-[80] grid place-items-center bg-slate-950/60 p-4">
+        <AppModal onClose={dismissGuestCartMerge} label={t('Your guest cart')} overlayClassName="z-[80] grid place-items-center bg-slate-950/60 p-4">
           <section aria-labelledby="guest-cart-title" className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
-            <h2 id="guest-cart-title" className="text-xl font-bold text-slate-950">Your guest cart</h2>
+            <h2 id="guest-cart-title" className="text-xl font-bold text-slate-950">{t('Your guest cart')}</h2>
             <p className="text-sm leading-relaxed text-slate-600">
-              You added {guestCart.length} book{guestCart.length === 1 ? '' : 's'} while browsing. Choose whether to merge these specific books into your reader account. Your bookshelf and saved data stay separate.
+              {tn(guestCart.length,
+                'You added {n} book while browsing. Choose whether to merge these specific books into your reader account. Your bookshelf and saved data stay separate.',
+                'You added {n} books while browsing. Choose whether to merge these specific books into your reader account. Your bookshelf and saved data stay separate.')}
             </p>
-            <ul className="max-h-44 space-y-2 overflow-y-auto" aria-label="Books in the guest cart">
+            <ul className="max-h-44 space-y-2 overflow-y-auto" aria-label={t('Books in the guest cart')}>
               {guestCart.map((item, index) => <li className="flex justify-between gap-3 border-b border-slate-100 py-2 text-sm" key={`${item.book.id}-${index}`}>
                 <span className="font-medium text-slate-800">{item.book.title}</span>
-                <span className="shrink-0 text-slate-500">{item.format === 'audiobook' ? 'Audiobook' : 'eBook'}</span>
+                <span className="shrink-0 text-slate-500">{item.format === 'audiobook' ? t('Audiobook') : t('eBook')}</span>
               </li>)}
             </ul>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <button type="button" onClick={mergeGuestCart} className="min-h-12 flex-1 rounded-xl bg-indigo-700 px-4 font-bold text-white">Merge these books</button>
-              <button type="button" onClick={dismissGuestCartMerge} className="min-h-12 rounded-xl border border-slate-300 px-4 font-semibold text-slate-800">Keep as guest cart</button>
+              <button type="button" onClick={mergeGuestCart} className="min-h-12 flex-1 rounded-xl bg-indigo-700 px-4 font-bold text-white">{t('Merge these books')}</button>
+              <button type="button" onClick={dismissGuestCartMerge} className="min-h-12 rounded-xl border border-slate-300 px-4 font-semibold text-slate-800">{t('Keep as guest cart')}</button>
             </div>
-            <p className="text-xs text-slate-500">Only these new guest-cart items are offered. Older browser data is never imported.</p>
+            <p className="text-xs text-slate-500">{t('Only these new guest-cart items are offered. Older browser data is never imported.')}</p>
           </section>
         </AppModal>
       )}
@@ -1470,8 +1484,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
       <AIAccessGateModal
         isOpen={!!aiAccessGate}
         onClose={() => setAiAccessGate(null)}
-        featureTitle={aiAccessGate?.featureTitle || ''}
-        featureDescription={aiAccessGate?.featureDescription || ''}
+        featureTitle={aiAccessGate ? t(aiAccessGate.featureTitle) : ''}
+        featureDescription={aiAccessGate ? t(aiAccessGate.featureDescription) : ''}
       />
 
       {/* Architecture Guide Blueprint Modal */}
@@ -1487,10 +1501,10 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         <AIStudioHub
           isOpen={isAIHubOpen}
           onClose={() => setIsAIHubOpen(false)}
-          onOpenChat={() => requireAiAccess('Interactive Literary Assistant', 'Chat with our persona-driven AI literary companion.', () => setIsChatOpen(true))}
-          onOpenVoice={() => requireAiAccess('Live Voice Companion', 'Have a real-time spoken conversation with our AI voice companion.', () => setIsVoiceOpen(true))}
+          onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Chat with our persona-driven AI literary companion.'), () => setIsChatOpen(true))}
+          onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Have a real-time spoken conversation with our AI voice companion.'), () => setIsVoiceOpen(true))}
           onOpenVideo={() => setIsVideoOpen(true)}
-          onOpenSearch={() => requireAiAccess('Search Grounding Literary Radar', 'Get real-time bestseller trends and literary news grounded in live Google Search.', () => setIsSearchOpen(true))}
+          onOpenSearch={() => requireAiAccess(tk('Search Grounding Literary Radar'), tk('Get real-time bestseller trends and literary news grounded in live Google Search.'), () => setIsSearchOpen(true))}
           onOpenDocs={() => setIsDocsOpen(true)}
           booksCount={books.length}
           isAdminAuthenticated={false}

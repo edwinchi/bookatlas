@@ -4,7 +4,9 @@
  * to wind down at bedtime. These are calming exercises, not treatment. Pure data and timing helpers, tested in
  * breathing.test.ts.
  */
-export type PhaseKind = 'in' | 'hold' | 'out' | 'hum' | 'sniff' | 'hold-out';
+import { tk } from '../../i18n/core';
+
+export type PhaseKind ='in' | 'hold' | 'out' | 'hum' | 'sniff' | 'hold-out';
 export interface Phase { kind: PhaseKind; seconds: number; cue: string }
 export interface Practice {
   id: string; name: string; emoji: string; forKids: boolean; rounds: number;
@@ -17,30 +19,30 @@ const P = (kind: PhaseKind, seconds: number, cue: string): Phase => ({ kind, sec
 
 export const PRACTICES: Practice[] = [
   // ------------------------------------------------------------------------------------- teens and adults
-  { id: 'box', name: 'Box breathing', emoji: '⬜', forKids: false, rounds: 5, when: ['reading', 'restless'],
-    intro: 'Four equal sides: in, hold, out, hold, four counts each. Steady and simple, a good start before reading.',
-    phases: [P('in', 4, 'Breathe in through your nose'), P('hold', 4, 'Hold gently'), P('out', 4, 'Breathe out slowly'), P('hold-out', 4, 'Rest, lungs empty')] },
-  { id: '478', name: '4-7-8 relaxing breath', emoji: '🌙', forKids: false, rounds: 4, when: ['bedtime', 'restless'],
-    intro: 'In for 4, hold for 7, a long sigh out for 8. Calming before sleep. Stop if you feel light-headed.',
-    phases: [P('in', 4, 'In through your nose'), P('hold', 7, 'Hold'), P('out', 8, 'Out through your mouth, a long whoosh')] },
-  { id: 'long-out', name: 'The long out-breath', emoji: '🌊', forKids: false, rounds: 8, when: ['reading', 'restless'],
-    intro: 'Breathe out for longer than you breathe in. The simplest way to slow down.',
-    phases: [P('in', 4, 'Breathe in'), P('out', 6, 'Breathe out, slower and longer')] },
-  { id: 'coherent', name: 'Coherent breathing', emoji: '〰️', forKids: false, rounds: 10, when: ['reading'],
-    intro: 'About five and a half breaths a minute, smooth and even. Many people find it steadies the mind for a long read.',
-    phases: [P('in', 5.5, 'In, smooth and slow'), P('out', 5.5, 'Out, just as smooth')] },
-  { id: 'sigh', name: 'The calming sigh', emoji: '😮‍💨', forKids: false, rounds: 5, when: ['restless'],
-    intro: 'Two breaths in through the nose, then one long breath out. A quick reset when you feel tense.',
-    phases: [P('in', 2, 'Breathe in through your nose'), P('sniff', 1, 'A second small sip of air'), P('out', 6, 'A long breath out through your mouth')] },
-  { id: 'triangle', name: 'Triangle breath', emoji: '🔺', forKids: false, rounds: 6, when: ['reading'],
-    intro: 'Three sides: in, hold, out. A gentle rhythm to come back to the page.',
-    phases: [P('in', 4, 'Breathe in'), P('hold', 4, 'Hold'), P('out', 4, 'Breathe out')] },
-  { id: 'count', name: 'Counting breaths', emoji: '🔢', forKids: false, rounds: 10, when: ['reading', 'restless'],
-    intro: 'Count each out-breath from one to ten. If your mind wanders, smile and start again at one: that is the training.',
-    phases: [P('in', 4, 'Breathe in'), P('out', 5, 'Breathe out and count')] },
-  { id: 'nostril', name: 'Alternate-nostril breathing', emoji: '👃', forKids: false, rounds: 6, when: ['reading', 'bedtime'],
-    intro: 'Close one nostril with a finger, breathe in through the other, then switch to breathe out. Slow and balancing.',
-    phases: [P('in', 4, 'In through the left nostril'), P('out', 4, 'Out through the right'), P('in', 4, 'In through the right'), P('out', 4, 'Out through the left')] },
+  { id: 'box', name: tk('Box breathing'), emoji: '⬜', forKids: false, rounds: 5, when: ['reading', 'restless'],
+    intro: tk('Four equal sides: in, hold, out, hold, four counts each. Steady and simple, a good start before reading.'),
+    phases: [P('in', 4, tk('Breathe in through your nose')), P('hold', 4, tk('Hold gently')), P('out', 4, tk('Breathe out slowly')), P('hold-out', 4, tk('Rest, lungs empty'))] },
+  { id: '478', name: tk('4-7-8 relaxing breath'), emoji: '🌙', forKids: false, rounds: 4, when: ['bedtime', 'restless'],
+    intro: tk('In for 4, hold for 7, a long sigh out for 8. Calming before sleep. Stop if you feel light-headed.'),
+    phases: [P('in', 4, tk('In through your nose')), P('hold', 7, tk('Hold')), P('out', 8, tk('Out through your mouth, a long whoosh'))] },
+  { id: 'long-out', name: tk('The long out-breath'), emoji: '🌊', forKids: false, rounds: 8, when: ['reading', 'restless'],
+    intro: tk('Breathe out for longer than you breathe in. The simplest way to slow down.'),
+    phases: [P('in', 4, tk('Breathe in')), P('out', 6, tk('Breathe out, slower and longer'))] },
+  { id: 'coherent', name: tk('Coherent breathing'), emoji: '〰️', forKids: false, rounds: 10, when: ['reading'],
+    intro: tk('About five and a half breaths a minute, smooth and even. Many people find it steadies the mind for a long read.'),
+    phases: [P('in', 5.5, tk('In, smooth and slow')), P('out', 5.5, tk('Out, just as smooth'))] },
+  { id: 'sigh', name: tk('The calming sigh'), emoji: '😮‍💨', forKids: false, rounds: 5, when: ['restless'],
+    intro: tk('Two breaths in through the nose, then one long breath out. A quick reset when you feel tense.'),
+    phases: [P('in', 2, tk('Breathe in through your nose')), P('sniff', 1, tk('A second small sip of air')), P('out', 6, tk('A long breath out through your mouth'))] },
+  { id: 'triangle', name: tk('Triangle breath'), emoji: '🔺', forKids: false, rounds: 6, when: ['reading'],
+    intro: tk('Three sides: in, hold, out. A gentle rhythm to come back to the page.'),
+    phases: [P('in', 4, tk('Breathe in')), P('hold', 4, tk('Hold')), P('out', 4, tk('Breathe out'))] },
+  { id: 'count', name: tk('Counting breaths'), emoji: '🔢', forKids: false, rounds: 10, when: ['reading', 'restless'],
+    intro: tk('Count each out-breath from one to ten. If your mind wanders, smile and start again at one: that is the training.'),
+    phases: [P('in', 4, tk('Breathe in')), P('out', 5, tk('Breathe out and count'))] },
+  { id: 'nostril', name: tk('Alternate-nostril breathing'), emoji: '👃', forKids: false, rounds: 6, when: ['reading', 'bedtime'],
+    intro: tk('Close one nostril with a finger, breathe in through the other, then switch to breathe out. Slow and balancing.'),
+    phases: [P('in', 4, tk('In through the left nostril')), P('out', 4, tk('Out through the right')), P('in', 4, tk('In through the right')), P('out', 4, tk('Out through the left'))] },
 
   // ------------------------------------------------------------------------------------- children
   { id: 'balloon', name: 'Balloon breath', emoji: '🎈', forKids: true, rounds: 5, when: ['reading', 'restless'],
@@ -95,4 +97,4 @@ export function scaleFor(p: Practice, index: number): number {
   return size;
 }
 
-export const WHEN_LABEL = { reading: 'Before reading', restless: 'When restless', bedtime: 'At bedtime' } as const;
+export const WHEN_LABEL = { reading: tk('Before reading'), restless: tk('When restless'), bedtime: tk('At bedtime') } as const;

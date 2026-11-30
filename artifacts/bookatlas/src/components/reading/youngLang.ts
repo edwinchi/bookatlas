@@ -91,5 +91,15 @@ export function startLang(saved: string | null, device: string | undefined): You
   return ids.includes(d) ? d as YoungLangId : 'en';
 }
 
+/**
+ * The start language when the site is in Dutch or French (2026-11-30): the site language, unless a choice of another
+ * language (not English) was saved. On the English site it is startLang, as before.
+ */
+export function siteStartLang(saved: string | null, device: string | undefined, site: string): YoungLangId {
+  if (site !== 'nl' && site !== 'fr') return startLang(saved, device);
+  const s = startLang(saved, undefined);
+  return saved && s !== 'en' ? s : site;
+}
+
 export const YoungContext = createContext<YoungContent>(ENGLISH);
 export const useYoung = () => useContext(YoungContext);

@@ -7,9 +7,10 @@ import {
   type FocusProgress, type GameId,
 } from './focusGym';
 import { PRACTICES, phaseAt, scaleFor, totalSeconds, type Practice } from './breathing';
-import { GYM_EN, GYM_TEXT, localPractice, spokenCue, type GymText } from './focusKids';
+import { GYM_TEXT, localPractice, spokenCue, type GymText } from './focusKids';
 import { useYoung } from './youngLang';
 import { useSpeaker } from './useSpeaker';
+import { tk, useT } from '../../i18n';
 
 const KEY = (id: string) => `bookatlas:focus:${id}`;
 /** The focus gym's progress on this device, for the family profile that is playing. */
@@ -23,11 +24,50 @@ export function useFocusProgress() {
 }
 
 const GAMES: Record<GameId, { name: string; icon: React.ComponentType<{ className?: string }>; what: string; trains: string }> = {
-  breath: { name: 'Breathing corner', icon: Wind, what: 'Eight breathing practices, from box breathing to the 4-7-8 bedtime breath, to settle before you read.', trains: 'Calm and settling down' },
-  numbers: { name: 'Number hunt', icon: Grid3x3, what: 'Tap the numbers in order, 1, 2, 3… as fast as you can, eyes on the middle.', trains: 'Steady scanning' },
-  stars: { name: 'Star catcher', icon: Star, what: 'Tap every star, never a moon. It gets quicker as you improve.', trains: 'Holding back the impulse' },
-  words: { name: 'Word hunt', icon: Search, what: 'Find every copy of the word among look-alikes, as careful reading needs.', trains: 'Careful looking' },
+  breath: { name: tk('Breathing corner'), icon: Wind, what: tk('Eight breathing practices, from box breathing to the 4-7-8 bedtime breath, to settle before you read.'), trains: tk('Calm and settling down') },
+  numbers: { name: tk('Number hunt'), icon: Grid3x3, what: tk('Tap the numbers in order, 1, 2, 3… as fast as you can, eyes on the middle.'), trains: tk('Steady scanning') },
+  stars: { name: tk('Star catcher'), icon: Star, what: tk('Tap every star, never a moon. It gets quicker as you improve.'), trains: tk('Holding back the impulse') },
+  words: { name: tk('Word hunt'), icon: Search, what: tk('Find every copy of the word among look-alikes, as careful reading needs.'), trains: tk('Careful looking') },
 };
+
+type SiteT = ReturnType<typeof useT>;
+/**
+ * The teens and adults' gym in the site language (the children's gym follows the young readers' language, see
+ * focusKids.ts). The English is GYM_EN's, word for word.
+ */
+function siteGym({ t, tn, formatNumber }: SiteT): GymText {
+  const num = (n: number) => formatNumber(n);
+  const games = Object.fromEntries((Object.keys(GAMES) as GameId[]).map((g) => [g, { name: t(GAMES[g].name), what: t(GAMES[g].what), trains: t(GAMES[g].trains) }])) as GymText['games'];
+  return {
+    games,
+    when: { all: t('when::All'), reading: t('Before reading'), restless: t('When restless'), bedtime: t('At bedtime') },
+    practices: {},
+    breathOf: (r, n) => t('breath {r} of {n}', { r, n }),
+    calmDone: (name) => t('{name} finished. Settled: a good moment to start reading.', { name }),
+    safety: t('Breathe gently and never strain. If you feel dizzy, stop and breathe normally. These calm the body before reading or sleep; they are not a treatment.'),
+    chooseAnother: t('Choose another'), sayAloud: t('Say the steps aloud'), left: t('time::left'),
+    start: t('Start'), again: t('game::Again'), allExercises: t('All exercises'), stop: t('Stop'), today: t('Today'), doneToday: t('Done today'),
+    find: t('Find'), findEvery: t('Find every'), of: (a, b) => t('{a} of {b}', { a, b }),
+    getReady: t('Get ready…'), starAria: t('A star: tap!'), moonAria: t('A moon: do not tap'),
+    starHelp: t('Tap (or press Space) for a star. Let the moons pass.'),
+    numbersHelp: t('Keep your eyes near the middle and let them find the next number.'),
+    numbersNote: (total, sec, w, aim) => (w
+      ? tn(w, '{total} numbers in {sec} s, {n} wrong tap. Aim: {aim} s.', '{total} numbers in {sec} s, {n} wrong taps. Aim: {aim} s.', { total, sec: num(sec), aim: num(aim) })
+      : t('{total} numbers in {sec} s. Aim: {aim} s.', { total, sec: num(sec), aim: num(aim) })),
+    starsNote: (h, w, m) => t('{caught}, {moons}, {missed}.', {
+      caught: tn(h, '{n} stars caught', '{n} stars caught'),
+      moons: tn(w, '{n} moon tapped', '{n} moons tapped'),
+      missed: tn(m, '{n} star missed', '{n} stars missed'),
+    }),
+    huntNote: (total, sec, w) => (w
+      ? tn(w, 'All {total} found in {sec} s, {n} wrong.', 'All {total} found in {sec} s, {n} wrong.', { total, sec: num(sec) })
+      : t('All {total} found in {sec} s.', { total, sec: num(sec) })),
+    streak: (n) => tn(n, '{n} day in a row', '{n} days in a row'), focusLevel: (n) => t('Focus level {n}', { n }), level: (n) => t('Level {n}', { n }),
+    plan: (names) => t('Today: {names}, then read.', { names }), trains: t('Trains:'),
+    footer: t('A few minutes a day, then read: attention grows with practice, like a muscle. These are exercises for fun and practice, not a test or a diagnosis.'),
+    starsAria: (n) => tn(n, '{n} stars', '{n} stars'),
+  };
+}
 
 const big = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-base font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300 cursor-pointer disabled:opacity-50';
 
@@ -199,18 +239,21 @@ function BreathGuide({ practice, onFinish, onBack, t: tx, voice }: { practice: P
 }
 
 /** The breathing corner (owner request 2026-11-26): many practices, for before reading, when restless or at bedtime. */
-function Breathing({ kid, onFinish, t }: { kid: boolean; onFinish: (name: string) => void; t: GymText }) {
+function Breathing({ kid, onFinish, t: tx }: { kid: boolean; onFinish: (name: string) => void; t: GymText }) {
+  const { t, formatNumber } = useT();
+  // Teens and adults' practices in the site language; the children's in the young readers' language.
+  const adult = (x: Practice): Practice => ({ ...x, name: t(x.name), intro: t(x.intro), phases: x.phases.map((ph) => ({ ...ph, cue: t(ph.cue) })) });
   const [voice, setVoiceState] = useState(() => { try { return localStorage.getItem('bookatlas:breath-voice') !== 'off'; } catch { return true; } });
   const setVoice = (on: boolean) => { setVoiceState(on); try { localStorage.setItem('bookatlas:breath-voice', on ? 'on' : 'off'); } catch { /* this device */ } };
   const [when, setWhen] = useState<'all' | 'reading' | 'restless' | 'bedtime'>('all');
   const [chosen, setChosen] = useState<Practice | null>(null);
-  const list = PRACTICES.filter((x) => x.forKids === kid && (when === 'all' || x.when.includes(when))).map((x) => (kid ? localPractice(x, t) : x));
-  if (chosen) return <BreathGuide key={chosen.id} practice={chosen} t={t} voice={kid && voice} onFinish={() => onFinish(chosen.name)} onBack={() => setChosen(null)} />;
+  const list = PRACTICES.filter((x) => x.forKids === kid && (when === 'all' || x.when.includes(when))).map((x) => (kid ? localPractice(x, tx) : adult(x)));
+  if (chosen) return <BreathGuide key={chosen.id} practice={chosen} t={tx} voice={kid && voice} onFinish={() => onFinish(chosen.name)} onBack={() => setChosen(null)} />;
   return (
     <div className="space-y-3" data-testid="breathing">
-      <ToggleGroup.Root type="single" value={when} onValueChange={(v) => v && setWhen(v as typeof when)} aria-label="When" className="flex flex-wrap gap-1.5">
+      <ToggleGroup.Root type="single" value={when} onValueChange={(v) => v && setWhen(v as typeof when)} aria-label={t('When')} className="flex flex-wrap gap-1.5">
         {(['all', 'reading', 'restless', 'bedtime'] as const).map((w) => (
-          <ToggleGroup.Item key={w} value={w} className="min-h-9 rounded-full bg-white px-3 text-xs font-bold text-slate-600 ring-1 ring-slate-200 data-[state=on]:bg-indigo-600 data-[state=on]:text-white cursor-pointer">{t.when[w]}</ToggleGroup.Item>
+          <ToggleGroup.Item key={w} value={w} className="min-h-9 rounded-full bg-white px-3 text-xs font-bold text-slate-600 ring-1 ring-slate-200 data-[state=on]:bg-indigo-600 data-[state=on]:text-white cursor-pointer">{tx.when[w]}</ToggleGroup.Item>
         ))}
       </ToggleGroup.Root>
       <ul className="grid gap-2 sm:grid-cols-2">
@@ -219,16 +262,16 @@ function Breathing({ kid, onFinish, t }: { kid: boolean; onFinish: (name: string
             <button type="button" onClick={() => setChosen(x)} data-testid={`breath-${x.id}`} className="flex w-full items-start gap-3 rounded-2xl bg-slate-50 p-3 text-left ring-1 ring-slate-200 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">
               <span className="text-2xl" aria-hidden>{x.emoji}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-slate-900">{x.name} <span className="font-normal text-slate-500">· {Math.round(totalSeconds(x) / 6) / 10} min</span></span>
+                <span className="block text-sm font-bold text-slate-900">{x.name} <span className="font-normal text-slate-500">· {t('{n} min', { n: formatNumber(Math.round(totalSeconds(x) / 6) / 10) })}</span></span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-slate-600">{x.intro}</span>
-                <span className="mt-1 block text-[11px] font-semibold text-indigo-700">{x.when.map((w) => t.when[w]).join(' · ')}</span>
+                <span className="mt-1 block text-[11px] font-semibold text-indigo-700">{x.when.map((w) => tx.when[w]).join(' · ')}</span>
               </span>
             </button>
           </li>
         ))}
       </ul>
-      {kid && <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} className="h-4 w-4 accent-indigo-600" data-testid="breath-voice" />{t.sayAloud}</label>}
-      <p className="text-[11px] text-slate-500">{t.safety}</p>
+      {kid && <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} className="h-4 w-4 accent-indigo-600" data-testid="breath-voice" />{tx.sayAloud}</label>}
+      <p className="text-[11px] text-slate-500">{tx.safety}</p>
     </div>
   );
 }
@@ -243,8 +286,9 @@ export function FocusGym({ forKids = false }: { forKids?: boolean }) {
   const { p, save, reader } = useFocusProgress();
   const kid = forKids || young(reader.kind);
   const lang = useYoung().id;
-  const t = kid ? GYM_TEXT[lang] : GYM_EN;
-  const nameOf = (g: GameId) => (kid ? t.games[g].name : GAMES[g].name);
+  const site = useT();
+  const t = kid ? GYM_TEXT[lang] : siteGym(site);
+  const nameOf = (g: GameId) => t.games[g].name;
   // A #breathing link (from the home page or Little ones' bedtime plan) opens the breathing practices at once.
   const fromLink = useRef(typeof window !== 'undefined' && window.location.hash === '#breathing');
   const [game, setGame] = useState<GameId | null>(fromLink.current ? 'breath' : null);
@@ -275,7 +319,7 @@ export function FocusGym({ forKids = false }: { forKids?: boolean }) {
         ) : game === 'numbers' ? <NumberHunt t={t} key={run} level={p.levels.numbers} kid={kid} onFinish={(s, sec, n) => finish('numbers', s, n, sec)} />
           : game === 'stars' ? <StarCatcher t={t} key={run} level={p.levels.stars} kid={kid} onFinish={(s, n) => finish('stars', s, n)} />
             : game === 'words' ? <WordHunt t={t} key={run} level={p.levels.words} kid={kid} onFinish={(s, sec, n) => finish('words', s, n, sec)} />
-              : <Breathing t={t} key={run} kid={kid} onFinish={(name) => finish('breath', 100, kid ? t.calmDone(name) : `${name} finished. Settled: a good moment to start reading.`)} />}
+              : <Breathing t={t} key={run} kid={kid} onFinish={(name) => finish('breath', 100, t.calmDone(name))} />}
         {!result && <button type="button" onClick={() => setGame(null)} className="text-sm font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">{t.stop}</button>}
       </div>
     );
@@ -295,8 +339,8 @@ export function FocusGym({ forKids = false }: { forKids?: boolean }) {
             <div key={g} className={`flex flex-col rounded-2xl bg-white p-4 ring-1 ${inPlan && !done ? 'ring-amber-300' : 'ring-slate-200'}`}>
               <p className="flex items-center gap-2 text-sm font-bold text-slate-900"><info.icon className="h-4 w-4 text-indigo-600" aria-hidden />{nameOf(g)}
                 {done ? <Check className="ml-auto h-4 w-4 text-emerald-600" aria-label={t.doneToday} /> : inPlan ? <span className="ml-auto rounded-full bg-amber-100 px-2 text-[10px] font-bold text-amber-900">{t.today}</span> : null}</p>
-              <p className="mt-1 flex-1 text-xs leading-relaxed text-slate-600">{kid ? t.games[g].what : info.what}</p>
-              <p className="mt-2 text-[11px] text-slate-500">{t.trains} {kid ? t.games[g].trains : info.trains}{g !== 'breath' ? ` · ${t.level(p.levels[g]).toLowerCase()}` : ''}</p>
+              <p className="mt-1 flex-1 text-xs leading-relaxed text-slate-600">{t.games[g].what}</p>
+              <p className="mt-2 text-[11px] text-slate-500">{t.trains} {t.games[g].trains}{g !== 'breath' ? ` · ${t.level(p.levels[g]).toLowerCase()}` : ''}</p>
               <button type="button" onClick={() => start(g)} data-testid={`focus-start-${g}`} className="mt-3 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-sm font-bold text-white hover:bg-indigo-500 cursor-pointer"><Play className="h-4 w-4" aria-hidden />{t.start}</button>
             </div>
           );
@@ -311,11 +355,12 @@ export function FocusGym({ forKids = false }: { forKids?: boolean }) {
 export function FocusGymSection() {
   const { reader } = useFocusProgress();
   const [who, setWho] = useState<'adult' | 'kid'>(young(reader.kind) ? 'kid' : 'adult');
+  const { t } = useT();
   return (
     <div className="space-y-4">
-      <ToggleGroup.Root type="single" value={who} onValueChange={(v) => v && setWho(v as 'adult' | 'kid')} aria-label="Who is training" className="inline-flex gap-1 rounded-xl bg-slate-100 p-1">
-        <ToggleGroup.Item value="adult" className="rounded-lg px-3 py-1.5 text-sm font-bold text-slate-600 data-[state=on]:bg-white data-[state=on]:text-slate-900 data-[state=on]:shadow-sm cursor-pointer">Teens and adults</ToggleGroup.Item>
-        <ToggleGroup.Item value="kid" data-testid="focus-for-kids" className="rounded-lg px-3 py-1.5 text-sm font-bold text-slate-600 data-[state=on]:bg-white data-[state=on]:text-slate-900 data-[state=on]:shadow-sm cursor-pointer">Children</ToggleGroup.Item>
+      <ToggleGroup.Root type="single" value={who} onValueChange={(v) => v && setWho(v as 'adult' | 'kid')} aria-label={t('Who is training')} className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
+        <ToggleGroup.Item value="adult" className="rounded-lg px-3 py-1.5 text-sm font-bold text-slate-600 data-[state=on]:bg-white data-[state=on]:text-slate-900 data-[state=on]:shadow-sm cursor-pointer">{t('Teens and adults')}</ToggleGroup.Item>
+        <ToggleGroup.Item value="kid" data-testid="focus-for-kids" className="rounded-lg px-3 py-1.5 text-sm font-bold text-slate-600 data-[state=on]:bg-white data-[state=on]:text-slate-900 data-[state=on]:shadow-sm cursor-pointer">{t('Children')}</ToggleGroup.Item>
       </ToggleGroup.Root>
       <FocusGym key={who} forKids={who === 'kid'} />
     </div>

@@ -1,6 +1,8 @@
 import React, { useId, useMemo, useState } from 'react';
 import { ChevronDown, Compass, Globe, Layers, Search, Sparkles, X } from 'lucide-react';
 import { AFRICAN_LITERATURE_GENRES, CONSCIOUSNESS_COMMUNITY_GENRES, GENERAL_GENRES } from '../data/booksData';
+import { useT } from '../i18n';
+import { tk } from '../i18n/core';
 
 type Tone = 'amber' | 'emerald' | 'slate' | 'indigo';
 const TONES: Record<Tone, { icon: string; active: string; bar: string; badge: string }> = {
@@ -12,7 +14,8 @@ const TONES: Record<Tone, { icon: string; active: string; bar: string; badge: st
 
 interface Group { id: string; label: string; icon: React.ElementType; tone: Tone; categories: string[] }
 
-const formatCount = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const formatCountWith = (fmt: (n: number, o?: Intl.NumberFormatOptions) => string) => (n: number) =>
+  (n >= 10_000 ? `${fmt(Math.round(n / 1000), { useGrouping: false })}k` : n >= 1000 ? `${fmt(n / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}k` : String(n));
 
 /**
  * The category section of the store filters: grouped, searchable, with live title counts from the
@@ -28,15 +31,17 @@ export const CategoryBrowser: React.FC<{
   const [open, setOpen] = useState<Record<string, boolean>>({ african: true, consciousness: true, general: true, more: true });
   const [showEmpty, setShowEmpty] = useState<Record<string, boolean>>({});
   const searchId = useId();
+  const { t, formatNumber } = useT();
+  const formatCount = formatCountWith(formatNumber);
 
   const groups = useMemo<Group[]>(() => {
     const known = new Set<string>([...AFRICAN_LITERATURE_GENRES, ...CONSCIOUSNESS_COMMUNITY_GENRES, ...GENERAL_GENRES]);
     const newer = Object.keys(counts ?? {}).filter((c) => !known.has(c)).sort();
     return [
-      { id: 'african', label: 'African Literature & Diaspora', icon: Globe, tone: 'amber', categories: [...AFRICAN_LITERATURE_GENRES] },
-      { id: 'consciousness', label: 'Consciousness & Sacred Sciences', icon: Compass, tone: 'emerald', categories: [...CONSCIOUSNESS_COMMUNITY_GENRES] },
-      { id: 'general', label: 'General & Classics', icon: Layers, tone: 'slate', categories: [...GENERAL_GENRES] },
-      ...(newer.length ? [{ id: 'more', label: 'New on BooksAtlas', icon: Sparkles, tone: 'indigo' as Tone, categories: newer }] : []),
+      { id: 'african', label: tk('African Literature & Diaspora'), icon: Globe, tone: 'amber', categories: [...AFRICAN_LITERATURE_GENRES] },
+      { id: 'consciousness', label: tk('Consciousness & Sacred Sciences'), icon: Compass, tone: 'emerald', categories: [...CONSCIOUSNESS_COMMUNITY_GENRES] },
+      { id: 'general', label: tk('General & Classics'), icon: Layers, tone: 'slate', categories: [...GENERAL_GENRES] },
+      ...(newer.length ? [{ id: 'more', label: tk('New on BooksAtlas'), icon: Sparkles, tone: 'indigo' as Tone, categories: newer }] : []),
     ];
   }, [counts]);
 
@@ -46,21 +51,21 @@ export const CategoryBrowser: React.FC<{
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">Categories & Genres</h3>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">{t('Categories & Genres')}</h3>
         {value !== 'All Genres' && (
-          <button onClick={() => onChange('All Genres')} className="text-[11px] text-[#bf0000] hover:underline font-semibold cursor-pointer">Reset</button>
+          <button onClick={() => onChange('All Genres')} className="text-[11px] text-[#bf0000] hover:underline font-semibold cursor-pointer">{t('Reset')}</button>
         )}
       </div>
 
       <label htmlFor={searchId} className="relative block">
-        <span className="sr-only">Find a category</span>
+        <span className="sr-only">{t('Find a category')}</span>
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden />
         <input
-          id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a category"
+          id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find a category')}
           className="w-full rounded-lg border border-slate-200 bg-slate-50/80 py-2 pl-8 pr-8 text-xs text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} aria-label="Clear category search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer">
+          <button type="button" onClick={() => setQuery('')} aria-label={t('Clear category search')} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer">
             <X className="h-3.5 w-3.5" />
           </button>
         )}
@@ -75,7 +80,7 @@ export const CategoryBrowser: React.FC<{
           }`}
         >
           {value === 'All Genres' && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-[#bf0000]" aria-hidden />}
-          <span className="flex items-center gap-2"><Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden />All Categories</span>
+          <span className="flex items-center gap-2"><Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden />{t('All Categories')}</span>
           {total !== null && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-slate-600">{formatCount(total)}</span>}
         </button>
 
@@ -96,7 +101,7 @@ export const CategoryBrowser: React.FC<{
                 className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left cursor-pointer hover:bg-slate-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500/40"
               >
                 <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-md ${tone.icon}`}><Icon className="h-3.5 w-3.5" aria-hidden /></span>
-                <span className="flex-1 truncate text-[11px] font-bold uppercase tracking-wide text-slate-700">{group.label}</span>
+                <span className="flex-1 truncate text-[11px] font-bold uppercase tracking-wide text-slate-700">{t(group.label)}</span>
                 <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} aria-hidden />
               </button>
               <div id={`cat-${group.id}`} className={`grid transition-[grid-template-rows] duration-300 ease-out ${expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
@@ -128,7 +133,7 @@ export const CategoryBrowser: React.FC<{
                       type="button" onClick={() => setShowEmpty((s) => ({ ...s, [group.id]: !s[group.id] }))}
                       className="mx-1.5 mb-2 rounded-md px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 cursor-pointer"
                     >
-                      {showEmpty[group.id] ? 'Show fewer' : `Show ${empty.length} more without titles yet`}
+                      {showEmpty[group.id] ? t('Show fewer') : t('Show {count} more without titles yet', { count: empty.length })}
                     </button>
                   )}
                 </div>
@@ -137,7 +142,7 @@ export const CategoryBrowser: React.FC<{
           );
         })}
         {needle && groups.every((g) => !g.categories.some((c) => c.toLowerCase().includes(needle))) && (
-          <p className="px-2 py-3 text-center text-xs text-slate-500">No category matches “{query}”.</p>
+          <p className="px-2 py-3 text-center text-xs text-slate-500">{t('No category matches “{query}”.', { query })}</p>
         )}
       </div>
     </div>

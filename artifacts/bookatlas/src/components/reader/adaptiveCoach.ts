@@ -3,6 +3,8 @@
  * v1"). Every Fast Read session is kept on the device; from the recent sessions and quiz scores the coach
  * suggests a speed and a word-group size, with a confidence. Pure functions, tested in adaptiveCoach.test.ts.
  */
+import { tk } from '../../i18n/core';
+
 export const COACH_MIN_WPM = 100;
 export const COACH_MAX_WPM = 1500;
 
@@ -83,15 +85,15 @@ export function recommendationConfidence(m: Pick<ReadingMetrics, 'completionRate
   return finished > 85 ? 'high' : finished > 50 ? 'medium' : 'low';
 }
 
-/** One line of advice for the reader. */
+/** One line of advice for the reader (English; the coach card shows it with t()). */
 export function buildInsight(current: number, recommended: number, m: ReadingMetrics) {
   if (recommended > current) return m.comprehension !== null && m.comprehension >= 80
-    ? 'Go a little faster: your quiz scores stay high and you rarely go back.'
-    : 'Go a little faster: you finish your sessions and rarely go back.';
+    ? tk('Go a little faster: your quiz scores stay high and you rarely go back.')
+    : tk('Go a little faster: you finish your sessions and rarely go back.');
   if (recommended < current) return m.comprehension !== null && m.comprehension < 60
-    ? 'Slow down a little: your quiz scores show some of the text is being missed.'
-    : 'Slow down a little: you go back or pause often at this speed.';
-  return 'Stay at this speed: it suits you right now.';
+    ? tk('Slow down a little: your quiz scores show some of the text is being missed.')
+    : tk('Slow down a little: you go back or pause often at this speed.');
+  return tk('Stay at this speed: it suits you right now.');
 }
 
 export interface CoachAdvice { metrics: ReadingMetrics; wpm: number; group: number; confidence: Confidence; insight: string }
