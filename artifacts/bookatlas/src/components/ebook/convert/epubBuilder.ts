@@ -1,4 +1,5 @@
 import { strToU8, zipSync, type Zippable } from 'fflate';
+import { bookPageText } from '@workspace/bookatlas-catalog/publishing';
 
 /**
  * Builds an EPUB 3 package from converted chapters (PDF or Word upload). Pure and synchronous so it runs in
@@ -48,6 +49,7 @@ const LANGUAGE_CODES: Record<string, string> = {
 };
 export const languageCode = (name: string) => LANGUAGE_CODES[name] ?? 'en';
 
+
 export const escapeXml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const STYLE = `body { font-family: serif; line-height: 1.5; margin: 0 5%; }
@@ -80,6 +82,7 @@ const randomUuid = () => (globalThis.crypto?.randomUUID?.() ?? 'xxxxxxxx-xxxx-4x
 export function buildEpub(input: EpubInput): Uint8Array {
   const { meta } = input;
   const lang = languageCode(meta.language);
+  const text = bookPageText(lang);
   const modified = (input.modified ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z');
   const isbn = meta.isbn?.replace(/[^\dX]/gi, '');
   const identifier = isbn && (isbn.length === 13 || isbn.length === 10) ? `urn:isbn:${isbn}` : `urn:uuid:${input.uuid ?? randomUuid()}`;
@@ -107,7 +110,7 @@ export function buildEpub(input: EpubInput): Uint8Array {
     const ext = ({ 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' } as Record<string, string>)[input.cover.mediaType] ?? 'jpg';
     files[`OEBPS/images/cover.${ext}`] = [input.cover.data, { level: 0 }];
     manifest.push(`<item id="cover-image" href="images/cover.${ext}" media-type="${input.cover.mediaType}" properties="cover-image"/>`);
-    add('cover', 'cover.xhtml', page('Cover', `<div class="cover"><img src="images/cover.${ext}" alt="${escapeXml(`Cover of ${meta.title}`)}"/></div>`, lang));
+    add('cover', 'cover.xhtml', page(text.cover, `<div class="cover"><img src="images/cover.${ext}" alt="${escapeXml(text.coverOf(meta.title))}"/></div>`, lang));
   }
   for (const [i, img] of (input.images ?? []).entries()) {
     files[`OEBPS/images/${img.name}`] = [img.data, { level: 0 }];
@@ -120,9 +123,9 @@ export function buildEpub(input: EpubInput): Uint8Array {
 <h1>${escapeXml(meta.title)}</h1>${meta.subtitle ? `\n<p><em>${escapeXml(meta.subtitle)}</em></p>` : ''}
 <p>${escapeXml(meta.author)}</p>
 </section>`, lang));
-    add('copyright', 'copyright.xhtml', page('Copyright', `<section class="copyright" epub:type="copyright-page">
-<p>Copyright © ${meta.copyrightYear} ${escapeXml(meta.copyrightHolder)}</p>
-<p>All rights reserved. No part of this publication may be reproduced, distributed or transmitted in any form or by any means without the prior written permission of the copyright holder, except for brief quotations in reviews.</p>${isbn ? `\n<p>ISBN ${escapeXml(meta.isbn!)}</p>` : ''}
+    add('copyright', 'copyright.xhtml', page(text.copyright, `<section class="copyright" epub:type="copyright-page">
+<p>${lang === 'en' ? 'Copyright ' : ''}© ${meta.copyrightYear} ${escapeXml(meta.copyrightHolder)}</p>
+<p>${escapeXml(text.rights)}</p>${isbn ? `\n<p>ISBN ${escapeXml(meta.isbn!)}</p>` : ''}
 </section>`, lang));
   }
   input.chapters.forEach((ch, i) => {
@@ -144,8 +147,8 @@ export function buildEpub(input: EpubInput): Uint8Array {
     } else items.push(`<li>${link}</li>`);
   }
   if (open) items.push('</ol></li>');
-  const navBody = `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${items.join('').replace(/<ol><\/ol>/g, '')}</ol></nav>`;
-  files['OEBPS/nav.xhtml'] = strToU8(page('Contents', navBody, lang));
+  const navBody = `<nav epub:type="toc" id="toc"><h1>${escapeXml(text.contents)}</h1><ol>${items.join('').replace(/<ol><\/ol>/g, '')}</ol></nav>`;
+  files['OEBPS/nav.xhtml'] = strToU8(page(text.contents, navBody, lang));
   // The contents page is read after the front matter, before the first chapter.
   const firstChapter = spine.findIndex((s) => s.includes('idref="ch'));
   spine.splice(firstChapter < 0 ? spine.length : firstChapter, 0, '<itemref idref="nav"/>');

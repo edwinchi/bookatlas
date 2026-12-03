@@ -30,3 +30,14 @@ test('details in the EPUB package win; the language is detected from the text', 
   assert.equal(d.author, 'Ada Schrijver');
   assert.equal(d.language, 'Dutch');
 });
+
+test('details in capitals are written as stores expect; mixed case is left alone', async () => {
+  const { unshout } = await import('./localMetadata.js');
+  assert.equal(unshout('THE RIVER REMEMBERS', 'title'), 'The River Remembers');
+  assert.equal(unshout('A SONG OF THE ANCESTORS: BOOK II', 'title'), 'A Song of the Ancestors: Book II');
+  assert.equal(unshout('LE SOUFFLE DES ANCÊTRES', 'title', 'French'), 'Le souffle des ancêtres');
+  assert.equal(unshout('IJSLAND IN DE WINTER', 'title', 'Dutch'), 'IJsland in de winter');
+  assert.equal(unshout('AMARA OKAFOR-NWOSU', 'name'), 'Amara Okafor-Nwosu');
+  assert.equal(unshout('The River Remembers', 'title'), 'The River Remembers');
+  assert.equal(unshout('bell hooks', 'name'), 'bell hooks');
+});

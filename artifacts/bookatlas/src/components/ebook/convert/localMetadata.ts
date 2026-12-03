@@ -127,3 +127,30 @@ export function localDetails(ex: ManuscriptExcerpt, categories: string[]): Local
   for (const k of Object.keys(out) as (keyof LocalDetails)[]) if (out[k] === undefined || out[k] === '') delete out[k];
   return out;
 }
+
+const MINOR_EN = new Set(['a', 'an', 'the', 'and', 'but', 'or', 'nor', 'for', 'of', 'on', 'in', 'to', 'at', 'by', 'as', 'up', 'via', 'with', 'from', 'into']);
+const ROMAN = /^[IVXLC]{2,}$/;
+const capital = (w: string, language: string) => (language === 'Dutch' && /^ij/i.test(w) ? 'IJ' + w.slice(2) : w.charAt(0).toUpperCase() + w.slice(1));
+
+/**
+ * Book details in capitals (a title page set in caps, or an AI copying it) are written normally, as stores ask:
+ * English titles in title case, other languages with a capital only at the start, names word by word.
+ * Text that already has lower-case letters is the author's own choice and is left alone.
+ */
+export function unshout(text: string, kind: 'title' | 'name', language = 'English'): string {
+  if (!/\p{Lu}.*\p{Lu}/u.test(text) || /\p{Ll}/u.test(text)) return text;
+  const parts = text.split(/(\s+|-|’|')/);
+  let wordIndex = 0;
+  const lastWord = parts.filter((p) => /\p{L}/u.test(p)).length - 1;
+  return parts.map((part) => {
+    if (!/\p{L}/u.test(part)) return part;
+    const i = wordIndex++;
+    if (ROMAN.test(part)) return part;
+    const lower = part.toLowerCase();
+    if (kind === 'name') return capital(lower, language);
+    const afterColon = i > 0 && /[:.!?]\s*$/.test(parts.slice(0, parts.indexOf(part)).join(''));
+    if (i === 0 || afterColon) return capital(lower, language);
+    if (language !== 'English') return lower;
+    return MINOR_EN.has(lower) && i !== lastWord ? lower : capital(lower, language);
+  }).join('');
+}

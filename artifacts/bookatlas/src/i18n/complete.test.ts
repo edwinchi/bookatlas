@@ -6,6 +6,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as publishing from '@workspace/bookatlas-catalog/publishing';
+import { GENRES } from '@workspace/bookatlas-catalog';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '..');
@@ -43,6 +44,8 @@ for (const list of Object.values(publishing)) {
     if (typeof text === 'string' && !used.has(text)) used.set(text, `@workspace/bookatlas-catalog/publishing (${field})`);
   }
 }
+// Category names are shown with t() in the store and the publishing form.
+for (const g of GENRES) if (g !== 'All Genres' && !used.has(g)) used.set(g, '@workspace/bookatlas-catalog (category)');
 
 function dict(lang: string) {
   const dir = join(here, 'locales', lang);
@@ -66,6 +69,10 @@ for (const lang of ['nl', 'fr']) {
     assert.deepEqual(wrongVars, [], 'a translation must keep the same {values}');
     const plurals = [...used.keys()].filter((k) => k.includes('|') && k in all && !all[k]!.includes('|'));
     assert.deepEqual(plurals, [], 'plural translations need both forms, "one|other"');
+    if (lang === 'fr') {
+      const straight = Object.values(all).filter((v) => /\p{L}'\p{L}/u.test(v));
+      assert.deepEqual(straight.slice(0, 10), [], 'French uses the typographic apostrophe (’), not the typewriter one');
+    }
   });
 }
 

@@ -38,7 +38,7 @@ export function toXhtml(html: string) {
     .replace(/<p>(?:\s|&#160;|<br\/>)*<\/p>/g, '');
 }
 
-const CONTENTS = /^(table of )?contents$|^inhoud(sopgave)?$|^table des mati[eè]res$|^inhaltsverzeichnis$|^[íi]ndice$/i;
+const CONTENTS = /^(table of )?contents$|^inhoud(sopgave)?$|^table des mati[eè]res$|^sommaire$|^inhaltsverzeichnis$|^[íi]ndice$/i;
 const COPYRIGHT_YEAR = /(?:copyright|©)\s*(?:©\s*)?(\d{4})/i;
 
 /**
@@ -65,7 +65,7 @@ export function splitChapters(html: string): { front: string; chapters: EpubChap
 export function inspectFront(front: string) {
   const text = textOf(front);
   const year = COPYRIGHT_YEAR.exec(text);
-  return { hasCopyrightPage: /copyright|©|all rights reserved/i.test(text), copyrightYearInBook: year ? Number(year[1]) : null };
+  return { hasCopyrightPage: /copyright|©|all rights reserved|alle rechten voorbehouden|tous droits r[ée]serv[ée]s/i.test(text), copyrightYearInBook: year ? Number(year[1]) : null };
 }
 
 export function finishReport(

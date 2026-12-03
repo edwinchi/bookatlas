@@ -69,7 +69,7 @@ export const PromotionalFeatureBanner: React.FC<FeaturedPromotionProps> = ({
           ><button type="button" onClick={() => onOpenDetail(featuredBook)} className="cursor-pointer text-left rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{featuredBook.title}</button></h2>
 
           <p className="text-sm text-indigo-200 font-semibold">
-            {t('By {author} • {genre} • {pages} Pages', { author: featuredBook.author, genre: featuredBook.primaryGenre, pages: featuredBook.pageCount })}
+            {t('By {author} • {genre} • {pages} Pages', { author: featuredBook.author, genre: t(featuredBook.primaryGenre), pages: featuredBook.pageCount })}
           </p>
 
           <p className="text-xs sm:text-sm text-slate-300 line-clamp-3 leading-relaxed max-w-2xl">

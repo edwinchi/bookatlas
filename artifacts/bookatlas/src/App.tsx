@@ -1175,7 +1175,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
                   <div>
                     <h2 className="text-base font-bold text-slate-900">
-                      {filters.genre !== 'All Genres' ? filters.genre : activeTab === 'audiobooks' ? t('Audiobook Collection') : activeTab === 'deals' ? t('Special Offers') : t('Complete Bookstore Catalog')}
+                      {filters.genre !== 'All Genres' ? t(filters.genre) : activeTab === 'audiobooks' ? t('Audiobook Collection') : activeTab === 'deals' ? t('Special Offers') : t('Complete Bookstore Catalog')}
                     </h2>
                     <p role="status" aria-live="polite" className="text-xs text-slate-500">
                       {catalogPage.loading && !filteredBooks.length ? t('Searching…') : t('Showing {shown} of {total} titles', { shown: formatNumber(filteredBooks.length), total: formatNumber(catalogPage.total) })}

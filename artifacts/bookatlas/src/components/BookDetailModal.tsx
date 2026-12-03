@@ -179,7 +179,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
         {/* Top bar with close button */}
         <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md pl-4 pr-2 sm:px-6 py-2 sm:py-3.5 pt-[max(0.5rem,env(safe-area-inset-top))] border-b border-slate-200 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-500">
-            <span className="hidden shrink-0 sm:inline">{book.primaryGenre}</span>
+            <span className="hidden shrink-0 sm:inline">{t(book.primaryGenre)}</span>
             <span className="hidden sm:inline" aria-hidden>/</span>
             <span className="text-slate-900 font-bold truncate">{book.title}</span>
           </div>

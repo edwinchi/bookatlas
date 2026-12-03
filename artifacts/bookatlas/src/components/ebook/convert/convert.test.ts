@@ -5,7 +5,7 @@ import { Document, HeadingLevel, ImageRun, Packer, Paragraph, TextRun } from 'do
 import { buildEpub } from './epubBuilder.js';
 import { fromDocx } from './fromDocx.js';
 import { blocksOf, chromeFilter, linesOf, type PageText } from './pdfLayout.js';
-import { splitChapters, toXhtml } from './structure.js';
+import { inspectFront, splitChapters, toXhtml } from './structure.js';
 import { contentBox } from './fromPdf.js';
 import { prepareEpub } from '../../../../../api-server/src/bookatlas/ebookPrep/engine.js';
 
@@ -120,4 +120,18 @@ test('a cover printed on a larger white page is trimmed to the artwork', () => {
   for (let y = 20; y < 120; y += 1) for (let x = 15; x < 85; x += 1) { const i = (y * w + x) * 4; rgba[i] = 20; rgba[i + 1] = 30; rgba[i + 2] = 90; }
   rgba[(5 * w + 5) * 4] = 0; // a speck of dust in the margin does not count
   assert.deepEqual(contentBox(rgba, w, h), { x: 15, y: 20, width: 70, height: 100 });
+});
+
+test('pages we add are in the book\'s language; Dutch and French copyright and contents pages are recognised', () => {
+  const chapters = splitChapters('<h1>Un</h1><p>x</p>').chapters;
+  const fr = unzipSync(buildEpub({ meta: { ...META, language: 'French' }, chapters, cover: { data: PNG, mediaType: 'image/png' }, addCopyrightPage: true }));
+  assert.match(strFromU8(fr['OEBPS/copyright.xhtml']!), /© 2026 Ada Writer<\/p>\s*<p>Tous droits réservés\./);
+  assert.match(strFromU8(fr['OEBPS/nav.xhtml']!), /<h1>Sommaire<\/h1>/);
+  assert.match(strFromU8(fr['OEBPS/cover.xhtml']!), /alt="Couverture de The Test Scroll"/);
+  const nl = unzipSync(buildEpub({ meta: { ...META, language: 'Dutch' }, chapters, addCopyrightPage: true }));
+  assert.match(strFromU8(nl['OEBPS/copyright.xhtml']!), /Alle rechten voorbehouden\./);
+  assert.match(strFromU8(nl['OEBPS/nav.xhtml']!), /<h1>Inhoud<\/h1>/);
+  assert.equal(inspectFront('<p>Alle rechten voorbehouden.</p>').hasCopyrightPage, true);
+  assert.equal(inspectFront('<p>© 2025 Awa Diallo. Tous droits réservés.</p>').copyrightYearInBook, 2025);
+  assert.equal(splitChapters('<h2>Sommaire</h2><p>Un .... 3</p><h1>Un</h1><p>x</p>').droppedContents, true);
 });

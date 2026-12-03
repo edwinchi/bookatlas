@@ -159,8 +159,17 @@ export const SubmissionForm: React.FC<{
   const autofill = async (excerpt: ManuscriptExcerpt) => {
     const run = ++fillRun.current;
     setFillNote('');
-    const { localDetails } = await import('./convert/localMetadata');
-    const found = apply(localDetails(excerpt, categories), 'book', false);
+    const { localDetails, unshout } = await import('./convert/localMetadata');
+    // A title page set in capitals is written normally in the book's details, as stores ask.
+    const tidy = (v: Partial<SubmissionIntake>): Partial<SubmissionIntake> => {
+      const language = v.language ?? intakeRef.current.language;
+      return {
+        ...v,
+        ...(v.title && { title: unshout(v.title, 'title', language) }), ...(v.subtitle && { subtitle: unshout(v.subtitle, 'title', language) }),
+        ...(v.author && { author: unshout(v.author, 'name', language) }), ...(v.copyrightHolder && { copyrightHolder: unshout(v.copyrightHolder, 'name', language) }),
+      };
+    };
+    const found = apply(tidy(localDetails(excerpt, categories)), 'book', false);
     if (!suggest || excerpt.excerpt.replace(/\s+/g, ' ').trim().length < 200) {
       if (!found) setFillNote(t('No details could be read from this file; please type them in.'));
       return;
@@ -172,8 +181,8 @@ export const SubmissionForm: React.FC<{
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 25_000)),
       ]);
       if (run !== fillRun.current) return;
-      if (result?.source === 'ai') apply(result.suggestion, 'ai', true);
-      else if (result) apply(result.suggestion, 'book', false);
+      if (result?.source === 'ai') apply(tidy(result.suggestion), 'ai', true);
+      else if (result) apply(tidy(result.suggestion), 'book', false);
       if (!result || result.source !== 'ai') setFillNote(t('AI suggestions are not available right now, so the details were taken from your book. Please check them.'));
     } catch {
       if (run === fillRun.current) setFillNote(t('AI suggestions are not available right now, so the details were taken from your book. Please check them.'));
@@ -403,7 +412,7 @@ export const SubmissionForm: React.FC<{
                   return (
                     <button type="button" key={c} onClick={() => toggleCategory(c)} aria-pressed={on}
                       className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${on ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-400'}`}>
-                      {on && `${intake.categories.indexOf(c) + 1}. `}{c}
+                      {on && `${intake.categories.indexOf(c) + 1}. `}{t(c)}
                     </button>
                   );
                 })}
@@ -476,7 +485,7 @@ export const SubmissionForm: React.FC<{
             <div><dt className="text-xs text-slate-500">{t('Author')}</dt><dd className="font-semibold text-slate-900">{intake.author || '—'}</dd></div>
             <div><dt className="text-xs text-slate-500">{t('Formats')}</dt><dd className="font-semibold text-slate-900">{!intake.wantsPrint ? t('eBook') : intake.binding === 'hardcover' ? t('eBook + hardcover ({size})', { size: intake.trimSize ?? '' }) : t('eBook + paperback ({size})', { size: intake.trimSize ?? '' })}</dd></div>
             <div><dt className="text-xs text-slate-500">{t('Manuscript')}</dt><dd className="font-semibold text-slate-900">{file?.name ?? (initial ? t('Already uploaded') : '—')}</dd></div>
-            <div><dt className="text-xs text-slate-500">{t('Categories')}</dt><dd className="font-semibold text-slate-900">{intake.categories.join(', ') || '—'}</dd></div>
+            <div><dt className="text-xs text-slate-500">{t('Categories')}</dt><dd className="font-semibold text-slate-900">{intake.categories.map((c) => t(c)).join(', ') || '—'}</dd></div>
             <div><dt className="text-xs text-slate-500">{t('Price')}</dt><dd className="font-semibold text-slate-900">{intake.price > 0 ? t('{price} · you earn {earnings}', { price: euro(intake.price), earnings: perSale(intake.price, AUTHOR_SHARE) }) : t('Free')}</dd></div>
           </dl>
           {Object.keys(errors).length > 0 && (

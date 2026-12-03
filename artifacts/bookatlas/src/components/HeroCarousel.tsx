@@ -62,7 +62,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                 </span>
               )}
               <span className="text-xs text-slate-400 font-medium ml-1">
-                {currentBook.primaryGenre}
+                {t(currentBook.primaryGenre)}
               </span>
             </div>
 

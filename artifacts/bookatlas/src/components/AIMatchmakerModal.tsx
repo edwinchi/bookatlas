@@ -311,7 +311,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
                         <span className="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1">
                           <Sparkles className="w-2.5 h-2.5 text-amber-600" /> {t('{score}% Match', { score: matchScore })}
                         </span>
-                        <span className="text-xs text-slate-500 font-medium">{book.primaryGenre}</span>
+                        <span className="text-xs text-slate-500 font-medium">{t(book.primaryGenre)}</span>
                       </div>
 
                       <h4

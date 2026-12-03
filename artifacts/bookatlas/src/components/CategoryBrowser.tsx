@@ -86,7 +86,7 @@ export const CategoryBrowser: React.FC<{
 
         {groups.map((group) => {
           const tone = TONES[group.tone];
-          const matching = group.categories.filter((c) => !needle || c.toLowerCase().includes(needle));
+          const matching = group.categories.filter((c) => !needle || c.toLowerCase().includes(needle) || t(c).toLowerCase().includes(needle));
           if (!matching.length) return null;
           const withTitles = matching.filter((c) => countOf(c) > 0 || c === value).sort((a, b) => countOf(b) - countOf(a));
           const empty = matching.filter((c) => !withTitles.includes(c));
@@ -119,7 +119,7 @@ export const CategoryBrowser: React.FC<{
                             }`}
                           >
                             {active && <span className={`absolute inset-y-1 left-0 w-[3px] rounded-full ${tone.bar}`} aria-hidden />}
-                            <span className="truncate" title={c}>{c}</span>
+                            <span className="truncate" title={t(c)}>{t(c)}</span>
                             {counts && n > 0 && (
                               <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums ${active ? tone.badge : 'bg-slate-100 text-slate-500'}`}>{formatCount(n)}</span>
                             )}

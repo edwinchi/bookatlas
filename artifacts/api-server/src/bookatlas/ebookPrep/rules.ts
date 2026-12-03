@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { isValidIsbn, normaliseIsbn, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
+import { bookPageText, isValidIsbn, normaliseIsbn, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
 import type { EpubFiles } from './archive.js';
 import { PackageDocument, attributes, decodeEntities, escapeXml, relativeHref, resolvePath, type ManifestItem } from './opf.js';
 import { crop, decodeImage, encodeJpeg, encodePng, findFrontPanel, imageSize, resize, type Raster } from './images.js';
@@ -115,23 +115,26 @@ function writeNav(ctx: PrepContext) {
   if (!entries.length) entries = navFromHeadings(ctx, navDir);
   const title = escapeXml(ctx.opf.dc('title')[0] ?? ctx.intake.title);
   const cover = ctx.opf.spine()[0];
+  const lang = ctx.opf.dc('language')[0] ?? 'en';
+  // Readers see the contents heading: it is in the book's language.
+  const words = bookPageText(lang.toLowerCase().split('-')[0]!);
   ctx.epub.setText(navPath, `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${ctx.opf.dc('language')[0] ?? 'en'}" xml:lang="${ctx.opf.dc('language')[0] ?? 'en'}">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(lang)}" xml:lang="${escapeXml(lang)}">
   <head>
     <meta charset="utf-8"/>
     <title>${title}</title>
   </head>
   <body>
     <nav epub:type="toc" id="toc">
-      <h1>Contents</h1>
+      <h1>${escapeXml(words.contents)}</h1>
 ${renderNav(entries, 3)}
     </nav>
     <nav epub:type="landmarks" id="landmarks" hidden="hidden">
       <h2>Landmarks</h2>
       <ol>
-        ${cover ? `<li><a epub:type="cover" href="${escapeXml(relativeHref(navDir, cover.path))}">Cover</a></li>` : ''}
-        ${entries[0] ? `<li><a epub:type="toc" href="${escapeXml(entries[0].href)}">Contents</a></li>` : ''}
+        ${cover ? `<li><a epub:type="cover" href="${escapeXml(relativeHref(navDir, cover.path))}">${escapeXml(words.cover)}</a></li>` : ''}
+        ${entries[0] ? `<li><a epub:type="toc" href="${escapeXml(entries[0].href)}">${escapeXml(words.contents)}</a></li>` : ''}
       </ol>
     </nav>
   </body>

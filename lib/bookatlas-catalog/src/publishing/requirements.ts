@@ -272,6 +272,28 @@ export function isValidIsbn(value: string) {
 
 export const LANGUAGES = ['English', 'Dutch', 'French', 'German', 'Spanish', 'Portuguese', 'Swahili', 'Yoruba', 'Igbo', 'Hausa', 'Zulu', 'Amharic', 'Arabic'] as const;
 
+export interface BookPageText { cover: string; coverOf: (title: string) => string; contents: string; copyright: string; rights: string }
+/**
+ * The pages we add are written in the book's language (not the screen's): a French book gets a French
+ * copyright page and « Sommaire ». Languages without their own wording here get the English.
+ */
+const BOOK_PAGE_TEXT: Record<string, BookPageText> = {
+  en: {
+    cover: 'Cover', coverOf: (t) => `Cover of ${t}`, contents: 'Contents', copyright: 'Copyright',
+    rights: 'All rights reserved. No part of this publication may be reproduced, distributed or transmitted in any form or by any means without the prior written permission of the copyright holder, except for brief quotations in reviews.',
+  },
+  nl: {
+    cover: 'Omslag', coverOf: (t) => `Omslag van ${t}`, contents: 'Inhoud', copyright: 'Colofon',
+    rights: 'Alle rechten voorbehouden. Niets uit deze uitgave mag worden verveelvoudigd, opgeslagen in een geautomatiseerd gegevensbestand of openbaar gemaakt, in enige vorm of op enige wijze, zonder voorafgaande schriftelijke toestemming van de rechthebbende, met uitzondering van korte citaten in recensies.',
+  },
+  fr: {
+    cover: 'Couverture', coverOf: (t) => `Couverture de ${t}`, contents: 'Sommaire', copyright: 'Mentions légales',
+    rights: 'Tous droits réservés. Aucune partie de cette publication ne peut être reproduite, diffusée ou transmise, sous quelque forme et par quelque moyen que ce soit, sans l’autorisation écrite préalable du titulaire des droits, à l’exception de brèves citations dans le cadre d’une critique.',
+  },
+};
+/** The words for pages added inside a book, by language code (en, nl, fr…); English when there are none. */
+export const bookPageText = (code: string): BookPageText => BOOK_PAGE_TEXT[code] ?? BOOK_PAGE_TEXT.en!;
+
 const currentYear = () => new Date().getUTCFullYear();
 
 /** Returns a message per problem, keyed by field; an empty object means the intake is complete. */
