@@ -284,7 +284,7 @@ export default function ReadingIntelligencePage() {
       <header className="relative overflow-hidden bg-[radial-gradient(ellipse_60%_120%_at_85%_0%,rgba(250,204,21,0.18),transparent),linear-gradient(to_bottom,#232272,#1c1b5a)] px-4 pb-10 pt-6 text-white sm:px-6">
         <div className="mx-auto max-w-6xl">
           <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-indigo-100 hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden />{t('Back to BooksAtlas')}</Link>
-          <p className="mt-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300"><Sparkles className="h-4 w-4" aria-hidden />Reading Intelligence</p>
+          <p className="mt-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300"><Sparkles className="h-4 w-4" aria-hidden />{t('Reading Intelligence')}</p>
           <h1 className="mt-2 max-w-3xl font-serif text-3xl font-bold sm:text-5xl [hyphens:auto]">{t('Read faster, understand more, and listen to every book')}</h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-indigo-100 sm:text-base">{t('Tools built into the BooksAtlas reader that grow with you: Fast Read and a speed check, listening with every word lit up, an AI coach for each chapter, reading aids for dyslexia, attention and low vision, and a record of your progress. Free with every book you read here.')}</p>
           <div className="mt-6 flex flex-wrap gap-3">
