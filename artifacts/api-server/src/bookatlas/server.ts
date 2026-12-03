@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
-import { INITIAL_BOOKS, GENRES, NEW_TITLE_IDS, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
+import { INITIAL_BOOKS, GENRES, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
 import { isDbConfigured, bookatlasDb } from './db/supabaseClient.js';
 import * as db from './db/repository.js';
 import { generateWithOpenRouter, isOpenRouterConfigured, type AiMessage } from './ai/openrouterClient.js';
@@ -484,15 +484,16 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   // The demo titles are the owner's forthcoming books (2026-12-03): stored records are converted to "coming
   // soon" by Apehgong Edwin Chi once; after that this is a single lookup.
   try {
-    // One demo title and every new title tell whether the stored catalogue is up to date.
-    const demo = INITIAL_BOOKS.find((b) => !NEW_TITLE_IDS.includes(b.id))!;
-    const checks = await Promise.all([demo.id, ...NEW_TITLE_IDS].map((id) => catalog.get(id)));
-    if (checks.some((b) => !b || !isComingSoon(b))) {
-      const stored = await Promise.all(INITIAL_BOOKS.map((b) => catalog.get(b.id)));
+    // Every title shown on the homepage is in the store as coming soon (owner request 2026-12-03): one query
+    // tells whether any is missing or not yet converted.
+    const cards = await catalog.getMany(INITIAL_BOOKS.map((b) => b.id));
+    const ready = new Set(cards.filter((c) => isComingSoon(c)).map((c) => c.id));
+    if (INITIAL_BOOKS.some((b) => !ready.has(b.id))) {
+      const stored = await Promise.all(INITIAL_BOOKS.map((b) => (ready.has(b.id) ? null : catalog.get(b.id))));
       const updates = INITIAL_BOOKS.flatMap((seed, i) => {
+        if (ready.has(seed.id)) return [];
         const b = stored[i];
-        if (!b) return NEW_TITLE_IDS.includes(seed.id) ? [seed] : [];
-        return isComingSoon(b) ? [] : [asComingSoon(b)];
+        return [b ? asComingSoon(b) : seed];
       });
       if (updates.length) {
         await catalog.upsert(updates);
