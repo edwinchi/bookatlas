@@ -15,7 +15,8 @@ const NL_VAT = 0.09;
 export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<typeof useEbookApi>; bookId: string; sale: NarrationSale; onSaved: () => void }) {
   const { t, lang, formatPrice: euro, formatDate } = useT();
   const [mode, setMode] = useState<'included' | 'addon'>(sale.audioPrice > 0 ? 'addon' : 'included');
-  const [price, setPrice] = useState(sale.audioPrice > 0 ? sale.audioPrice.toFixed(2) : '4.99');
+  // Shown with the language's decimal sign (3,99 in Dutch and French); both signs are accepted.
+  const [price, setPrice] = useState(() => { const p = (sale.audioPrice > 0 ? sale.audioPrice : 4.99).toFixed(2); return lang === 'en' ? p : p.replace('.', ','); });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const amount = Number(price.replace(',', '.'));

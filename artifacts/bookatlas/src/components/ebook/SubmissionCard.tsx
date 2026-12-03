@@ -22,8 +22,9 @@ const button = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5
 
 /** The live price of a published book; changes apply to the store and checkout at once. */
 const PriceEditor: React.FC<{ price: number; onSave: (price: number) => Promise<void> }> = ({ price, onSave }) => {
-  const { t } = useT();
-  const [value, setValue] = useState(price.toFixed(2));
+  const { t, lang } = useT();
+  // The language's decimal sign (4,99 in Dutch and French); both signs are accepted.
+  const [value, setValue] = useState(lang === 'en' ? price.toFixed(2) : price.toFixed(2).replace('.', ','));
   const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const next = Number(value.replace(',', '.'));
   const valid = Number.isFinite(next) && next >= 0 && next <= 999;

@@ -411,7 +411,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                   >
                     <ShoppingBag className="w-4 h-4 text-amber-300" />
                     <span>
-                      {comingSoon ? (isWishlisted ? t('Coming soon · on your wishlist') : t('Coming soon: add to wishlist')) : buysAudio ? (owned || readsFree ? t('Add the Audiobook for {price}', { price: money(audioPrice) }) : t('Buy eBook + Audiobook for {price}', { price: money(audioTotal) })) : owned ? t('Read the Full Book') : readsFree ? (account ? t('Read the Full Book Free') : t('Sign In to Read Free')) : t('Buy Now for {price}', { price: selectedFormat === 'ebook' ? money(book.price) : formatPrice(book.price + 4.99) })}
+                      {comingSoon ? (isWishlisted ? t('Coming soon · on your wishlist') : t('Coming soon: add to wishlist')) : buysAudio ? (owned || readsFree ? t('Add the Audiobook for {price}', { price: money(audioPrice) }) : t('Buy eBook + Audiobook for {price}', { price: money(audioTotal) })) : owned ? t('Read the Full Book') : readsFree ? (account ? t('Read the Full Book Free') : t('Sign In to Read Free')) : t('Buy Now for {price}', { price: selectedFormat === 'ebook' || narrated ? money(book.price) : formatPrice(book.price + 4.99) })}
                     </span>
                   </button>
 
