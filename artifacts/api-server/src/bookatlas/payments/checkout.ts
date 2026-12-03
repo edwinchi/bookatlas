@@ -25,8 +25,11 @@ export const EBOOK_TAX_CODE = 'txcd_10302000';
 /** iDEAL charges in euros only; Adaptive Pricing in Stripe shows other buyers their own currency. */
 const CURRENCY = 'eur';
 const MAX_BOOKS = 20;
-/** The Stripe account also serves other sites; their events reach this webhook too and are ignored. */
-const APP_TAG = 'bookatlas';
+/**
+ * The Stripe account also serves other sites; their events reach this webhook too and are ignored. A local test run
+ * sets STRIPE_APP_TAG (e.g. bookatlas-local) so production never fulfils, invoices or counts its payments.
+ */
+const APP_TAG = process.env.STRIPE_APP_TAG?.trim() || 'bookatlas';
 
 function stripe(): StripeClient {
   if (client) return client;
