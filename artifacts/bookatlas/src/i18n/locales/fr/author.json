@@ -221,7 +221,6 @@
  "Waiting for payment. If you closed the payment page, order again.": "En attente de paiement. Si vous avez fermé la page de paiement, commandez à nouveau.",
  "Paid, thank you. An administrator approves the narration, usually within 2 working days.": "Paiement reçu, merci. Un administrateur valide la narration, généralement sous 2 jours ouvrés.",
  "Narrating: part {n} of {total}…": "Narration : partie {n} sur {total}…",
- "Your natural audiobook is live ({n} hours). Readers choose “Listen to the book”.": "Votre livre audio naturel est en ligne ({n} heures). Les lecteurs choisissent « Écouter le livre ».",
  "Narration paused after an error.": "Narration en pause après une erreur.",
  "{n} of {total} parts recorded so far.": "{n} parties sur {total} enregistrées pour l’instant.",
  "Could not resume.": "Impossible de reprendre.",
@@ -343,5 +342,7 @@
  "An administrator approves each order before narration starts; you see its progress.": "Un administrateur valide chaque commande avant le début de la narration ; vous suivez sa progression.",
  "How to add one: publish your eBook below, then open “Natural audiobook” under the book in “Your eBooks”, play the samples, choose a voice and order.": "Pour en ajouter un : publiez votre eBook ci-dessous, puis ouvrez « Livre audio naturel » sous le livre dans « Vos eBooks », écoutez les extraits, choisissez une voix et commandez.",
  "What BooksAtlas does for you": "Ce que BooksAtlas fait pour vous",
- "Everything you need to publish and sell your eBook. Open a service to see what is included.": "Tout ce qu’il faut pour publier et vendre votre eBook. Ouvrez un service pour voir ce qu’il comprend."
+ "Everything you need to publish and sell your eBook. Open a service to see what is included.": "Tout ce qu’il faut pour publier et vendre votre eBook. Ouvrez un service pour voir ce qu’il comprend.",
+ "Your natural audiobook is live ({length}). Readers choose “Listen to the book”.": "Votre livre audio naturel est en ligne ({length}). Les lecteurs choisissent « Écouter le livre ».",
+ "{voice} (BooksAtlas natural voice)": "{voice} (voix naturelle BooksAtlas)"
 }

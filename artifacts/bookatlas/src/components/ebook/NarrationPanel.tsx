@@ -29,6 +29,8 @@ export function NarrationPanel({ api, bookId }: { api: ReturnType<typeof useEboo
   // The browser's own format in English (as the site always showed), the language's format otherwise.
   const euro = (cents: number) => new Intl.NumberFormat(lang === 'en' ? undefined : LOCALES[lang], { style: 'currency', currency: 'EUR' }).format(cents / 100);
   const num = (n: number) => (lang === 'en' ? String(n) : formatNumber(n));
+  // Under an hour in minutes ("0 hours" read wrong for short books), otherwise hours with one decimal.
+  const length = (seconds: number) => (seconds < 3600 ? t('{minutes} min', { minutes: Math.max(1, Math.round(seconds / 60)) }) : t('{n} hours', { n: num(Math.round(seconds / 360) / 10) }));
 
   const load = () => api.narrationQuote(bookId).then(setQuote).catch((e) => setError(e instanceof Error ? e.message : t('Narration details could not be loaded.')));
   useEffect(() => { void load(); return () => { audio.current?.pause(); for (const u of urls.current.values()) URL.revokeObjectURL(u); }; }, [bookId]);
@@ -83,7 +85,7 @@ export function NarrationPanel({ api, bookId }: { api: ReturnType<typeof useEboo
             {t('Your book read aloud by a natural Google Gemini studio voice instead of the robotic device voice. It is recorded once, then every reader can listen, chapter by chapter, with the paragraph being read highlighted. Readers without the book hear the free preview part. Code examples and tables are not read aloud (a short spoken note points to them), and diagrams and screenshots are not narrated; only the words read aloud are counted in the price.')}
           </p>
           <dl className="grid grid-cols-3 gap-2 text-center">
-            {[[t('Words'), quote.words.toLocaleString(lang === 'en' ? undefined : LOCALES[lang])], [t('About'), t('{n} hours', { n: num(quote.hours) })], [t('Price'), quote.free ? t('Free (admin)') : euro(quote.priceCents)]].map(([k, v]) => (
+            {[[t('Words'), quote.words.toLocaleString(lang === 'en' ? undefined : LOCALES[lang])], [t('About'), length(quote.hours * 3600)], [t('Price'), quote.free ? t('Free (admin)') : euro(quote.priceCents)]].map(([k, v]) => (
               <div key={k} className="rounded-lg bg-white px-2 py-1.5 ring-1 ring-amber-100"><dt className="text-[10px] uppercase tracking-wide text-slate-500">{k}</dt><dd className="text-sm font-bold text-slate-900">{v}</dd></div>
             ))}
           </dl>
@@ -119,11 +121,11 @@ export function NarrationPanel({ api, bookId }: { api: ReturnType<typeof useEboo
           {current.status === 'awaiting_payment' && <p className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-amber-600" aria-hidden />{t('Waiting for payment. If you closed the payment page, order again.')}</p>}
           {current.status === 'paid' && <p className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-amber-600" aria-hidden />{t('Paid, thank you. An administrator approves the narration, usually within 2 working days.')}</p>}
           {(current.status === 'approved' || current.status === 'running') && (
-            <ProgressBar value={current.total ? (current.done / current.total) * 100 : 0} label={t('Narrating: part {n} of {total}…', { n: current.done, total: current.total })} />
+            <ProgressBar value={current.total ? (current.done / current.total) * 100 : 0} label={t('Narrating: part {n} of {total}…', { n: Math.min(current.done + 1, current.total), total: current.total })} />
           )}
           {/* Waiting for Google's free-tier limit: it continues by itself (owner request 2026-11-16). */}
           {current.status === 'running' && current.error && <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 p-2 text-amber-900"><Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{current.error}</p>}
-          {current.status === 'done' && <p className="flex items-center gap-1.5 font-semibold text-emerald-800"><CheckCircle2 className="h-4 w-4" aria-hidden />{t('Your natural audiobook is live ({n} hours). Readers choose “Listen to the book”.', { n: num(Math.round(current.seconds / 360) / 10) })}</p>}
+          {current.status === 'done' && <p className="flex items-center gap-1.5 font-semibold text-emerald-800"><CheckCircle2 className="h-4 w-4" aria-hidden />{t('Your natural audiobook is live ({length}). Readers choose “Listen to the book”.', { length: length(current.seconds) })}</p>}
           {current.status === 'done' && quote?.sale && <AudiobookSale api={api} bookId={bookId} sale={quote.sale} onSaved={() => void load()} />}
           {current.status === 'failed' && (quote?.free ? (
             // Administrators see the reason and can resume here.

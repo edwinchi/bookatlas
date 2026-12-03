@@ -221,7 +221,6 @@
  "Waiting for payment. If you closed the payment page, order again.": "Wacht op betaling. Heeft u de betaalpagina gesloten? Bestel dan opnieuw.",
  "Paid, thank you. An administrator approves the narration, usually within 2 working days.": "Betaald, dank u. Een beheerder keurt het voorlezen goed, meestal binnen 2 werkdagen.",
  "Narrating: part {n} of {total}…": "Voorlezen: deel {n} van {total}…",
- "Your natural audiobook is live ({n} hours). Readers choose “Listen to the book”.": "Uw natuurlijke luisterboek staat online ({n} uur). Lezers kiezen ‘Boek beluisteren’.",
  "Narration paused after an error.": "Voorlezen gepauzeerd na een fout.",
  "{n} of {total} parts recorded so far.": "Tot nu toe {n} van {total} delen opgenomen.",
  "Could not resume.": "Hervatten is niet gelukt.",
@@ -343,5 +342,7 @@
  "An administrator approves each order before narration starts; you see its progress.": "Een beheerder keurt elke bestelling goed voordat het voorlezen begint; u ziet de voortgang.",
  "How to add one: publish your eBook below, then open “Natural audiobook” under the book in “Your eBooks”, play the samples, choose a voice and order.": "Zo voegt u er een toe: publiceer hieronder uw e-book, open daarna ‘Natuurlijk luisterboek’ onder het boek in ‘Uw e-books’, beluister de fragmenten, kies een stem en bestel.",
  "What BooksAtlas does for you": "Wat BooksAtlas voor u doet",
- "Everything you need to publish and sell your eBook. Open a service to see what is included.": "Alles wat u nodig heeft om uw e-book te publiceren en te verkopen. Open een dienst om te zien wat erbij hoort."
+ "Everything you need to publish and sell your eBook. Open a service to see what is included.": "Alles wat u nodig heeft om uw e-book te publiceren en te verkopen. Open een dienst om te zien wat erbij hoort.",
+ "Your natural audiobook is live ({length}). Readers choose “Listen to the book”.": "Uw natuurlijke luisterboek staat online ({length}). Lezers kiezen ‘Boek beluisteren’.",
+ "{voice} (BooksAtlas natural voice)": "{voice} (natuurlijke stem van BooksAtlas)"
 }

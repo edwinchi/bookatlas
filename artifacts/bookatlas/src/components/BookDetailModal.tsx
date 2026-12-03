@@ -20,6 +20,8 @@ import { useT, rich } from '../i18n';
 import { tk } from '../i18n/core';
 
 /** Moods of the AI teaser; the value is sent to the server, the label is shown. */
+/** The narrator of a natural audiobook is stored as "Sulafat (BooksAtlas natural voice)"; the label is translated. */
+const NATURAL_VOICE = / \(BooksAtlas natural voice\)$/;
 const VIBE_LABELS = { cinematic: tk('mood::cinematic'), suspense: tk('mood::suspense'), bedtime: tk('mood::bedtime') } as const;
 
 interface BookDetailModalProps {
@@ -303,7 +305,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                   {/* Sample titles are fictional: naming a real actor as their narrator would mislead (2026-11-22). */}
                   {book.narrator && !isSampleTitle(book) && (
                     <span className="text-slate-500 ml-2">
-                      {rich(t('• Narrated by <0>{narrator}</0>', { narrator: book.narrator }), [(c) => <span className="font-medium text-slate-800">{c}</span>])}
+                      {rich(t('• Narrated by <0>{narrator}</0>', { narrator: NATURAL_VOICE.test(book.narrator) ? t('{voice} (BooksAtlas natural voice)', { voice: book.narrator.replace(NATURAL_VOICE, '') }) : book.narrator }), [(c) => <span className="font-medium text-slate-800">{c}</span>])}
                     </span>
                   )}
                 </div>
