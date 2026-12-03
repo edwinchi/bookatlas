@@ -1,7 +1,9 @@
 // EPUBCheck worker (TASK-0003). Claims prepared eBooks from the BookAtlas API, runs the official
 // W3C EPUBCheck on each, and posts the messages back. The API decides whether to fix and re-check.
 //   API_URL             e.g. https://booksatlas.app or http://api:3001
-//   EBOOK_WORKER_TOKEN  same value as the API's, 32+ characters
+//   EBOOK_WORKER_TOKEN  same value as the API's, 32+ characters; or, in GitHub Actions with id-token: write,
+//                       nothing: the job signs in with GitHub's own OIDC token (see .github/workflows/epubcheck.yml)
+//   --once              check one book;  --drain  check every waiting book, then stop (for scheduled runs)
 //   EPUBCHECK_JAR       default /opt/epubcheck/epubcheck.jar
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -14,13 +16,21 @@ const token = process.env.EBOOK_WORKER_TOKEN?.trim() ?? '';
 const jar = process.env.EPUBCHECK_JAR ?? '/opt/epubcheck/epubcheck.jar';
 const idleMs = Number(process.env.POLL_SECONDS ?? 15) * 1000;
 const once = process.argv.includes('--once');
+const drain = process.argv.includes('--drain');
+const oidc = !!process.env.ACTIONS_ID_TOKEN_REQUEST_URL && !!process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
 
-if (!api || token.length < 32) {
-  console.error('Set API_URL and EBOOK_WORKER_TOKEN (32+ characters).');
+if (!api || (token.length < 32 && !oidc)) {
+  console.error('Set API_URL and EBOOK_WORKER_TOKEN (32+ characters), or run in GitHub Actions with id-token: write.');
   process.exit(2);
 }
 
-const headers = { authorization: `Bearer ${token}` };
+/** A shared token, or a fresh GitHub OIDC token (they last minutes, so one per book). */
+async function authHeaders() {
+  if (token.length >= 32) return { authorization: `Bearer ${token}` };
+  const res = await fetch(`${process.env.ACTIONS_ID_TOKEN_REQUEST_URL}&audience=booksatlas-epubcheck`, { headers: { authorization: `Bearer ${process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` } });
+  if (!res.ok) throw new Error(`GitHub OIDC token: ${res.status}`);
+  return { authorization: `Bearer ${(await res.json()).value}` };
+}
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (message, extra = {}) => console.log(JSON.stringify({ time: new Date().toISOString(), message, ...extra }));
 
@@ -36,6 +46,7 @@ function epubcheck(file, report) {
 }
 
 async function checkOne() {
+  const headers = await authHeaders();
   const claim = await fetch(`${api}/api/internal/ebook-checks/claim`, { method: 'POST', headers });
   if (claim.status === 204) return false;
   if (!claim.ok) throw new Error(`claim failed: ${claim.status}`);
@@ -72,14 +83,19 @@ async function checkOne() {
   return true;
 }
 
+const started = Date.now();
+let checked = 0;
 for (;;) {
   try {
     const worked = await checkOne();
     if (once) process.exit(0);
+    if (worked) checked += 1;
+    // A scheduled run stops when nothing waits, after 15 books or 15 minutes; the next run picks up the rest.
+    if (drain && (!worked || checked >= 15 || Date.now() - started > 15 * 60_000)) { log('drained', { checked }); process.exit(0); }
     if (!worked) await sleep(idleMs);
   } catch (error) {
     log('check failed', { error: String(error?.message ?? error) });
-    if (once) process.exit(1);
+    if (once || drain) process.exit(1);
     await sleep(idleMs);
   }
 }

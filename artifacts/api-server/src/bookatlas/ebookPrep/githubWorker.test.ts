@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { GITHUB_ISSUER, WORKER_AUDIENCE, claimsAllowed, isGithubWorker } from './githubWorker.js';
+
+const repo = 'edwinchi/bookatlas';
+const now = 1_800_000_000;
+const good = {
+  iss: GITHUB_ISSUER, aud: WORKER_AUDIENCE, exp: now + 300, nbf: now - 5, repository: repo, ref: 'refs/heads/main',
+  job_workflow_ref: `${repo}/.github/workflows/epubcheck.yml@refs/heads/main`,
+};
+
+test('only the EPUBCheck workflow on main of the configured repository is accepted', () => {
+  assert.equal(claimsAllowed(good, repo, now), true);
+  assert.equal(claimsAllowed({ ...good, repository: 'someone/fork' }, repo, now), false, 'a fork');
+  assert.equal(claimsAllowed({ ...good, ref: 'refs/heads/feature' }, repo, now), false, 'another branch');
+  assert.equal(claimsAllowed({ ...good, job_workflow_ref: `${repo}/.github/workflows/uptime.yml@refs/heads/main` }, repo, now), false, 'another workflow');
+  assert.equal(claimsAllowed({ ...good, aud: 'https://github.com/edwinchi' }, repo, now), false, 'another audience');
+  assert.equal(claimsAllowed({ ...good, exp: now - 1 }, repo, now), false, 'expired');
+  assert.equal(claimsAllowed({ ...good, iss: 'https://evil.example' }, repo, now), false, 'another issuer');
+});
+
+test('a token not signed by GitHub is refused, even with the right claims', async () => {
+  process.env.EBOOK_CHECK_REPO = repo;
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const body = `${enc({ alg: 'RS256', kid: 'not-a-github-key' })}.${enc({ ...good, exp: Date.now() / 1000 + 300 })}`;
+  const forged = `${body}.${sign('RSA-SHA256', Buffer.from(body), privateKey).toString('base64url')}`;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ keys: [] }))) as typeof fetch;
+  try {
+    assert.equal(await isGithubWorker(forged), false);
+    assert.equal(await isGithubWorker('not.a.token'), false);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.EBOOK_CHECK_REPO;
+  }
+});

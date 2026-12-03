@@ -26,7 +26,8 @@ const coverKey = (id: string) => `submissions/${id}/front-cover`;
 const coverUploadKey = (id: string) => `submissions/${id}/cover-upload`;
 const EDITABLE = ['needs_author', 'ready', 'checking'];
 
-export const workerConfigured = () => (process.env.EBOOK_WORKER_TOKEN?.trim().length ?? 0) >= 32;
+/** A worker checks prepared books: a shared token, or the scheduled GitHub job (EBOOK_CHECK_REPO, see githubWorker.ts). */
+export const workerConfigured = () => (process.env.EBOOK_WORKER_TOKEN?.trim().length ?? 0) >= 32 || !!process.env.EBOOK_CHECK_REPO?.trim();
 
 function owned(row: Submission, who: Identity) {
   if (row.owner_id !== who.id && who.role !== 'admin') throw new PrepError('Submission not found.', 404);

@@ -1,0 +1,50 @@
+# EPUBCheck (TASK-0003, hosted 2026-12-03): every 10 minutes, checks each prepared eBook waiting for validation
+# with the official W3C EPUBCheck and posts the messages back to booksatlas.app, which fixes what it can and checks
+# again. Free on a public repository. No stored secret: the job signs in with GitHub's own short-lived OIDC token,
+# which the API accepts only from this repository's main branch and this file (EBOOK_CHECK_REPO on Vercel).
+name: EPUBCheck
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: epubcheck
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EPUBCHECK_VERSION: '5.4.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: artifacts/epubcheck-worker
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Cache EPUBCheck
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/epubcheck
+          key: epubcheck-${{ env.EPUBCHECK_VERSION }}
+      - name: Download EPUBCheck
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/epubcheck.zip "https://github.com/w3c/epubcheck/releases/download/v${EPUBCHECK_VERSION}/epubcheck-${EPUBCHECK_VERSION}.zip"
+          unzip -q /tmp/epubcheck.zip -d /tmp
+          mv "/tmp/epubcheck-${EPUBCHECK_VERSION}" ~/epubcheck
+      - name: Check waiting eBooks
+        env:
+          API_URL: https://booksatlas.app
+        run: |
+          export EPUBCHECK_JAR="$HOME/epubcheck/epubcheck.jar"
+          node artifacts/epubcheck-worker/worker.mjs --drain

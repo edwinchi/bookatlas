@@ -12,9 +12,13 @@ const TITLE = /^(Dr\.|Prof\.|Professor|Master|Chancellor|Elder|Mr\.|Mrs\.|Ms\.)$
 const PARTICLE = /^(van|de|der|von|da|di|le|la)$/i;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** "Professor Apehgong Edwin Chi", "Dr. Apehgong Edwin Chi": the name is used without a title. */
+const TITLED = new RegExp(String.raw`\b(?:Dr\.|Prof\.|Professor|Doctor|Master|Chancellor|Elder|Mr\.|Mrs\.|Ms\.)\s+(?=${escape(COMING_SOON_AUTHOR)})`, 'g');
+const untitled = (text: string) => text.replace(TITLED, '');
+
 /** The synopsis with the former (fictional) author's name replaced: "Professor Diop chronicles" → "Apehgong Edwin Chi chronicles". */
 export function renameInText(text: string, formerAuthor: string): string {
-  if (!formerAuthor || formerAuthor === COMING_SOON_AUTHOR) return text;
+  if (!formerAuthor || formerAuthor === COMING_SOON_AUTHOR) return untitled(text);
   const tokens = formerAuthor.split(/\s*&\s*/)[0]!.trim().split(/\s+/);
   const title = TITLE.test(tokens[0] ?? '') ? tokens[0]! : '';
   const name = title ? tokens.slice(1) : tokens;
@@ -25,7 +29,7 @@ export function renameInText(text: string, formerAuthor: string): string {
     .filter((f): f is string => !!f && f.length > 2).sort((a, b) => b.length - a.length);
   let out = text;
   for (const f of forms) out = out.replace(new RegExp(`(?<![\\p{L}-])${escape(f)}(?![\\p{L}-])`, particle && f.startsWith(particle) ? 'giu' : 'gu'), COMING_SOON_AUTHOR);
-  return out;
+  return untitled(out);
 }
 
 export function asComingSoon(book: Book): Book {
@@ -55,5 +59,5 @@ export function asComingSoon(book: Book): Book {
 }
 
 /** Already converted: the record needs no update. */
-export const isComingSoon = (book: Pick<Book, 'author' | 'availability' | 'isSample'>) =>
-  book.author === COMING_SOON_AUTHOR && book.availability === 'listed' && !book.isSample;
+export const isComingSoon = (book: Pick<Book, 'author' | 'availability' | 'isSample'> & { synopsis?: string }) =>
+  book.author === COMING_SOON_AUTHOR && book.availability === 'listed' && !book.isSample && untitled(book.synopsis ?? '') === (book.synopsis ?? '');

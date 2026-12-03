@@ -21,5 +21,9 @@ test('synopses name Apehgong Edwin Chi instead of the former fictional authors; 
   }
   assert.equal(renameInText('Master Heru decodes the Eye of Heru.', 'Master Heru Ankh-Ra'), 'Apehgong Edwin Chi decodes the Eye of Heru.');
   assert.equal(renameInText('Brooks translates Seneca and Aurelius.', 'Marcus Aurelius Brooks'), 'Apehgong Edwin Chi translates Seneca and Aurelius.');
+  assert.ok(!/(Professor|Prof.|Dr.|Master|Chancellor) Apehgong/.test(synopses), 'no title before the name');
+  assert.equal(renameInText('Vaults, Professor Rossi unveils.', 'Prof. Matteo Rossi'), 'Vaults, Apehgong Edwin Chi unveils.');
+  assert.equal(renameInText('By night. Dr. Apehgong Edwin Chi presents.', COMING_SOON_AUTHOR), 'By night. Apehgong Edwin Chi presents.');
+  assert.equal(isComingSoon({ author: COMING_SOON_AUTHOR, availability: 'listed', isSample: false, synopsis: 'Professor Apehgong Edwin Chi unveils.' }), false, 'a stored record with a title is converted again');
   assert.equal(renameInText('De Vries breaks it down.', 'Hendrik de Vries'), 'Apehgong Edwin Chi breaks it down.');
 });

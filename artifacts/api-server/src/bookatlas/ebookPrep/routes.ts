@@ -11,6 +11,7 @@ import {
   uploadPart, view, workerConfigured,
 } from './service.js';
 import { logger } from '../../lib/logger.js';
+import { isGithubWorker } from './githubWorker.js';
 import { langFromCookie, localize, type ServerLang } from '@workspace/bookatlas-catalog/server-text';
 
 /** Texts saved in English (fixes, findings) and error messages, in the visitor's language. */
@@ -65,12 +66,17 @@ function intakeFrom(body: unknown): SubmissionIntake {
   };
 }
 
-/** Worker routes use a bearer token, not an account (see accessFor: self-service). */
-function requireWorker(req: Request) {
+/**
+ * Worker routes use a bearer token, not an account (see accessFor: self-service): the shared EBOOK_WORKER_TOKEN,
+ * or the scheduled GitHub job's own OIDC token (githubWorker.ts).
+ */
+async function requireWorker(req: Request) {
   const expected = process.env.EBOOK_WORKER_TOKEN?.trim() ?? '';
   const given = /^Bearer (.+)$/.exec(req.get('authorization') ?? '')?.[1]?.trim() ?? '';
   const a = Buffer.from(expected), b = Buffer.from(given);
-  if (!workerConfigured() || a.length !== b.length || !timingSafeEqual(a, b)) throw new PrepError('Worker authentication failed.', 401);
+  if (expected.length >= 32 && a.length === b.length && timingSafeEqual(a, b)) return;
+  if (workerConfigured() && given && await isGithubWorker(given)) return;
+  throw new PrepError('Worker authentication failed.', 401);
 }
 
 function sendBytes(res: Response, bytes: Uint8Array, contentType: string, cache = 'private, no-store') {
@@ -185,17 +191,17 @@ export function mountEbookPrep(app: Express, onPublished: (book: Book, categorie
 
   // EPUBCheck worker (bearer token)
   app.post('/api/internal/ebook-checks/claim', guarded(async (req, res) => {
-    requireWorker(req);
+    await requireWorker(req);
     const job = await claimCheck();
     if (!job) { res.status(204).end(); return; }
     res.json(job);
   }));
   app.get('/api/internal/ebook-checks/:id/parts/:part', guarded(async (req, res) => {
-    requireWorker(req);
+    await requireWorker(req);
     sendBytes(res, await checkPart(submissionId(req), Number(req.params.part)), 'application/octet-stream');
   }));
   app.post('/api/internal/ebook-checks/:id/result', guarded(async (req, res) => {
-    requireWorker(req);
+    await requireWorker(req);
     const messages = Array.isArray(req.body?.messages) ? (req.body.messages as unknown[]).slice(0, 5000).map((m) => {
       const x = (m ?? {}) as Record<string, unknown>;
       const severity = ['FATAL', 'ERROR', 'WARNING', 'INFO', 'USAGE'].includes(String(x.severity)) ? String(x.severity) : 'ERROR';
