@@ -10,6 +10,7 @@ import { ServicesOverview } from './ServicesOverview';
 import { AuthorHub } from './AuthorHub';
 import { NarrationPanel } from './NarrationPanel';
 import { NarrationQueue } from './NarrationQueue';
+import { RecommendBooks } from './RecommendBooks';
 import { AdminGuide } from './AdminGuide';
 import { EnquiriesInbox } from './EnquiriesInbox';
 import { SubmissionForm } from './SubmissionForm';
@@ -209,6 +210,9 @@ export const EbookPublishing: React.FC = () => {
           {submissions?.some((s) => s.status === 'published') && <AuthorSalesDashboard api={api} />}
           {/* How readers read the author's books (phase 9): aggregates only. */}
           {submissions?.some((s) => s.status === 'published') && <AuthorInsights api={api} />}
+
+          {/* Recommended books (2026-12-04): in the wide column, the form needs the room. */}
+          {isAdmin && <RecommendBooks api={api} categories={categories} />}
 
           <section id="your-ebooks" className="space-y-4 scroll-mt-40">
             <h2 className="font-serif text-xl font-bold text-slate-900">{isAdmin ? t('All submissions') : t('Your eBooks')}</h2>

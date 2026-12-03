@@ -225,6 +225,9 @@ export function mountEbookPrep(app: Express, onPublished: (book: Book, categorie
   }));
   app.get('/api/catalog/covers/:file', guarded(async (req, res) => {
     // atlas-ebook-<id>.jpg is the full cover; atlas-ebook-<id>-w360.jpg (or -w720, -w1200) a display size.
+    // A recommended book's cover (rec-<slug>.jpg, 2026-12-04) is stored at one size only.
+    const rec = /^(rec-[a-z0-9-]{1,60})\.jpg$/.exec(String(req.params.file));
+    if (rec) { sendBytes(res, await bookCover(rec[1]!), 'image/jpeg', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400'); return; }
     const m = /^(atlas-ebook-[0-9a-f]{8})(?:-w(\d{3,4}))?\.jpg$/.exec(String(req.params.file));
     if (!m) throw new PrepError('Cover not found.', 404);
     const bytes = m[2] ? await bookCoverRendition(m[1]!, Number(m[2])) : await bookCover(m[1]!);

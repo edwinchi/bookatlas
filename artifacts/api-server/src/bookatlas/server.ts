@@ -6,7 +6,9 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
-import { INITIAL_BOOKS, GENRES, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
+import { INITIAL_BOOKS, GENRES, RECOMMENDED_BOOKS, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
+import { lookupBook, recommendationFrom, RecommendationError } from './catalog/recommend.js';
+import { storeRecommendedCover } from './ebookPrep/service.js';
 import { isDbConfigured, bookatlasDb } from './db/supabaseClient.js';
 import * as db from './db/repository.js';
 import { generateWithOpenRouter, isOpenRouterConfigured, type AiMessage } from './ai/openrouterClient.js';
@@ -499,10 +501,23 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
         await catalog.upsert(updates);
         for (const u of updates) {
           const at = liveCatalog.findIndex((b: Book) => b.id === u.id);
-          if (at >= 0) liveCatalog[at] = u; else liveCatalog.unshift(u);
+          if (at >= 0) liveCatalog[at] = u; else if (!liveCatalog.some((b: Book) => b.id === u.id)) liveCatalog.unshift(u);
         }
         logger.info({ count: updates.length }, '[catalog] Coming-soon titles converted or added');
       }
+    }
+    // Recommended books shipped with the code (2026-12-04) are added once if missing.
+    const recommended = new Set((await catalog.getMany(RECOMMENDED_BOOKS.map((b) => b.id))).map((c) => c.id));
+    const newRecommendations = RECOMMENDED_BOOKS.filter((b) => !recommended.has(b.id));
+    if (newRecommendations.length) {
+      for (const book of newRecommendations) {
+        try { book.coverImage = await storeRecommendedCover(book.id, book.coverImage); }
+        catch (err) { logger.warn({ err, id: book.id }, '[catalog] Recommended cover not copied; keeping its address'); }
+      }
+      await catalog.upsert(newRecommendations);
+      // Locally the memory catalogue already holds them (its save adds them); never list a book twice.
+      for (const book of newRecommendations) if (!liveCatalog.some((b: Book) => b.id === book.id)) liveCatalog.unshift(book);
+      logger.info({ count: newRecommendations.length }, '[catalog] Recommended books added');
     }
   } catch (err) {
     logger.error({ err }, '[catalog] Converting demo titles to coming soon failed');
@@ -543,6 +558,30 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     }
   });
   app.use(express.json({ limit: '50mb' }));
+
+  // Recommended books (2026-12-04), administrators only (default policy): find a title, then add it to the store.
+  app.post('/api/manager/recommendations/lookup', async (req, res) => {
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 200) : '';
+    const author = typeof req.body?.author === 'string' ? req.body.author.trim().slice(0, 120) : '';
+    if (!title) { res.status(400).json({ error: 'Enter a title.' }); return; }
+    res.json(await lookupBook(title, author));
+  });
+  app.post('/api/manager/recommendations', async (req, res) => {
+    try {
+      const book = recommendationFrom(req.body ?? {}, [...GENRES.filter((g: string) => g !== 'All Genres'), ...customCategories]);
+      // The cover is copied once and served by BooksAtlas (no hot-linking; the site's image policy allows only its own).
+      try { book.coverImage = await storeRecommendedCover(book.id, book.coverImage); }
+      catch (err) { throw new RecommendationError(err instanceof Error ? err.message : 'The cover could not be downloaded.', 422); }
+      await catalog.upsert([book]);
+      const at = liveCatalog.findIndex((b: Book) => b.id === book.id);
+      if (at >= 0) liveCatalog[at] = book; else liveCatalog.unshift(book);
+      res.status(201).json({ book });
+    } catch (err) {
+      if (err instanceof RecommendationError) { res.status(err.status).json({ error: err.message }); return; }
+      logger.error({ err }, '[catalog] Adding a recommended book failed');
+      res.status(503).json({ error: 'The book could not be added. Please retry.' });
+    }
+  });
   app.use(express.urlencoded({ extended: true, limit: '50mb' }));
   mountPublishingReadiness(app);
   mountPublishingJobs(app, (book) => {

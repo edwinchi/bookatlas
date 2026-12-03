@@ -212,7 +212,7 @@ export const BookCard: React.FC<BookCardProps> = ({
           <div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-base font-extrabold text-slate-950">
-                {book.isSample ? <span className="text-xs font-semibold text-slate-500">{t('Not for sale')}</span> : book.availability === 'listed' ? <span className="text-xs font-semibold text-indigo-700">{t('Coming soon')}</span> : book.price === 0 ? t('Free') : formatPrice(book.price)}
+                {book.isSample ? <span className="text-xs font-semibold text-slate-500">{t('Not for sale')}</span> : book.availability === 'listed' ? <span className="text-xs font-semibold text-indigo-700">{t('Coming soon')}</span> : book.availability === 'elsewhere' ? <span className="text-xs font-semibold text-emerald-700">{t('Recommended')}</span> : book.price === 0 ? t('Free') : formatPrice(book.price)}
               </span>
               {book.originalPrice > book.price && !book.isSample && (
                 <span className="text-xs text-slate-500 line-through">

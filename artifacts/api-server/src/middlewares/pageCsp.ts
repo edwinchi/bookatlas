@@ -16,7 +16,7 @@ export const PAGE_CSP = [
   "script-src 'self' https://*.clerk.accounts.dev https://clerk.booksatlas.app https://*.protect.clerk.com https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://images.unsplash.com https://img.clerk.com",
+  "img-src 'self' data: blob: https://images.unsplash.com https://img.clerk.com https://covers.openlibrary.org https://*.archive.org",
   "media-src 'self' data: blob: https://commondatastorage.googleapis.com",
   "connect-src 'self' https://*.clerk.accounts.dev https://clerk.booksatlas.app https://*.protect.clerk.com:* https://clerk-telemetry.com",
   "frame-src https://challenges.cloudflare.com",

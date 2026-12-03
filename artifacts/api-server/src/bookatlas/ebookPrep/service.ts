@@ -472,8 +472,27 @@ export async function bookImage(id: string, name: string, who: Identity | undefi
   return { bytes: await getObject(bookKey(id, `images/${name}`)), contentType };
 }
 
+/** Recommended books (2026-12-04) keep a copy of their cover here, so it is served by BooksAtlas itself. */
+export const RECOMMENDED_ID = /^rec-[a-z0-9-]{1,60}$/;
+
+/**
+ * Copies a recommended book's cover (an https image, at most 4 MB) into storage as a JPEG and returns the address
+ * BooksAtlas serves it at. Throws when the image cannot be fetched or read.
+ */
+export async function storeRecommendedCover(id: string, url: string) {
+  if (!RECOMMENDED_ID.test(id)) throw new PrepError('Cover not found.', 404);
+  const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(15_000), headers: { 'user-agent': 'BooksAtlas/1.0 (book recommendations)' } });
+  if (!res.ok) throw new PrepError('The cover could not be downloaded. Check the image address.', 422);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.byteLength > 4 * 1024 * 1024) throw new PrepError('The cover is larger than 4 MB.', 422);
+  let jpeg: Uint8Array;
+  try { jpeg = encodeJpeg(decodeImage(bytes), 90); } catch { throw new PrepError('The cover is not a JPEG or PNG image.', 422); }
+  await putObject(bookKey(id, 'cover.jpg'), jpeg, 'image/jpeg');
+  return `/api/catalog/covers/${id}.jpg`;
+}
+
 export async function bookCover(id: string) {
-  if (!/^atlas-ebook-[0-9a-f]{8}$/.test(id)) throw new PrepError('Cover not found.', 404);
+  if (!/^atlas-ebook-[0-9a-f]{8}$/.test(id) && !RECOMMENDED_ID.test(id)) throw new PrepError('Cover not found.', 404);
   return getObject(bookKey(id, 'cover.jpg'));
 }
 

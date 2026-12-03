@@ -168,6 +168,13 @@ export interface BookEnquiry {
   trimSize: string; paper: string; pages: number | null; message: string; status: 'new' | 'answered'; answeredAt: string | null;
 }
 
+export interface RecommendationEdition { title: string; subtitle?: string; publisher?: string; year?: string; pages?: number; isbn13?: string; isbn10?: string; cover?: string; language?: string }
+export interface RecommendationLookup {
+  candidates: { work: string; title: string; subtitle?: string; author: string; firstYear?: number; description?: string; subjects: string[]; category: string; editions: RecommendationEdition[] }[];
+  ebooks: { title: string; author: string; url: string; source: string }[];
+  links: { amazonSearch: string; luluSearch: string };
+}
+
 export function useEbookApi() {
   const { getToken } = useAuth();
   const tokenRef = useRef(getToken);
@@ -302,6 +309,9 @@ export function useEbookApi() {
     orderNarration: (bookId: string, voice: NarrationVoice) => json<{ url: string | null; free?: boolean }>(`/api/narration/books/${encodeURIComponent(bookId)}/order`, 'POST', { voice }),
     confirmNarration: (sessionId: string) => json<{ paid: boolean }>('/api/narration/confirm', 'POST', { sessionId }),
     narrationSample: async (voice: NarrationVoice) => URL.createObjectURL(await (await request(`/api/narration/samples/${voice}`)).blob()),
+    // Recommended books (2026-12-04): find a title, then add it to the store.
+    lookupRecommendation: (title: string, author: string) => json<RecommendationLookup>('/api/manager/recommendations/lookup', 'POST', { title, author }),
+    addRecommendation: (input: Record<string, unknown>) => json<{ book: { id: string; title: string } }>('/api/manager/recommendations', 'POST', input),
     narrations: () => json<{ narrations: (NarrationSummary & { ownerId: string; estimateMicros: number; spentMicros: number })[] }>('/api/manager/narrations').then((r) => r.narrations),
     decideNarration: (id: string, decision: 'approve' | 'decline' | 'resume') => json<NarrationSummary>(`/api/manager/narrations/${id}/${decision}`, 'POST', {}),
     /** "Fill in with AI": an excerpt of the manuscript in, checked suggestions for the form out. */

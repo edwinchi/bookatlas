@@ -6,7 +6,7 @@ import type { Book } from '../types';
  * even when their record carries one.
  */
 export const isSampleTitle = (book: Pick<Book, 'isSample' | 'hasReaderContent' | 'availability'>) =>
-  !!book.isSample || (!book.hasReaderContent && book.availability !== 'listed');
+  !!book.isSample || (!book.hasReaderContent && book.availability !== 'listed' && book.availability !== 'elsewhere');
 
 export const hasRealRating = (book: Pick<Book, 'isSample' | 'hasReaderContent' | 'availability' | 'reviewCount'>) =>
   !isSampleTitle(book) && !!book.hasReaderContent && book.reviewCount > 0;

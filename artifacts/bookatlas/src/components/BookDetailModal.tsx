@@ -48,6 +48,53 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = (props) => {
   return <BookDetailContent {...props} book={props.book} />;
 };
 
+/**
+ * A recommended book (availability 'elsewhere', 2026-12-04): not sold on BooksAtlas. Instead of formats and a price,
+ * where to get it: Amazon, Lulu and a free online eBook, for the edition named. Links open in a new tab.
+ */
+const ElsewhereLinks: React.FC<{ book: Book; isWishlisted: boolean; onToggleWishlist: (book: Book) => void }> = ({ book, isWishlisted, onToggleWishlist }) => {
+  const { t } = useT();
+  const e = book.elsewhere ?? {};
+  const shops = [
+    e.amazon ? { href: e.amazon, label: t('Buy on Amazon') } : null,
+    e.lulu ? { href: e.lulu, label: t('Buy on Lulu') } : null,
+    e.ebook ? { href: e.ebook, label: e.ebookSource ? t('Read free online at {source}', { source: e.ebookSource }) : t('Read the eBook online') } : null,
+  ].filter((s): s is { href: string; label: string } => !!s);
+  const [first, ...rest] = shops;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-wider text-slate-500">
+        <span>{t('Where to get it')}</span>
+        <span className="text-emerald-700 font-semibold lowercase flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> {t('Recommended by BooksAtlas')}</span>
+      </div>
+      {e.edition && <p className="text-xs text-slate-600">{t('Edition: {edition}', { edition: e.edition })}</p>}
+      <div className="pt-1 flex items-center gap-3">
+        {first && (
+          <a href={first.href} target="_blank" rel="noopener noreferrer"
+            className="flex-1 py-3 px-5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-md transition-colors">
+            <ExternalLink className="w-4 h-4 text-amber-300" aria-hidden /><span>{first.label}</span>
+          </a>
+        )}
+        <button onClick={() => onToggleWishlist(book)} title={isWishlisted ? t('Saved to Wishlist') : t('Add to Wishlist')}
+          className={`p-3 rounded-xl border transition-colors cursor-pointer ${isWishlisted ? 'bg-rose-50 border-rose-300 text-rose-600' : 'border-slate-300 text-slate-700 hover:bg-slate-100'}`}>
+          <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-rose-600' : ''}`} />
+        </button>
+      </div>
+      {rest.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {rest.map((s) => (
+            <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition hover:border-indigo-400 hover:bg-indigo-50">
+              {s.label} <ExternalLink className="h-3.5 w-3.5 text-slate-400" aria-hidden />
+            </a>
+          ))}
+        </div>
+      )}
+      <p className="text-[11px] text-slate-500">{t('BooksAtlas does not sell this book and earns nothing from these links.')}</p>
+    </>
+  );
+};
+
 const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
   book,
   onClose,
@@ -68,6 +115,8 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
   const prepared = !!book.hasReaderContent;
   // Listed, not yet on sale: the wishlist instead of the cart.
   const comingSoon = book.availability === 'listed' && !prepared;
+  // Recommended, sold by other shops: links instead of formats and a price.
+  const recommended = book.availability === 'elsewhere' && !prepared;
   // Only real reviews (TASK-0009): demo titles and books without reviews show no rating at all.
   const unrated = isGenerated || !prepared || !book.reviewCount;
   const readsFree = prepared && book.price === 0;
@@ -78,7 +127,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
   const audioPrice = book.audioPrice ?? 0;
   const { t, tn, formatPrice, formatNumber, formatDate } = useT();
   // Release dates are stored in English ("December 3, 2026"); shown in the reader's language when they parse.
-  const releaseDate = book.publishDate && !Number.isNaN(Date.parse(book.publishDate)) ? formatDate(book.publishDate, { day: 'numeric', month: 'long', year: 'numeric' }) : book.publishDate;
+  const releaseDate = book.publishDate && !/^\d{4}$/.test(book.publishDate.trim()) && !Number.isNaN(Date.parse(book.publishDate)) ? formatDate(book.publishDate, { day: 'numeric', month: 'long', year: 'numeric' }) : book.publishDate;
   const audioHours = book.audioDurationMinutes ? (book.audioDurationMinutes >= 90 ? t('{hours} hours', { hours: formatNumber(Math.round(book.audioDurationMinutes / 6) / 10) }) : t('{minutes} min', { minutes: book.audioDurationMinutes })) : '';
   const money = (n: number) => (n === 0 ? t('Free') : formatPrice(n));
   const oneDecimal = (n: number) => formatNumber(Number(n.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -225,13 +274,13 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
 
               {/* Instant Preview Buttons below cover */}
               <div className="w-full mt-4 space-y-2">
-                <button
-                  onClick={() => onReadSample(book)}
+                {(!recommended || book.elsewhere?.ebook) && <button
+                  onClick={() => (recommended ? window.open(book.elsewhere!.ebook!, '_blank', 'noopener,noreferrer') : onReadSample(book))}
                   className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-950 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
                 >
                   <BookOpen className="w-4 h-4 text-amber-400" />
-                  <span>{opensInFull && account ? t('Open the Book') : prepared ? t('Read & Listen to the Free Preview') : t('Read Free Instant Sample')}</span>
-                </button>
+                  <span>{recommended ? t('Read the eBook online') : opensInFull && account ? t('Open the Book') : prepared ? t('Read & Listen to the Free Preview') : t('Read Free Instant Sample')}</span>
+                </button>}
 
                 {/* Share and invite (phase 10): send the book to a friend. */}
                 <button type="button" onClick={() => setSharing(true)} data-testid="share-book-button"
@@ -240,8 +289,8 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                 </button>
                 <ShareBookDialog book={{ id: book.id, title: book.title, author: book.author }} open={sharing} onOpenChange={setSharing} />
 
-                {/* Owner request 2026-11-16: every book has a real audio sample, for everyone. */}
-                {(
+                {/* Owner request 2026-11-16: every book has a real audio sample, for everyone (recommended books have no text to read). */}
+                {!recommended && (
                   <button
                     onClick={() => (narrated ? (onListen ?? onReadSample)(book) : onPlayAudioSample(book))}
                     className="w-full py-2.5 px-4 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
@@ -270,6 +319,9 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                   )}
                   {book.isSample && (
                     <span className="bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wide">{t('Sample title · not for sale')}</span>
+                  )}
+                  {recommended && (
+                    <span className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wide">{t('Recommended by BooksAtlas')}</span>
                   )}
                   {book.availability === 'listed' && (
                     <span className="bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wide">{t('Coming soon to BooksAtlas')}</span>
@@ -312,7 +364,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
 
                 {/* Star rating summary: real reviews only */}
                 {unrated ? (
-                  <p className="mt-3 text-xs text-slate-500">{isGenerated ? t('Generated from an uploaded source and reviewed by a BooksAtlas editor. No reader ratings yet.') : prepared ? t('New on BooksAtlas. No reader ratings yet.') : comingSoon ? t('Coming soon from {author}. Add it to your wishlist and you will find it in your library when it is out.', { author: book.author }) : t('Sample title on BooksAtlas: shown as an example, without reader ratings.')}</p>
+                  <p className="mt-3 text-xs text-slate-500">{isGenerated ? t('Generated from an uploaded source and reviewed by a BooksAtlas editor. No reader ratings yet.') : prepared ? t('New on BooksAtlas. No reader ratings yet.') : recommended ? t('BooksAtlas recommends this book. It is not sold here: the links below show where to get it.') : comingSoon ? t('Coming soon from {author}. Add it to your wishlist and you will find it in your library when it is out.', { author: book.author }) : t('Sample title on BooksAtlas: shown as an example, without reader ratings.')}</p>
                 ) : (
                   <button type="button" onClick={() => setActiveTab('reviews')} className="mt-3 flex items-center gap-2 cursor-pointer">
                     <Stars value={book.rating} />
@@ -329,6 +381,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
 
               {/* Format Switcher */}
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                {recommended ? <ElsewhereLinks book={book} isWishlisted={isWishlisted} onToggleWishlist={onToggleWishlist} /> : <>
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-wider text-slate-500">
                   <span>{t('Select Format')}</span>
                   <span className="text-emerald-700 font-semibold lowercase flex items-center gap-1">
@@ -437,6 +490,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                     <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-indigo-700 ring-1 ring-inset ring-indigo-200">{t('Coming soon')}</span>
                   </div>
                 )}
+                </>}
               </div>
             </div>
           </div>

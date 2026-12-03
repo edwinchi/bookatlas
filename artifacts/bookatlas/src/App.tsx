@@ -445,6 +445,10 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
       setCheckoutNotice({ tone: 'info', text: tk('"{title}" is a sample title to show what BooksAtlas offers. It is not for sale.'), vars: { title: book.title } });
       return;
     }
+    if (book.availability === 'elsewhere') {
+      setCheckoutNotice({ tone: 'info', text: tk('"{title}" is recommended by BooksAtlas and sold by other shops. Open the book to see where to get it.'), vars: { title: book.title } });
+      return;
+    }
     if (book.availability === 'listed') {
       setCheckoutNotice({ tone: 'info', text: tk('"{title}" is coming soon to BooksAtlas. Add it to your wishlist and we will show it in your library when it is available.'), vars: { title: book.title } });
       return;
