@@ -72,13 +72,15 @@ export async function validateCart(who: Identity, requested: unknown, findBook: 
   return { ids, books: books as Book[], waiverAt };
 }
 
-export async function createCheckout(who: Identity, requested: unknown, findBook: (id: string) => Promise<Book | null | undefined>, appUrl: string, withdrawalWaiver?: unknown) {
+export async function createCheckout(who: Identity, requested: unknown, findBook: (id: string) => Promise<Book | null | undefined>, appUrl: string, withdrawalWaiver?: unknown, lang?: 'en' | 'nl' | 'fr') {
   const { ids, books, waiverAt } = await validateCart(who, requested, findBook, withdrawalWaiver);
 
   const session = await stripe().checkout.sessions.create({
     mode: 'payment',
     client_reference_id: who.id,
     customer_email: who.email,
+    // The payment page in the language the reader chose on BooksAtlas (otherwise the browser's).
+    ...(lang ? { locale: lang } : {}),
     line_items: (books as Book[]).map((book) => ({
       quantity: 1,
       price_data: {

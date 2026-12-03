@@ -1,4 +1,5 @@
 import express, { type Express, type Request, type Response } from 'express';
+import { langFromCookie } from '@workspace/bookatlas-catalog/server-text';
 import type { Book } from '@workspace/bookatlas-catalog/types';
 import { logger } from '../../lib/logger.js';
 import { backfillInvoices, checkoutStatus, createCheckout, handleWebhook, paymentsConfigured, refundPayment } from './checkout.js';
@@ -55,7 +56,7 @@ export function mountPayments(app: Express, findBook: (id: string) => Promise<Bo
     res.json({ enabled: paymentsConfigured(), crypto: cryptoConfigured(), currency: 'EUR' });
   });
   app.post('/api/checkout/sessions', json, guarded(async (req, res) => {
-    res.status(201).json(await createCheckout(req.bookatlasIdentity!, req.body?.bookIds, findBook, appUrl, req.body?.withdrawalWaiver));
+    res.status(201).json(await createCheckout(req.bookatlasIdentity!, req.body?.bookIds, findBook, appUrl, req.body?.withdrawalWaiver, langFromCookie(req.headers.cookie)));
   }));
   app.get('/api/checkout/sessions/:id', guarded(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
