@@ -1,4 +1,7 @@
 import { Book } from '../types';
+import { asComingSoon } from './comingSoon';
+import { PALM_WINE_PROPHET } from './palmWineProphet';
+export { COMING_SOON_AUTHOR, asComingSoon, isComingSoon, renameInText } from './comingSoon';
 
 export const AFRICAN_LITERATURE_GENRES = [
   'African Literature & Classics',
@@ -73,7 +76,7 @@ export const GENRES = [
   ...GENERAL_GENRES
 ];
 
-export const INITIAL_BOOKS: Book[] = [
+const DEMO_BOOKS: Book[] = [
   // ==========================================
   // AFRICAN LITERATURE & CONSCIOUSNESS MASTERWORKS
   // ==========================================
@@ -1273,3 +1276,8 @@ export const INITIAL_BOOKS: Book[] = [
     reviews: []
   }
 ];
+
+/** The catalogue titles: Apehgong Edwin Chi's forthcoming books, shown as coming soon (see comingSoon.ts). */
+export const INITIAL_BOOKS: Book[] = [PALM_WINE_PROPHET, ...DEMO_BOOKS].map(asComingSoon);
+/** Coming-soon titles added after launch: added to a stored catalogue that does not have them yet. */
+export const NEW_TITLE_IDS = [PALM_WINE_PROPHET.id];

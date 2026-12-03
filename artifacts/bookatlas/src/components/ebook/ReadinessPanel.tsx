@@ -72,7 +72,7 @@ export const ReadinessPanel: React.FC<{ title: string; load: () => Promise<Readi
           <span className="text-lg font-black tabular-nums text-slate-900">{pkg.score}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className={`text-sm font-bold ${tone}`}>{pkg.verdict}</p>
+          <p className={`text-sm font-bold ${tone}`}>{pkg.verdictText ?? t(pkg.verdict)}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{pkg.summary}</p>
         </div>
         <button type="button" onClick={() => saveBlob(new Blob([pkg.markdown], { type: 'text/markdown' }), `${title.replace(/[^\w-]+/g, '_')}_KDP_Lulu_Readiness_Package.md`)}

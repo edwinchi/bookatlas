@@ -1,0 +1,60 @@
+/**
+ * Server texts that are not marked with st(): the error messages authors can see (translated when sent, see
+ * routes.ts) and the print-size problems from the publishing library, as templates with {values}.
+ * Admin-only and worker messages stay in English, as the admin screens default to English.
+ */
+export const AUTHOR_ERRORS = [
+  'A file could not be saved to private storage.',
+  'Book not found.',
+  'Buy this book to see the rest of it.',
+  'Cover not found.',
+  'Details can be changed only before publishing.',
+  'Each upload part must be 4 MB or smaller.',
+  'Enter a price between 0 and 999.',
+  'Image not found.',
+  'No readable chapters were found in the prepared book.',
+  'Only a published book can get a new version.',
+  'Send the cover as image/jpeg or image/png, 4 MB at most.',
+  'Some details are missing or invalid.',
+  'Submission not found.',
+  'Submissions could not be loaded.',
+  'The EPUB can be replaced only before publishing.',
+  'The EPUB container does not point to a package document.',
+  'The EPUB contains an unsafe file path.',
+  'The EPUB could not be opened; the zip archive is damaged.',
+  'The EPUB could not be read. Export it again from your writing tool and re-upload.',
+  'The EPUB has no META-INF/container.xml.',
+  'The EPUB is larger than 150 MB.',
+  'The EPUB is missing {path}.',
+  'The EPUB must be between 1 byte and 150 MB.',
+  'The EPUB unpacks to more than 400 MB or 5,000 files.',
+  'The EPUB unpacks to more than 400 MB.',
+  'The book has not been prepared yet.',
+  'The cover can be changed only before publishing.',
+  'The eBook service failed safely. Nothing was published; please retry.',
+  'The image could not be read. Export it again as JPEG or PNG.',
+  'The image is {width} × {height}. Upload the front cover only, taller than it is wide.',
+  'The image is {width} × {height}; stores need at least 1000 pixels on the long side.',
+  'The original upload is no longer stored.',
+  'The submission changed meanwhile; reload and retry.',
+  'The submission could not be read.',
+  'The submission could not be saved.',
+  'The upload is incomplete: some parts are missing.',
+  'This file has not been prepared yet.',
+  'This file is not an EPUB (it is not a zip archive).',
+  'This submission can no longer be prepared.',
+  'This submission is already closed.',
+  'This submission is not accepting uploads.',
+  'Upload an .epub file.',
+  'Upload the front cover as a JPEG or PNG image.',
+];
+
+/** printCoverSpec() problems (publishing library), as the templates they are filled in from. */
+export const PRINT_PROBLEMS = [
+  'Page count must be a whole number of at least {n}.',
+  'KDP prints at most {n} pages on {paper}.',
+  'Lulu prints at most {n} pages.',
+  'KDP hardcovers take {min}–{max} pages; use Lulu for this hardcover.',
+  'Hardcover wraps add board and hinge allowances; download the exact template from KDP or Lulu.',
+  'white paper, black ink', 'cream paper, black ink', 'white paper, premium colour',
+];

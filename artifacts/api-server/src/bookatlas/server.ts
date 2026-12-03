@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
-import { INITIAL_BOOKS, GENRES } from '@workspace/bookatlas-catalog';
+import { INITIAL_BOOKS, GENRES, NEW_TITLE_IDS, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
 import { isDbConfigured, bookatlasDb } from './db/supabaseClient.js';
 import * as db from './db/repository.js';
 import { generateWithOpenRouter, isOpenRouterConfigured, type AiMessage } from './ai/openrouterClient.js';
@@ -481,6 +481,31 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       if (existing >= 0) liveCatalog[existing] = book; else liveCatalog.push(book);
     }
   });
+  // The demo titles are the owner's forthcoming books (2026-12-03): stored records are converted to "coming
+  // soon" by Apehgong Edwin Chi once; after that this is a single lookup.
+  try {
+    // One demo title and every new title tell whether the stored catalogue is up to date.
+    const demo = INITIAL_BOOKS.find((b) => !NEW_TITLE_IDS.includes(b.id))!;
+    const checks = await Promise.all([demo.id, ...NEW_TITLE_IDS].map((id) => catalog.get(id)));
+    if (checks.some((b) => !b || !isComingSoon(b))) {
+      const stored = await Promise.all(INITIAL_BOOKS.map((b) => catalog.get(b.id)));
+      const updates = INITIAL_BOOKS.flatMap((seed, i) => {
+        const b = stored[i];
+        if (!b) return NEW_TITLE_IDS.includes(seed.id) ? [seed] : [];
+        return isComingSoon(b) ? [] : [asComingSoon(b)];
+      });
+      if (updates.length) {
+        await catalog.upsert(updates);
+        for (const u of updates) {
+          const at = liveCatalog.findIndex((b: Book) => b.id === u.id);
+          if (at >= 0) liveCatalog[at] = u; else liveCatalog.unshift(u);
+        }
+        logger.info({ count: updates.length }, '[catalog] Coming-soon titles converted or added');
+      }
+    }
+  } catch (err) {
+    logger.error({ err }, '[catalog] Converting demo titles to coming soon failed');
+  }
   mountReadiness(app);
   mountCatalog(app, catalog, () => [...GENRES.filter((g: string) => g !== 'All Genres'), ...customCategories]);
   // Before the JSON parser: the Stripe webhook is verified against its raw body.

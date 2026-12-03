@@ -77,6 +77,8 @@ type Check = 'ok' | 'review' | 'fix' | 'manual' | 'n/a';
 export interface ReadinessPackage {
   score: number;
   verdict: string;
+  /** The verdict in the visitor's language (server, 2026-12-03). */
+  verdictText?: string;
   summary: string;
   issues: { severity: 'error' | 'warning'; text: string }[];
   corrections: string[];

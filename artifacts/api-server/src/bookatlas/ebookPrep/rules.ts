@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { bookPageText, isValidIsbn, normaliseIsbn, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
+import { st } from '@workspace/bookatlas-catalog/server-text';
 import type { EpubFiles } from './archive.js';
 import { PackageDocument, attributes, decodeEntities, escapeXml, relativeHref, resolvePath, type ManifestItem } from './opf.js';
 import { crop, decodeImage, encodeJpeg, encodePng, findFrontPanel, imageSize, resize, type Raster } from './images.js';
@@ -111,7 +112,7 @@ function writeNav(ctx: PrepContext) {
   const navDir = ctx.opf.dir;
   const ncx = ctx.opf.items().find((i) => i.mediaType === 'application/x-dtbncx+xml');
   let entries = ncx && ctx.epub.has(ncx.path) ? navFromNcx(ctx, ncx, navDir) : [];
-  const source = entries.length ? 'the old table of contents' : 'the chapter headings';
+  const fromOld = entries.length > 0;
   if (!entries.length) entries = navFromHeadings(ctx, navDir);
   const title = escapeXml(ctx.opf.dc('title')[0] ?? ctx.intake.title);
   const cover = ctx.opf.spine()[0];
@@ -144,7 +145,8 @@ ${renderNav(entries, 3)}
   if (existing) ctx.opf.updateItem(existing, { properties: existing.properties.filter((p) => p !== 'nav').join(' ') || null });
   if (!ctx.opf.item('nav')) ctx.opf.addItem('nav', navPath, 'application/xhtml+xml', 'nav');
   else ctx.opf.updateItem(ctx.opf.item('nav')!, { href: relativeHref(ctx.opf.dir, navPath), properties: 'nav' });
-  return `Built the EPUB 3 table of contents from ${source} (${countEntries(entries)} entries).`;
+  return fromOld ? st('Built the EPUB 3 table of contents from the old table of contents ({n} entries).', { n: countEntries(entries) })
+    : st('Built the EPUB 3 table of contents from the chapter headings ({n} entries).', { n: countEntries(entries) });
 }
 
 const countEntries = (entries: NavEntry[]): number => entries.reduce((n, e) => n + 1 + countEntries(e.children), 0);
@@ -157,7 +159,7 @@ const container: Rule = {
   storeMessages: [/mimetype/i, /container/i],
   check(ctx) {
     const ok = ctx.epub.has('mimetype') && ctx.epub.text('mimetype').trim() === 'application/epub+zip';
-    return ok ? [] : [finding('container', 'error', 'The mimetype file is missing or wrong.', true)];
+    return ok ? [] : [finding('container', 'error', st('The mimetype file is missing or wrong.'), true)];
   },
   fix(ctx) {
     ctx.epub.setText('mimetype', 'application/epub+zip');
@@ -171,9 +173,9 @@ const epub3Package: Rule = {
   storeMessages: [/epub ?2/i, /attribute "value" not allowed/i, /dcterms:modified/i],
   check(ctx) {
     const out: Finding[] = [];
-    if (!ctx.opf.version.startsWith('3')) out.push(finding('epub3-package', 'warning', `The book is EPUB ${ctx.opf.version}; stores expect EPUB 3. It is upgraded without changing the pages.`, true));
-    else if (!/property="dcterms:modified"/.test(ctx.opf.xml)) out.push(finding('epub3-package', 'warning', 'The package has no last-modified date.', true));
-    if (/opf:(role|file-as|scheme|event)=/.test(ctx.opf.xml) && ctx.opf.version.startsWith('3')) out.push(finding('epub3-package', 'warning', 'The package still uses EPUB 2 metadata attributes.', true));
+    if (!ctx.opf.version.startsWith('3')) out.push(finding('epub3-package', 'warning', st('The book is EPUB {version}; stores expect EPUB 3. It is upgraded without changing the pages.', { version: ctx.opf.version }), true));
+    else if (!/property="dcterms:modified"/.test(ctx.opf.xml)) out.push(finding('epub3-package', 'warning', st('The package has no last-modified date.'), true));
+    if (/opf:(role|file-as|scheme|event)=/.test(ctx.opf.xml) && ctx.opf.version.startsWith('3')) out.push(finding('epub3-package', 'warning', st('The package still uses EPUB 2 metadata attributes.'), true));
     return out;
   },
   fix(ctx) {
@@ -181,7 +183,7 @@ const epub3Package: Rule = {
     const opf = ctx.opf;
     if (!opf.version.startsWith('3')) {
       opf.xml = opf.xml.replace(/(<(?:opf:)?package\b[^>]*\bversion=")[^"]*"/, '$13.0"');
-      changes.push('Upgraded the package from EPUB 2 to EPUB 3; content pages are unchanged.');
+      changes.push(st('Upgraded the package from EPUB 2 to EPUB 3; content pages are unchanged.'));
     }
     let n = 0;
     opf.xml = opf.xml.replace(/<dc:(creator|contributor)\b([^>]*)>([\s\S]*?)<\/dc:\1>/g, (_whole, tag: string, attrs: string, name: string) => {
@@ -207,7 +209,7 @@ const epub3Package: Rule = {
     const modified = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     if (/property="dcterms:modified"/.test(opf.xml)) opf.xml = opf.xml.replace(/(<meta property="dcterms:modified">)[^<]*/, `$1${modified}`);
     else opf.addMetadata(`<meta property="dcterms:modified">${modified}</meta>`);
-    changes.push('Rewrote the book details in EPUB 3 form.');
+    changes.push(st('Rewrote the book details in EPUB 3 form.'));
 
     for (const item of opf.items()) {
       const fontType = /x-font-truetype|x-font-ttf|font-sfnt/.test(item.mediaType) ? 'font/ttf'
@@ -236,9 +238,9 @@ const toc: Rule = {
   check(ctx) {
     if (!ctx.opf.version.startsWith('3')) return [];
     const nav = ctx.opf.items().find((i) => i.properties.includes('nav'));
-    if (!nav || !ctx.epub.has(nav.path)) return [finding('toc', 'error', 'The book has no EPUB 3 table of contents.', true)];
+    if (!nav || !ctx.epub.has(nav.path)) return [finding('toc', 'error', st('The book has no EPUB 3 table of contents.'), true)];
     const links = (ctx.epub.text(nav.path).match(/<a\b/g) ?? []).length;
-    return links ? [] : [finding('toc', 'error', 'The table of contents is empty.', true)];
+    return links ? [] : [finding('toc', 'error', st('The table of contents is empty.'), true)];
   },
   fix(ctx) { return [writeNav(ctx)]; },
 };
@@ -262,16 +264,16 @@ const copyrightYear: Rule = {
   check(ctx) {
     const interior = interiorCopyright(ctx);
     const entered = Number(ctx.intake.copyrightYear);
-    if (!interior) return [finding('copyright-year', 'warning', 'No copyright page was found in the first or last pages. Add one with the year and holder.')];
+    if (!interior) return [finding('copyright-year', 'warning', st('No copyright page was found in the first or last pages. Add one with the year and holder.'))];
     const out: Finding[] = [];
     if (entered && interior.year !== entered) {
-      out.push(finding('copyright-year', 'error', `The copyright page says ${interior.year}, but you entered ${entered}. Stores reject a mismatch: change one so they match.`));
+      out.push(finding('copyright-year', 'error', st('The copyright page says {year}, but you entered {entered}. Stores reject a mismatch: change one so they match.', { year: interior.year, entered })));
       return out;
     }
     const rights = ctx.opf.dc('rights').join(' ');
     const date = ctx.opf.dc('date').join(' ');
     if (!rights.includes(String(interior.year)) || !date.includes(String(interior.year))) {
-      out.push(finding('copyright-year', 'warning', `The book details do not carry the copyright year ${interior.year} from the copyright page.`, true));
+      out.push(finding('copyright-year', 'warning', st('The book details do not carry the copyright year {year} from the copyright page.', { year: interior.year }), true));
     }
     return out;
   },
@@ -280,7 +282,7 @@ const copyrightYear: Rule = {
     const holder = interior.holder || ctx.intake.copyrightHolder;
     ctx.opf.setDc('rights', `Copyright © ${interior.year} by ${holder}. All rights reserved.`);
     if (!ctx.opf.dc('date').some((d) => d.includes(String(interior.year)))) ctx.opf.setDc('date', String(interior.year));
-    return [`Set the copyright in the book details to ${interior.year}, matching the copyright page.`];
+    return [st('Set the copyright in the book details to {year}, matching the copyright page.', { year: interior.year })];
   },
 };
 
@@ -318,12 +320,12 @@ const coverFrontOnly: Rule = {
     const cover = ctx.opf.coverItem();
     // The author's replacement supersedes whatever the EPUB carries (applied by cover-size).
     if (pendingReplacement(ctx) && cover && ctx.epub.has(cover.path)) return [];
-    if (!cover || !ctx.epub.has(cover.path)) return [finding('cover-front-only', 'error', 'The book has no cover image. Add a front cover.')];
+    if (!cover || !ctx.epub.has(cover.path)) return [finding('cover-front-only', 'error', st('The book has no cover image. Add a front cover.'))];
     const size = imageSize(ctx.epub.bytes(cover.path));
-    if (!size) return [finding('cover-front-only', 'error', 'The cover must be a JPEG or PNG image.')];
+    if (!size) return [finding('cover-front-only', 'error', st('The cover must be a JPEG or PNG image.'))];
     const out: Finding[] = [];
-    if (size.width > size.height * 1.05) out.push(finding('cover-front-only', 'error', `The cover is ${size.width} × ${size.height}, a full print wrap with back cover and spine. eBook covers show the front only.`, true));
-    if (ctx.notes.coverCrop === 'right-half') out.push(finding('cover-front-only', 'warning', 'The front panel was estimated as the right half of the wrap. Check the cover, or enter the trim size and page count for an exact crop.'));
+    if (size.width > size.height * 1.05) out.push(finding('cover-front-only', 'error', st('The cover is {width} × {height}, a full print wrap with back cover and spine. eBook covers show the front only.', { width: size.width, height: size.height }), true));
+    if (ctx.notes.coverCrop === 'right-half') out.push(finding('cover-front-only', 'warning', st('The front panel was estimated as the right half of the wrap. Check the cover, or enter the trim size and page count for an exact crop.')));
     return out;
   },
   fix(ctx) {
@@ -336,7 +338,10 @@ const coverFrontOnly: Rule = {
     ctx.epub.setBytes(cover.path, png ? encodePng(front) : encodeJpeg(front));
     ctx.notes.coverCrop = panel.method;
     resizeCoverPage(ctx, cover, raster, front);
-    return [`Cropped the cover from the ${raster.width} × ${raster.height} print wrap to its ${front.width} × ${front.height} front panel (${panel.method === 'background' ? 'found against the background' : panel.method === 'print-spec' ? 'measured from the trim size and page count' : 'estimated'}).`];
+    const sizes = { wrapWidth: raster.width, wrapHeight: raster.height, width: front.width, height: front.height };
+    return [panel.method === 'background' ? st('Cropped the cover from the {wrapWidth} × {wrapHeight} print wrap to its {width} × {height} front panel (found against the background).', sizes)
+      : panel.method === 'print-spec' ? st('Cropped the cover from the {wrapWidth} × {wrapHeight} print wrap to its {width} × {height} front panel (measured from the trim size and page count).', sizes)
+        : st('Cropped the cover from the {wrapWidth} × {wrapHeight} print wrap to its {width} × {height} front panel (estimated).', sizes)];
   },
 };
 
@@ -345,15 +350,15 @@ const coverSize: Rule = {
   title: 'Cover size',
   storeMessages: [/cover.*(resolution|size|dimension|pixels)/i],
   check(ctx) {
-    if (pendingReplacement(ctx)) return [finding('cover-size', 'info', 'Your replacement cover is waiting to be applied.', true)];
+    if (pendingReplacement(ctx)) return [finding('cover-size', 'info', st('Your replacement cover is waiting to be applied.'), true)];
     const cover = ctx.opf.coverItem();
     if (!cover || !ctx.epub.has(cover.path)) return [];
     const size = imageSize(ctx.epub.bytes(cover.path));
     if (!size || size.width > size.height * 1.05) return [];
-    if (size.height < 1000) return [finding('cover-size', 'error', `The cover is ${size.width} × ${size.height}; stores need at least 1000 pixels on the long side. Supply a larger front cover.`)];
+    if (size.height < 1000) return [finding('cover-size', 'error', st('The cover is {width} × {height}; stores need at least 1000 pixels on the long side. Supply a larger front cover.', { width: size.width, height: size.height }))];
     if (size.height < RECOMMENDED_COVER.height || size.width < RECOMMENDED_COVER.width) {
       const fixable = !!ctx.cover?.enlarge && !ctx.notes.coverEnlarged;
-      return [finding('cover-size', 'warning', `The cover is ${size.width} × ${size.height}. 1600 × 2560 is recommended so it stays sharp on large screens.`, fixable)];
+      return [finding('cover-size', 'warning', st('The cover is {width} × {height}. 1600 × 2560 is recommended so it stays sharp on large screens.', { width: size.width, height: size.height }), fixable)];
     }
     return [];
   },
@@ -368,12 +373,12 @@ const coverSize: Rule = {
         const path = `${ctx.opf.dir ? `${ctx.opf.dir}/` : ''}bookatlas-cover.${png ? 'png' : 'jpg'}`;
         ctx.epub.setBytes(path, bytes);
         ctx.opf.addItem('bookatlas-cover', path, png ? 'image/png' : 'image/jpeg', 'cover-image');
-        return [`Added the cover you uploaded (${next.width} × ${next.height}).`];
+        return [st('Added the cover you uploaded ({width} × {height}).', { width: next.width, height: next.height })];
       }
       const from = imageSize(ctx.epub.bytes(cover.path)) ?? next;
       writeCover(ctx, cover, bytes);
       resizeCoverPage(ctx, cover, from, next);
-      return [`Replaced the cover with the one you uploaded (${next.width} × ${next.height}).`];
+      return [st('Replaced the cover with the one you uploaded ({width} × {height}).', { width: next.width, height: next.height })];
     }
     const before = decodeImage(ctx.epub.bytes(cover!.path));
     // Enlarge to the recommended size, keeping the cover's proportions.
@@ -382,7 +387,7 @@ const coverSize: Rule = {
     writeCover(ctx, cover!, next);
     resizeCoverPage(ctx, cover!, before, next);
     ctx.notes.coverEnlarged = true;
-    return [`Enlarged the cover from ${before.width} × ${before.height} to ${next.width} × ${next.height}, as you asked.`];
+    return [st('Enlarged the cover from {fromWidth} × {fromHeight} to {width} × {height}, as you asked.', { fromWidth: before.width, fromHeight: before.height, width: next.width, height: next.height })];
   },
 };
 
@@ -417,7 +422,8 @@ const fonts: Rule = {
   storeMessages: [/font/i],
   check(ctx) {
     return restrictedFonts(ctx).map(({ item, info }) => finding('fonts', 'warning',
-      `${info.family || item.href} ${forbidsEmbedding(info) ? 'forbids embedding' : 'is a Microsoft font not licensed for eBook redistribution'}; it is removed and readers' own fonts are used.`, true));
+      forbidsEmbedding(info) ? st('The font {font} forbids embedding; it is removed and readers’ own fonts are used.', { font: info.family || item.href })
+        : st('The font {font} is a Microsoft font not licensed for eBook redistribution; it is removed and readers’ own fonts are used.', { font: info.family || item.href }), true));
   },
   fix(ctx) {
     const removed = restrictedFonts(ctx);
@@ -443,7 +449,8 @@ const fonts: Rule = {
         (block) => gone.has(resolvePath('', /URI="([^"]+)"/.exec(block)?.[1] ?? '')) ? '' : block);
       if (/EncryptedData/.test(xml)) ctx.epub.setText('META-INF/encryption.xml', xml); else ctx.epub.remove('META-INF/encryption.xml');
     }
-    return [`Removed ${removed.length} restricted font file${removed.length === 1 ? '' : 's'} (${[...families].join(', ')}).`];
+    const fonts = { n: removed.length, families: [...families].join(', ') };
+    return [removed.length === 1 ? st('Removed {n} restricted font file ({families}).', fonts) : st('Removed {n} restricted font files ({families}).', fonts)];
   },
 };
 
@@ -455,7 +462,7 @@ const barcode: Rule = {
   storeMessages: [/barcode/i],
   check(ctx) {
     const count = spineTexts(ctx).reduce((n, { html }) => n + (html.match(BARCODE_IMG) ?? []).length, 0);
-    return count ? [finding('no-barcode', 'warning', 'The eBook contains a print barcode image; it belongs on the paperback only.', true)] : [];
+    return count ? [finding('no-barcode', 'warning', st('The eBook contains a print barcode image; it belongs on the paperback only.'), true)] : [];
   },
   fix(ctx) {
     let removed = 0;
@@ -463,7 +470,7 @@ const barcode: Rule = {
       const updated = html.replace(BARCODE_IMG, () => { removed += 1; return ''; });
       if (updated !== html) ctx.epub.setText(item.path, updated);
     }
-    return [`Removed ${removed} print barcode image${removed === 1 ? '' : 's'} from the pages.`];
+    return [removed === 1 ? st('Removed {n} print barcode image from the pages.', { n: removed }) : st('Removed {n} print barcode images from the pages.', { n: removed })];
   },
 };
 
@@ -481,12 +488,12 @@ const isbn: Rule = {
   check(ctx) {
     const out: Finding[] = [];
     const inPackage = packageIsbns(ctx);
-    for (const value of inPackage) if (!isValidIsbn(value)) out.push(finding('isbn', 'error', `The ISBN ${value} in the book details is not valid.`));
+    for (const value of inPackage) if (!isValidIsbn(value)) out.push(finding('isbn', 'error', st('The ISBN {isbn} in the book details is not valid.', { isbn: value })));
     const ebook = ctx.intake.ebookIsbn ? normaliseIsbn(ctx.intake.ebookIsbn) : inPackage[0];
     const print = ctx.intake.printIsbn ? normaliseIsbn(ctx.intake.printIsbn) : undefined;
-    if (ebook && print && ebook === print) out.push(finding('isbn', 'error', 'The eBook and the print edition use the same ISBN. Each format needs its own.'));
+    if (ebook && print && ebook === print) out.push(finding('isbn', 'error', st('The eBook and the print edition use the same ISBN. Each format needs its own.')));
     if (ctx.intake.ebookIsbn && isValidIsbn(ctx.intake.ebookIsbn) && inPackage.length && !inPackage.includes(normaliseIsbn(ctx.intake.ebookIsbn))) {
-      out.push(finding('isbn', 'warning', `The book details carry ISBN ${inPackage[0]}, but you entered ${normaliseIsbn(ctx.intake.ebookIsbn)}.`, true));
+      out.push(finding('isbn', 'warning', st('The book details carry ISBN {isbn}, but you entered {entered}.', { isbn: inPackage[0]!, entered: normaliseIsbn(ctx.intake.ebookIsbn) }), true));
     }
     return out;
   },
@@ -498,7 +505,7 @@ const isbn: Rule = {
       const looksIsbn = /isbn/i.test(attrs + current) || /^97[89]\d{10}$/.test(normaliseIsbn(current));
       return looksIsbn && id !== uid ? `<dc:identifier${id ? ` id="${id}"` : ''}>urn:isbn:${value}</dc:identifier>` : whole;
     });
-    return [`Set the eBook ISBN in the book details to ${value}.`];
+    return [st('Set the eBook ISBN in the book details to {isbn}.', { isbn: value })];
   },
 };
 
@@ -508,29 +515,29 @@ const metadata: Rule = {
   storeMessages: [/title.*mismatch/i, /author.*mismatch/i, /missing (title|author|language)/i],
   check(ctx) {
     const out: Finding[] = [];
-    if (!ctx.opf.dc('title')[0]) out.push(finding('metadata', 'error', 'The book details have no title.', true));
-    if (!ctx.opf.dc('creator')[0]) out.push(finding('metadata', 'error', 'The book details have no author.', true));
-    if (!ctx.opf.dc('language')[0]) out.push(finding('metadata', 'error', 'The book details have no language.', true));
+    if (!ctx.opf.dc('title')[0]) out.push(finding('metadata', 'error', st('The book details have no title.'), true));
+    if (!ctx.opf.dc('creator')[0]) out.push(finding('metadata', 'error', st('The book details have no author.'), true));
+    if (!ctx.opf.dc('language')[0]) out.push(finding('metadata', 'error', st('The book details have no language.'), true));
     const title = (ctx.opf.dc('title')[0] ?? '').toLowerCase();
     if (title && ctx.intake.title && !title.includes(ctx.intake.title.trim().toLowerCase())) {
-      out.push(finding('metadata', 'warning', `The file's title "${ctx.opf.dc('title')[0]}" differs from the title you entered. Stores compare them.`));
+      out.push(finding('metadata', 'warning', st('The file’s title “{title}” differs from the title you entered. Stores compare them.', { title: ctx.opf.dc('title')[0]! })));
     }
     const placeholder = spineTexts(ctx).some(({ html }) => /<title>\s*(Unknown|Untitled)\s*<\/title>/i.test(html));
-    if (placeholder) out.push(finding('metadata', 'info', 'Some pages carry a placeholder title such as "Unknown".', true));
+    if (placeholder) out.push(finding('metadata', 'info', st('Some pages carry a placeholder title such as “Unknown”.'), true));
     return out;
   },
   fix(ctx) {
     const changes: string[] = [];
-    if (!ctx.opf.dc('title')[0]) { ctx.opf.setDc('title', ctx.intake.title); changes.push('Added the title to the book details.'); }
-    if (!ctx.opf.dc('creator')[0]) { ctx.opf.setDc('creator', ctx.intake.author); changes.push('Added the author to the book details.'); }
-    if (!ctx.opf.dc('language')[0]) { ctx.opf.setDc('language', LANGUAGE_CODES[ctx.intake.language] ?? 'en'); changes.push('Added the language to the book details.'); }
+    if (!ctx.opf.dc('title')[0]) { ctx.opf.setDc('title', ctx.intake.title); changes.push(st('Added the title to the book details.')); }
+    if (!ctx.opf.dc('creator')[0]) { ctx.opf.setDc('creator', ctx.intake.author); changes.push(st('Added the author to the book details.')); }
+    if (!ctx.opf.dc('language')[0]) { ctx.opf.setDc('language', LANGUAGE_CODES[ctx.intake.language] ?? 'en'); changes.push(st('Added the language to the book details.')); }
     const title = escapeXml(ctx.opf.dc('title')[0] ?? ctx.intake.title);
     let pages = 0;
     for (const { item, html } of spineTexts(ctx)) {
       const updated = html.replace(/<title>\s*(Unknown|Untitled)\s*<\/title>/i, `<title>${title}</title>`);
       if (updated !== html) { ctx.epub.setText(item.path, updated); pages += 1; }
     }
-    if (pages) changes.push(`Replaced the placeholder page title on ${pages} page${pages === 1 ? '' : 's'}.`);
+    if (pages) changes.push(pages === 1 ? st('Replaced the placeholder page title on {n} page.', { n: pages }) : st('Replaced the placeholder page title on {n} pages.', { n: pages }));
     return changes;
   },
 };
@@ -550,7 +557,7 @@ const imageWeight: Rule = {
   storeMessages: [/image.*(too large|file size|exceeds)/i],
   check(ctx) {
     const heavy = heavyImages(ctx);
-    return heavy.length ? [finding('image-weight', 'warning', `${heavy.length} image${heavy.length > 1 ? 's are' : ' is'} over 4 MB; they load slowly and cannot be shown in the BooksAtlas reader.`, true)] : [];
+    return heavy.length ? [finding('image-weight', 'warning', heavy.length > 1 ? st('{n} images are over 4 MB; they load slowly and cannot be shown in the BooksAtlas reader.', { n: heavy.length }) : st('{n} image is over 4 MB; it loads slowly and cannot be shown in the BooksAtlas reader.', { n: heavy.length }), true)] : [];
   },
   fix(ctx) {
     const heavy = heavyImages(ctx);
@@ -572,7 +579,8 @@ const imageWeight: Rule = {
       after += out.byteLength;
     }
     const mb = (n: number) => (n / 1024 / 1024).toFixed(1);
-    return [`Reduced ${heavy.length} image${heavy.length > 1 ? 's' : ''} over 4 MB (${mb(before)} MB → ${mb(after)} MB in total), keeping their format.`];
+    const sizes = { n: heavy.length, before: mb(before), after: mb(after) };
+    return [heavy.length > 1 ? st('Reduced {n} images over 4 MB ({before} MB → {after} MB in total), keeping their format.', sizes) : st('Reduced {n} image over 4 MB ({before} MB → {after} MB), keeping its format.', sizes)];
   },
 };
 
@@ -582,8 +590,8 @@ const fileSize: Rule = {
   storeMessages: [/file size/i, /too large/i],
   check(ctx) {
     const mb = ctx.epub.totalBytes() / 1024 / 1024;
-    if (mb > 100) return [finding('file-size', 'warning', `The book is ${mb.toFixed(0)} MB unpacked. Compress large images; some stores reject files over 100 MB.`)];
-    if (mb > 50) return [finding('file-size', 'info', `The book is ${mb.toFixed(0)} MB unpacked. Amazon charges a delivery fee per MB on the 70% royalty plan.`)];
+    if (mb > 100) return [finding('file-size', 'warning', st('The book is {mb} MB unpacked. Compress large images; some stores reject files over 100 MB.', { mb: mb.toFixed(0) }))];
+    if (mb > 50) return [finding('file-size', 'info', st('The book is {mb} MB unpacked. Amazon charges a delivery fee per MB on the 70% royalty plan.', { mb: mb.toFixed(0) }))];
     return [];
   },
 };
@@ -598,13 +606,15 @@ const epubcheck: Rule = {
     const groups = new Map<string, { severity: Severity; count: number }>();
     for (const m of ctx.epubcheck) {
       if (m.severity === 'INFO' || m.severity === 'USAGE') continue;
-      const key = `${m.code}: ${m.message.replace(/\([^)]*\)/g, '').slice(0, 160)}`;
+      const key = `${m.code}|${m.message.replace(/\([^)]*\)/g, '').slice(0, 160)}`;
       const severity: Severity = m.severity === 'WARNING' ? 'warning' : 'error';
       const g = groups.get(key) ?? { severity, count: 0 };
       g.count += 1;
       groups.set(key, g);
     }
-    return [...groups].map(([key, g]) => finding('epubcheck', g.severity, `${key}${g.count > 1 ? ` (${g.count}×)` : ''}`,
+    return [...groups].map(([key, g]) => finding('epubcheck', g.severity, g.count > 1
+      ? st('EPUBCheck {code}: {message} ({count}×)', { code: key.split('|')[0]!, message: key.slice(key.indexOf('|') + 1), count: g.count })
+      : st('EPUBCheck {code}: {message}', { code: key.split('|')[0]!, message: key.slice(key.indexOf('|') + 1) }),
       /attribute "name" not allowed/.test(key) && spineTexts(ctx).some(({ html }) => /<a\b[^>]*\sname="/.test(html))));
   },
   fix(ctx) {
@@ -614,7 +624,7 @@ const epubcheck: Rule = {
         /\sid="/.test(before + after) ? `<a${before}${after}>` : `<a${before} id="${name}"${after}>`);
       if (updated !== html) { ctx.epub.setText(item.path, updated); pages += 1; }
     }
-    return pages ? [`Replaced obsolete <a name> anchors with ids on ${pages} page${pages === 1 ? '' : 's'}.`] : [];
+    return pages ? [pages === 1 ? st('Replaced obsolete <a name> anchors with ids on {n} page.', { n: pages }) : st('Replaced obsolete <a name> anchors with ids on {n} pages.', { n: pages })] : [];
   },
 };
 

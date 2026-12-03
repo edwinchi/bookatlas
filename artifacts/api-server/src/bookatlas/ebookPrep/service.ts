@@ -6,6 +6,7 @@ import { matchStoreMessage, prepareEpub, type PrepReport } from './engine.js';
 import { decodeImage, downscale, encodeJpeg, imageSize } from './images.js';
 import { hasPurchase } from '../payments/purchases.js';
 import { readinessPackage, type ReadinessPackage } from './readiness.js';
+import type { ServerLang } from '@workspace/bookatlas-catalog/server-text';
 import { logger } from '../../lib/logger.js';
 import { RULES, type EpubcheckMessage } from './rules.js';
 import { previewChapters, readerContent, sampleChapters, type ReaderContent } from './content.js';
@@ -229,14 +230,14 @@ export async function setPrintLinks(
 const readinessCache = new Map<string, ReadinessPackage>();
 
 /** The KDP and Lulu readiness package for a prepared submission (cached per prepared file and details). */
-export async function readinessFor(who: Identity, id: string) {
+export async function readinessFor(who: Identity, id: string, lang: ServerLang = 'en') {
   const row = owned(await loadSubmission(id), who);
   if (!row.data.prepared) throw new PrepError('The book has not been prepared yet.', 409);
-  const key = `${row.data.prepared.sha256}:${JSON.stringify(row.data.intake)}`;
+  const key = `${lang}:${row.data.prepared.sha256}:${JSON.stringify(row.data.intake)}`;
   const cached = readinessCache.get(key);
   if (cached) return cached;
   const epub = await getFile(preparedKey(id), row.data.prepared);
-  const pkg = readinessPackage(row.data.intake, row.data.report ?? null, readerContent(epub, row.data.intake.title).chapters);
+  const pkg = readinessPackage(row.data.intake, row.data.report ?? null, readerContent(epub, row.data.intake.title).chapters, lang);
   if (readinessCache.size > 20) readinessCache.delete(readinessCache.keys().next().value!);
   readinessCache.set(key, pkg);
   return pkg;

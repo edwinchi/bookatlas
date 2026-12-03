@@ -193,7 +193,7 @@ export const SubmissionForm: React.FC<{
   const undoFill = () => { if (filled) { setIntake(filled.before); intakeRef.current = filled.before; autoFilled.current.clear(); setFilled(null); } };
   const toggleCategory = (name: string) => set('categories', intake.categories.includes(name)
     ? intake.categories.filter((c) => c !== name) : [...intake.categories, name].slice(0, 3));
-  const error = (key: string) => errors[key] && <p className="mt-1 text-xs text-rose-700" role="alert">{errors[key]}</p>;
+  const error = (key: string) => errors[key] && <p className="mt-1 text-xs text-rose-700" role="alert">{t(errors[key]!)}</p>;
 
   const epubMeta = () => ({
     title: intake.title.trim(), subtitle: intake.subtitle?.trim() || undefined, author: intake.author.trim(), language: intake.language,

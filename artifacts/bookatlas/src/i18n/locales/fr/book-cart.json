@@ -35,7 +35,7 @@
   "Browse our curated eBook & Audiobook catalog to add titles to your digital cart.": "Parcourez notre sélection d’eBooks et de livres audio pour ajouter des titres à votre panier.",
   "Buy Now for {price}": "Acheter maintenant pour {price}",
   "Buy eBook + Audiobook for {price}": "Acheter eBook + livre audio pour {price}",
-  "By <0>{author}</0>": "De <0>{author}</0>",
+  "By <0>{author}</0>": "Par <0>{author}</0>",
   "Cancel": "Annuler",
   "Card colours": "Couleurs de la carte",
   "Card payments by Stripe, crypto by CoinGate; BooksAtlas never sees your card or wallet": "Paiements par carte via Stripe, en crypto via CoinGate ; BooksAtlas ne voit jamais votre carte ni votre portefeuille",

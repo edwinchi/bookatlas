@@ -322,5 +322,6 @@
   "{n} suggestion for “{title}”|{n} suggestions for “{title}”": "{n} suggestion pour « {title} »|{n} suggestions pour « {title} »",
   "{price} · you earn {earnings}": "{price} · vous gagnez {earnings}",
   "{published} published · {review} in review · {n} draft|{published} published · {review} in review · {n} drafts": "{published} publié(s) · {review} en cours de vérification · {n} brouillon|{published} publié(s) · {review} en cours de vérification · {n} brouillons",
-  "{remaining} AI requests left today.": "Requêtes IA restantes aujourd’hui : {remaining}."
+  "{remaining} AI requests left today.": "Requêtes IA restantes aujourd’hui : {remaining}.",
+  "Your eBook passed our preparation checks. BooksAtlas reviews it before it goes on sale.": "Votre eBook a passé nos vérifications de préparation. BooksAtlas le relit avant sa mise en vente."
 }

@@ -22,7 +22,7 @@ test('the chapter audit finds placeholders, doubled words, repeated passages, mi
   assert.equal(one!.duplication, 'review');
   assert.equal(one!.imagesCheck, 'review', '"image 3" is not a description');
   assert.equal(one!.factCheck, 'manual');
-  assert.match(one!.notes.join(' '), /doubled word, for example "the the architect/);
+  assert.match(one!.notes.join(' '), /doubled word, for example “the the architect/);
   assert.equal(two!.editing, 'ok', '"had had" and "that that" are correct English');
   assert.equal(two!.duplication, 'review');
 });

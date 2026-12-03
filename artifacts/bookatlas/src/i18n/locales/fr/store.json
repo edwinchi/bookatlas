@@ -61,7 +61,7 @@
   "Built to printer specs": "Conforme aux exigences de l’imprimeur",
   "Buy eBook": "Acheter l’eBook",
   "Buying on BooksAtlas": "Acheter sur BooksAtlas",
-  "By <0>{author}</0>": "De <0>{author}</0>",
+  "By <0>{author}</0>": "Par <0>{author}</0>",
   "By {author} • {genre} • {pages} Pages": "De {author} • {genre} • {pages} pages",
   "Categories & Genres": "Catégories et genres",
   "Chat with our persona-driven AI literary companion.": "Discutez avec notre compagnon littéraire IA, capable d’adopter différentes personnalités.",
@@ -386,5 +386,8 @@
   "🔮 Metaphysics & Quantum": "🔮 Métaphysique et quantique",
   "🕵️ Mystery & Thriller": "🕵️ Mystère et thriller",
   "🚀 Afrofuturism & Speculative": "🚀 Afrofuturisme et fiction spéculative",
-  "BooksAtlas Master Operations Studio": "Studio de gestion BooksAtlas"
+  "BooksAtlas Master Operations Studio": "Studio de gestion BooksAtlas",
+  "Coming soon from {author}. Add it to your wishlist and you will find it in your library when it is out.": "Bientôt disponible, par {author}. Ajoutez-le à votre liste d’envies : dès sa parution, vous le retrouverez dans votre bibliothèque.",
+  "Coming soon: add to wishlist": "Bientôt disponible : ajouter à ma liste d’envies",
+  "Coming soon · on your wishlist": "Bientôt disponible · dans votre liste d’envies"
 }

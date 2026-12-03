@@ -5,7 +5,8 @@
  * copyright page. Fact-checking cannot be automated; the audit counts the claims to verify.
  */
 import type { Chapter } from '@workspace/bookatlas-catalog/types';
-import { printCoverSpec, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
+import { PAPERS, printCoverSpec, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
+import { localize, translator, type ServerLang, type Translate } from '@workspace/bookatlas-catalog/server-text';
 import type { PrepReport } from './engine.js';
 
 export type Check = 'ok' | 'review' | 'fix' | 'manual' | 'n/a';
@@ -18,6 +19,8 @@ export interface ChecklistItem { label: string; status: Check; detail: string }
 export interface ReadinessPackage {
   score: number;
   verdict: 'Ready to publish' | 'Nearly ready' | 'Needs work';
+  /** The verdict in the visitor's language. */
+  verdictText: string;
   summary: string;
   issues: { severity: 'error' | 'warning'; text: string }[];
   corrections: string[];
@@ -71,7 +74,7 @@ const CLAIM = /\b(1[0-9]{3}|20[0-9]{2})\b|\d+(?:\.\d+)?\s?%|\b(according to|stud
 
 const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
-export function auditChapters(chapters: Chapter[]): ChapterAudit[] {
+export function auditChapters(chapters: Chapter[], t: Translate = translator('en')): ChapterAudit[] {
   // A long paragraph that appears more than once in the book is a duplication candidate.
   const seen = new Map<string, number>();
   for (const c of chapters) for (const p of c.content) if (p.length >= 120) seen.set(p, (seen.get(p) ?? 0) + 1);
@@ -92,13 +95,13 @@ export function auditChapters(chapters: Chapter[]): ChapterAudit[] {
     const claims = paragraphs.reduce((n, p) => n + (p.match(CLAIM)?.length ?? 0), 0);
     const figures = c.figures ?? [];
     const noAlt = figures.filter((f) => !f.alt.trim() || /^(image|img|picture|photo)\s*\d*$/i.test(f.alt.trim())).length;
-    if (placeholders) notes.push(`${placeholders} paragraph${placeholders > 1 ? 's' : ''} with placeholder text`);
-    if (repeats) notes.push(`${repeats} doubled word${repeats > 1 ? 's' : ''}, for example "${[...new Set(repeatExamples)].slice(0, 2).join('", "')}"`);
-    if (walls) notes.push(`${walls} paragraph${walls > 1 ? 's' : ''} over 350 words; split for reading on phones`);
-    if (words > 0 && words < 150 && !frontMatter) notes.push(`only ${words} words`);
-    if (dupes) notes.push(`${dupes} paragraph${dupes > 1 ? 's' : ''} also appear elsewhere in the book`);
-    if (noAlt && !(frontMatter && figures.length <= 2)) notes.push(`${noAlt} image${noAlt > 1 ? 's' : ''} without a description (alt text)`);
-    if (claims) notes.push(`${claims} date${claims > 1 ? 's, figures or claims' : ', figure or claim'} to verify`);
+    if (placeholders) notes.push(placeholders > 1 ? t('{n} paragraphs with placeholder text', { n: placeholders }) : t('{n} paragraph with placeholder text', { n: placeholders }));
+    if (repeats) { const examples = `“${[...new Set(repeatExamples)].slice(0, 2).join('”, “')}”`; notes.push(repeats > 1 ? t('{n} doubled words, for example {examples}', { n: repeats, examples }) : t('{n} doubled word, for example {examples}', { n: repeats, examples })); }
+    if (walls) notes.push(walls > 1 ? t('{n} paragraphs over 350 words; split for reading on phones', { n: walls }) : t('{n} paragraph over 350 words; split for reading on phones', { n: walls }));
+    if (words > 0 && words < 150 && !frontMatter) notes.push(t('only {n} words', { n: words }));
+    if (dupes) notes.push(dupes > 1 ? t('{n} paragraphs also appear elsewhere in the book', { n: dupes }) : t('{n} paragraph also appears elsewhere in the book', { n: dupes }));
+    if (noAlt && !(frontMatter && figures.length <= 2)) notes.push(noAlt > 1 ? t('{n} images without a description (alt text)', { n: noAlt }) : t('{n} image without a description (alt text)', { n: noAlt }));
+    if (claims) notes.push(claims > 1 ? t('{n} dates, figures or claims to verify', { n: claims }) : t('{n} date, figure or claim to verify', { n: claims }));
     const editing: Check = placeholders ? 'fix' : repeats ? 'review' : 'ok';
     const formatting: Check = walls || (words > 0 && words < 150 && !frontMatter) ? 'review' : 'ok';
     const duplication: Check = dupes ? 'review' : 'ok';
@@ -113,68 +116,83 @@ export function auditChapters(chapters: Chapter[]): ChapterAudit[] {
   });
 }
 
+/** The language a book is written in, for the pages suggested for inside it; English when not Dutch or French. */
+const bookLang = (language: string): ServerLang => (language === 'Dutch' ? 'nl' : language === 'French' ? 'fr' : 'en');
+
+/** A copyright page to paste into the book, in the book's own language. */
 export function copyrightPage(intake: SubmissionIntake) {
+  const t = translator(bookLang(intake.language));
   const holder = intake.copyrightHolder.trim() || intake.author.trim();
   return [
-    `Copyright © ${intake.copyrightYear} ${holder}.`, '', 'All rights reserved.', '',
-    'No part of this publication may be reproduced, distributed, stored, or transmitted without prior written permission from the publisher except as permitted under applicable copyright law.',
-    '', 'This publication is intended for educational, informational, philosophical, and inspirational purposes only and does not constitute medical, legal, financial, psychological, or professional advice.',
-    '', `Published by ${holder}.`,
-    ...(intake.ebookIsbn ? ['', `eBook ISBN ${intake.ebookIsbn}`] : []),
-    ...(intake.printIsbn ? [`Print ISBN ${intake.printIsbn}`] : []),
+    `${bookLang(intake.language) === 'en' ? 'Copyright ' : ''}© ${intake.copyrightYear} ${holder}.`, '', t('All rights reserved.'), '',
+    t('No part of this publication may be reproduced, distributed, stored, or transmitted without prior written permission from the publisher except as permitted under applicable copyright law.'),
+    '', t('This publication is intended for educational, informational, philosophical, and inspirational purposes only and does not constitute medical, legal, financial, psychological, or professional advice.'),
+    '', t('Published by {holder}.', { holder }),
+    ...(intake.ebookIsbn ? ['', t('eBook ISBN {isbn}', { isbn: intake.ebookIsbn })] : []),
+    ...(intake.printIsbn ? [t('Print ISBN {isbn}', { isbn: intake.printIsbn })] : []),
   ].join('\n');
 }
 
-const mark: Record<Check, string> = { ok: '✅', review: '⚠️ Review', fix: '❌ Fix', manual: '🔎 Verify', 'n/a': '—' };
+const MARK: Record<Check, string> = { ok: '✅', review: '⚠️ Review', fix: '❌ Fix', manual: '🔎 Verify', 'n/a': '—' };
 
-export function readinessPackage(intake: SubmissionIntake, report: PrepReport | null, chapters: Chapter[]): ReadinessPackage {
-  const audits = auditChapters(chapters);
+/** The readiness package in the visitor's language (`lang`); the copyright page is in the book's language. */
+export function readinessPackage(intake: SubmissionIntake, report: PrepReport | null, chapters: Chapter[], lang: ServerLang = 'en'): ReadinessPackage {
+  const t = translator(lang);
+  const locale = lang === 'nl' ? 'nl-NL' : lang === 'fr' ? 'fr-FR' : 'en-US';
+  const num = (n: number) => n.toLocaleString(locale);
+  const mark = (c: Check) => (c === 'review' ? `⚠️ ${t('Review')}` : c === 'fix' ? `❌ ${t('Fix')}` : c === 'manual' ? `🔎 ${t('Verify')}` : MARK[c]);
+  const audits = auditChapters(chapters, t);
   const issues: ReadinessPackage['issues'] = [];
-  if (!report) issues.push({ severity: 'error', text: 'The EPUB has not been prepared and checked yet.' });
-  for (const f of report?.findings ?? []) if (f.severity !== 'info') issues.push({ severity: f.severity, text: f.message });
+  if (!report) issues.push({ severity: 'error', text: t('The EPUB has not been prepared and checked yet.') });
+  for (const f of report?.findings ?? []) if (f.severity !== 'info') issues.push({ severity: f.severity, text: localize(f.message, lang) });
   const description = intake.description.trim();
-  if (description.length < 150) issues.push({ severity: 'error', text: 'The book description is shorter than 150 characters; stores show it on the product page.' });
-  if ((intake.keywords ?? []).length < 7) issues.push({ severity: 'warning', text: `${(intake.keywords ?? []).length} of 7 keywords filled in; KDP lets you add 7 to be found in search.` });
+  if (description.length < 150) issues.push({ severity: 'error', text: t('The book description is shorter than 150 characters; stores show it on the product page.') });
+  const keywordCount = (intake.keywords ?? []).length;
+  if (keywordCount < 7) issues.push({ severity: 'warning', text: t('{n} of 7 keywords filled in; KDP lets you add 7 to be found in search.', { n: keywordCount }) });
   const placeholderChapters = audits.filter((a) => a.editing === 'fix').length;
-  if (placeholderChapters) issues.push({ severity: 'error', text: `${placeholderChapters} chapter${placeholderChapters > 1 ? 's contain' : ' contains'} placeholder text.` });
+  if (placeholderChapters) issues.push({ severity: 'error', text: placeholderChapters > 1 ? t('{n} chapters contain placeholder text.', { n: placeholderChapters }) : t('{n} chapter contains placeholder text.', { n: placeholderChapters }) });
   const dupChapters = audits.filter((a) => a.duplication === 'review').length;
-  if (dupChapters) issues.push({ severity: 'warning', text: `Repeated passages in ${dupChapters} chapter${dupChapters > 1 ? 's' : ''}; check they are intended.` });
+  if (dupChapters) issues.push({ severity: 'warning', text: dupChapters > 1 ? t('Repeated passages in {n} chapters; check they are intended.', { n: dupChapters }) : t('Repeated passages in {n} chapter; check it is intended.', { n: dupChapters }) });
 
   const cover = report?.cover;
   const coverOk = !!cover && cover.height >= 2560 && cover.width >= 1600;
   const epubErrors = report?.summary.errors ?? 1;
   const print = intake.wantsPrint && intake.trimSize && intake.paper && intake.pageCount
     ? printCoverSpec(intake.trimSize, intake.paper, intake.pageCount, intake.binding) : null;
-  if (intake.wantsPrint && !print) issues.push({ severity: 'warning', text: 'Print edition requested, but trim size, paper or page count is missing.' });
-  for (const p of print?.problems ?? []) issues.push({ severity: 'warning', text: p });
+  if (intake.wantsPrint && !print) issues.push({ severity: 'warning', text: t('Print edition requested, but trim size, paper or page count is missing.') });
+  for (const p of print?.problems ?? []) issues.push({ severity: 'warning', text: localize(p, lang) });
 
+  const paperName = (p: string) => t(PAPERS.find((x) => x.id === p)?.label ?? p);
+  const bindingName = (b: string | undefined) => t(b === 'hardcover' ? 'hardcover' : 'paperback');
   const kdpEbook: ChecklistItem[] = [
-    { label: 'Manuscript: EPUB 3 that passes the checks', status: epubErrors ? 'fix' : 'ok', detail: epubErrors ? `${epubErrors} error(s) in the preparation report.` : `EPUB ${report?.epubVersion}, ${report ? Math.round(report.bytes.after / 1024 / 1024) : '?'} MB, no errors. Download "Prepared EPUB".` },
-    { label: 'Cover: front only, 1600 × 2560 recommended', status: coverOk ? 'ok' : cover ? 'review' : 'fix', detail: cover ? `${cover.width} × ${cover.height}. Download "Store cover (JPG)".` : 'No cover found.' },
-    { label: 'Title and subtitle as on the cover', status: 'ok', detail: [intake.title, intake.subtitle].filter(Boolean).join(': ') },
-    { label: 'Description (up to 4,000 characters)', status: description.length >= 150 ? 'ok' : 'fix', detail: `${description.length} characters.` },
-    { label: '7 keywords', status: (intake.keywords ?? []).length >= 7 ? 'ok' : 'review', detail: (intake.keywords ?? []).join(', ') || 'None yet.' },
-    { label: 'Categories', status: intake.categories.length ? 'ok' : 'fix', detail: 'See the metadata package below.' },
-    { label: 'ISBN (optional for KDP eBooks; KDP assigns an ASIN)', status: intake.ebookIsbn ? 'ok' : 'n/a', detail: intake.ebookIsbn ?? 'Not needed on KDP.' },
-    { label: 'Copyright year matches the copyright page', status: report?.findings.some((f) => f.rule === 'copyright-year' && f.severity === 'error') ? 'fix' : 'ok', detail: String(intake.copyrightYear) },
-    { label: 'AI-content disclosure', status: 'ok', detail: intake.aiContent === 'none' ? 'None declared.' : `Declare "${intake.aiContent === 'generated' ? 'AI-generated' : 'AI-assisted'}" in KDP's content questions.` },
-    { label: 'Preview in the Kindle Previewer before publishing', status: 'manual', detail: 'Free from Amazon; check images, the table of contents and chapter starts.' },
+    { label: t('Manuscript: EPUB 3 that passes the checks'), status: epubErrors ? 'fix' : 'ok', detail: epubErrors ? t('{n} error(s) in the preparation report.', { n: epubErrors }) : t('EPUB {version}, {mb} MB, no errors. Download “Prepared EPUB”.', { version: report?.epubVersion ?? '', mb: report ? Math.round(report.bytes.after / 1024 / 1024) : '?' }) },
+    { label: t('Cover: front only, 1600 × 2560 recommended'), status: coverOk ? 'ok' : cover ? 'review' : 'fix', detail: cover ? t('{width} × {height}. Download “Store cover (JPG)”.', { width: cover.width, height: cover.height }) : t('No cover found.') },
+    { label: t('Title and subtitle as on the cover'), status: 'ok', detail: [intake.title, intake.subtitle].filter(Boolean).join(': ') },
+    { label: t('Description (up to 4,000 characters)'), status: description.length >= 150 ? 'ok' : 'fix', detail: t('{n} characters.', { n: num(description.length) }) },
+    { label: t('7 keywords'), status: keywordCount >= 7 ? 'ok' : 'review', detail: (intake.keywords ?? []).join(', ') || t('None yet.') },
+    { label: t('Categories'), status: intake.categories.length ? 'ok' : 'fix', detail: t('See the metadata package below.') },
+    { label: t('ISBN (optional for KDP eBooks; KDP assigns an ASIN)'), status: intake.ebookIsbn ? 'ok' : 'n/a', detail: intake.ebookIsbn ?? t('Not needed on KDP.') },
+    { label: t('Copyright year matches the copyright page'), status: report?.findings.some((f) => f.rule === 'copyright-year' && f.severity === 'error') ? 'fix' : 'ok', detail: String(intake.copyrightYear) },
+    { label: t('AI-content disclosure'), status: 'ok', detail: intake.aiContent === 'none' ? t('None declared.') : intake.aiContent === 'generated' ? t('Declare “AI-generated” in KDP’s content questions.') : t('Declare “AI-assisted” in KDP’s content questions.') },
+    { label: t('Preview in the Kindle Previewer before publishing'), status: 'manual', detail: t('Free from Amazon; check images, the table of contents and chapter starts.') },
   ];
-  const kdpPrint: ChecklistItem[] = !intake.wantsPrint ? [{ label: 'Print edition', status: 'n/a', detail: 'Not requested. Turn on the print edition in "Edit details" to get the print checklist.' }] : [
-    { label: 'Trim size, paper and binding', status: print ? 'ok' : 'fix', detail: print ? `${intake.trimSize} in, ${intake.paper}, ${intake.binding ?? 'paperback'}` : 'Missing.' },
-    { label: 'Page count within KDP limits', status: print && !print.problems.length ? 'ok' : 'review', detail: `${intake.pageCount ?? '?'} pages.` },
-    { label: 'Print ISBN (different from the eBook)', status: intake.printIsbn ? 'ok' : 'review', detail: intake.printIsbn ?? 'Use the free KDP ISBN or your own.' },
-    { label: 'Interior PDF at trim size, fonts embedded', status: 'manual', detail: print ? `Inside margin at least ${print.gutterIn} in; bleed 0.125 in only if images reach the edge.` : 'Set the trim size first.' },
-    { label: 'Full-wrap cover PDF', status: print ? 'manual' : 'fix', detail: print ? `${print.widthIn} × ${print.heightIn} in with bleed; spine ${print.spineIn} in${print.spineIn < 0.06 ? ' (too thin for spine text)' : ''}.` : 'Needs trim, paper and page count.' },
-    { label: 'Barcode area clear', status: 'manual', detail: '2 × 1.2 in on the back, lower right; KDP prints it.' },
-    { label: 'Order a proof copy', status: 'manual', detail: 'Check colours, margins and the spine in print.' },
+  const kdpPrint: ChecklistItem[] = !intake.wantsPrint ? [{ label: t('Print edition'), status: 'n/a', detail: t('Not requested. Turn on the print edition in “Edit details” to get the print checklist.') }] : [
+    { label: t('Trim size, paper and binding'), status: print ? 'ok' : 'fix', detail: print ? t('{trim} in, {paper}, {binding}', { trim: intake.trimSize ?? '', paper: paperName(intake.paper ?? ''), binding: bindingName(intake.binding) }) : t('Missing.') },
+    { label: t('Page count within KDP limits'), status: print && !print.problems.length ? 'ok' : 'review', detail: t('{n} pages.', { n: intake.pageCount ?? '?' }) },
+    { label: t('Print ISBN (different from the eBook)'), status: intake.printIsbn ? 'ok' : 'review', detail: intake.printIsbn ?? t('Use the free KDP ISBN or your own.') },
+    { label: t('Interior PDF at trim size, fonts embedded'), status: 'manual', detail: print ? t('Inside margin at least {gutter} in; bleed 0.125 in only if images reach the edge.', { gutter: print.gutterIn }) : t('Set the trim size first.') },
+    { label: t('Full-wrap cover PDF'), status: print ? 'manual' : 'fix', detail: !print ? t('Needs trim, paper and page count.') : print.spineIn < 0.06
+      ? t('{width} × {height} in with bleed; spine {spine} in (too thin for spine text).', { width: print.widthIn, height: print.heightIn, spine: print.spineIn })
+      : t('{width} × {height} in with bleed; spine {spine} in.', { width: print.widthIn, height: print.heightIn, spine: print.spineIn }) },
+    { label: t('Barcode area clear'), status: 'manual', detail: t('2 × 1.2 in on the back, lower right; KDP prints it.') },
+    { label: t('Order a proof copy'), status: 'manual', detail: t('Check colours, margins and the spine in print.') },
   ];
   const lulu: ChecklistItem[] = [
-    { label: 'eBook: EPUB that passes EPUBCheck', status: epubErrors ? 'fix' : 'ok', detail: 'Lulu validates EPUBs on upload; this file passed the same checks.' },
-    { label: 'eBook cover: front only (no back cover)', status: report?.findings.some((f) => f.rule === 'cover-front-only' && f.severity === 'error') ? 'fix' : 'ok', detail: 'Lulu rejects marketing images with a back cover section.' },
-    { label: 'Copyright year in the metadata matches the interior', status: 'ok', detail: `Enter ${intake.copyrightYear} on the Lulu form.` },
-    { label: 'Print: interior PDF and Lulu cover template', status: intake.wantsPrint ? 'manual' : 'n/a', detail: intake.wantsPrint ? 'Download the cover template from Lulu with the final page count.' : 'Print not requested.' },
-    { label: 'Print: page count up to 800', status: !intake.wantsPrint ? 'n/a' : (intake.pageCount ?? 0) <= 800 ? 'ok' : 'fix', detail: `${intake.pageCount ?? '?'} pages.` },
+    { label: t('eBook: EPUB that passes EPUBCheck'), status: epubErrors ? 'fix' : 'ok', detail: t('Lulu validates EPUBs on upload; this file passed the same checks.') },
+    { label: t('eBook cover: front only (no back cover)'), status: report?.findings.some((f) => f.rule === 'cover-front-only' && f.severity === 'error') ? 'fix' : 'ok', detail: t('Lulu rejects marketing images with a back cover section.') },
+    { label: t('Copyright year in the metadata matches the interior'), status: 'ok', detail: t('Enter {year} on the Lulu form.', { year: intake.copyrightYear }) },
+    { label: t('Print: interior PDF and Lulu cover template'), status: intake.wantsPrint ? 'manual' : 'n/a', detail: intake.wantsPrint ? t('Download the cover template from Lulu with the final page count.') : t('Print not requested.') },
+    { label: t('Print: page count up to 800'), status: !intake.wantsPrint ? 'n/a' : (intake.pageCount ?? 0) <= 800 ? 'ok' : 'fix', detail: t('{n} pages.', { n: intake.pageCount ?? '?' }) },
   ];
 
   const errors = issues.filter((i) => i.severity === 'error').length;
@@ -182,14 +200,23 @@ export function readinessPackage(intake: SubmissionIntake, report: PrepReport | 
   const notReady = audits.filter((a) => !a.ready).length;
   const score = Math.max(0, Math.min(100, 100 - errors * 15 - warnings * 4 - Math.min(30, notReady * 3)));
   const verdict = score >= 90 ? 'Ready to publish' : score >= 70 ? 'Nearly ready' : 'Needs work';
+  const verdictText = t(verdict);
   const claims = audits.reduce((n, a) => n + (a.factCheck === 'manual' ? 1 : 0), 0);
-  const summary = `${intake.title} scores ${score}/100 (${verdict.toLowerCase()}). ${audits.length} chapters, ${audits.reduce((n, a) => n + a.words, 0).toLocaleString('en-US')} words, ${audits.reduce((n, a) => n + a.images, 0)} images. `
-    + `${errors ? `${errors} issue${errors > 1 ? 's' : ''} must be fixed` : 'Nothing blocks publishing'}${warnings ? `; ${warnings} to review` : ''}. `
-    + (claims ? `${claims} chapter${claims > 1 ? 's' : ''} contain dates, figures or claims for the author to verify.` : '');
+  const words = audits.reduce((n, a) => n + a.words, 0);
+  const images = audits.reduce((n, a) => n + a.images, 0);
+  const summary = [
+    t('{title} scores {score}/100 ({verdict}).', { title: intake.title, score, verdict: verdictText.toLowerCase() }),
+    images === 1 ? t('{chapters} chapters, {words} words, {images} image.', { chapters: audits.length, words: num(words), images }) : t('{chapters} chapters, {words} words, {images} images.', { chapters: audits.length, words: num(words), images }),
+    errors
+      ? (errors > 1 ? (warnings ? t('{errors} issues must be fixed; {warnings} to review.', { errors, warnings }) : t('{errors} issues must be fixed.', { errors }))
+        : (warnings ? t('{errors} issue must be fixed; {warnings} to review.', { errors, warnings }) : t('{errors} issue must be fixed.', { errors })))
+      : (warnings ? t('Nothing blocks publishing; {warnings} to review.', { warnings }) : t('Nothing blocks publishing.')),
+    claims ? (claims > 1 ? t('{n} chapters contain dates, figures or claims for the author to verify.', { n: claims }) : t('{n} chapter contains dates, figures or claims for the author to verify.', { n: claims })) : '',
+  ].filter(Boolean).join(' ');
 
   const corrections = [
-    ...issues.map((i) => `${i.severity === 'error' ? 'Fix' : 'Review'}: ${i.text}`),
-    ...audits.flatMap((a) => a.notes.filter((n) => !/to verify$/.test(n)).map((n) => `${a.title}: ${n}`)),
+    ...issues.map((i) => (i.severity === 'error' ? t('Fix: {text}', { text: i.text }) : t('Review: {text}', { text: i.text }))),
+    ...audits.flatMap((a) => a.notes.filter((n) => !/to verify$|à vérifier$|te controleren$/.test(n)).map((n) => `${a.title}: ${n}`)),
   ];
 
   const categories = [...new Set(intake.categories.flatMap((c) => STORE_CATEGORIES[c] ?? [`Body, Mind & Spirit > General (${c})`]))].slice(0, 3);
@@ -199,32 +226,33 @@ export function readinessPackage(intake: SubmissionIntake, report: PrepReport | 
   };
   const copyright = copyrightPage(intake);
 
-  const table = (items: ChecklistItem[]) => items.map((i) => `- [${i.status === 'ok' ? 'x' : ' '}] **${i.label}** — ${mark[i.status]}. ${i.detail}`).join('\n');
+  const table = (items: ChecklistItem[]) => items.map((i) => `- [${i.status === 'ok' ? 'x' : ' '}] **${i.label}** — ${mark(i.status)}. ${i.detail}`).join('\n');
   const markdown = [
-    `# ${intake.title.toUpperCase()}`, '', '## Amazon KDP & Lulu Publication Readiness Package', '',
-    `Prepared by BooksAtlas on ${new Date().toISOString().slice(0, 10)}.`, '',
-    '# Executive Summary', '', summary, '',
-    '# Publication Readiness Score', '', `**${score}/100 — ${verdict}**`, '',
-    '# Major Issues Requiring Correction', '', issues.length ? issues.map((i) => `- ${i.severity === 'error' ? '❌' : '⚠️'} ${i.text}`).join('\n') : '- None.', '',
-    '# Correction Checklist', '', corrections.length ? corrections.map((c) => `- [ ] ${c}`).join('\n') : '- [x] Nothing to correct.', '',
-    '# Chapter-by-Chapter Audit', '',
-    '| Chapter | Words | Editing | Formatting | Duplication | Fact check | Images | Ready |',
+    `# ${intake.title.toUpperCase()}`, '', `## ${t('Amazon KDP & Lulu Publication Readiness Package')}`, '',
+    t('Prepared by BooksAtlas on {date}.', { date: new Date().toISOString().slice(0, 10) }), '',
+    `# ${t('Executive Summary')}`, '', summary, '',
+    `# ${t('Publication Readiness Score')}`, '', `**${score}/100 — ${verdictText}**`, '',
+    `# ${t('Major Issues Requiring Correction')}`, '', issues.length ? issues.map((i) => `- ${i.severity === 'error' ? '❌' : '⚠️'} ${i.text}`).join('\n') : `- ${t('None.')}`, '',
+    `# ${t('Correction Checklist')}`, '', corrections.length ? corrections.map((c) => `- [ ] ${c}`).join('\n') : `- [x] ${t('Nothing to correct.')}`, '',
+    `# ${t('Chapter-by-Chapter Audit')}`, '',
+    `| ${[t('Chapter'), t('Words'), t('Editing'), t('Formatting'), t('Duplication'), t('Fact check'), t('Images'), t('Ready')].join(' | ')} |`,
     '|---|---|---|---|---|---|---|---|',
-    ...audits.map((a) => `| ${a.title.replace(/\|/g, '/')} | ${a.words.toLocaleString('en-US')} | ${mark[a.editing]} | ${mark[a.formatting]} | ${mark[a.duplication]} | ${mark[a.factCheck]} | ${mark[a.imagesCheck]} | ${a.ready ? 'Yes' : 'No'} |`),
+    ...audits.map((a) => `| ${a.title.replace(/\|/g, '/')} | ${num(a.words)} | ${mark(a.editing)} | ${mark(a.formatting)} | ${mark(a.duplication)} | ${mark(a.factCheck)} | ${mark(a.imagesCheck)} | ${a.ready ? t('Yes') : t('No')} |`),
     '', ...audits.filter((a) => a.notes.length).map((a) => `- **${a.title}:** ${a.notes.join('; ')}.`), '',
-    '# Amazon KDP Upload Checklist — eBook', '', table(kdpEbook), '',
-    '# Amazon KDP Upload Checklist — Print', '', table(kdpPrint), '',
-    '# Lulu Upload Checklist', '', table(lulu), '',
-    '# KDP Metadata Package', '',
-    `## Title\n${metadata.title}`, '', ...(metadata.subtitle ? [`## Subtitle\n${metadata.subtitle}`, ''] : []),
-    `## Author\n${metadata.author}`, '', '## Contributors\nForeword author, editor or narrator (if applicable)', '',
-    '## Series\nNone (optional)', '', `## Language\n${metadata.language}`, '',
-    `## Categories\n${categories.map((c) => `- ${c}`).join('\n')}`, '',
-    `## Keywords\n${metadata.keywords.join(', ') || '(add up to 7)'}`, '',
-    ...(metadata.isbn.ebook || metadata.isbn.print ? [`## ISBN\n${[metadata.isbn.ebook && `eBook ${metadata.isbn.ebook}`, metadata.isbn.print && `Print ${metadata.isbn.print}`].filter(Boolean).join('\n')}`, ''] : []),
-    '# Amazon Book Description', '', description, '',
-    '# Copyright Page', '', copyright, '',
+    `# ${t('Amazon KDP Upload Checklist — eBook')}`, '', table(kdpEbook), '',
+    `# ${t('Amazon KDP Upload Checklist — Print')}`, '', table(kdpPrint), '',
+    `# ${t('Lulu Upload Checklist')}`, '', table(lulu), '',
+    `# ${t('KDP Metadata Package')}`, '',
+    `## ${t('Title')}\n${metadata.title}`, '', ...(metadata.subtitle ? [`## ${t('Subtitle')}\n${metadata.subtitle}`, ''] : []),
+    `## ${t('Author')}\n${metadata.author}`, '', `## ${t('Contributors')}\n${t('Foreword author, editor or narrator (if applicable)')}`, '',
+    `## ${t('Series')}\n${t('None (optional)')}`, '', `## ${t('Language')}\n${metadata.language}`, '',
+    `## ${t('Categories')}\n${categories.map((c) => `- ${c}`).join('\n')}`, '',
+    `## ${t('Keywords')}\n${metadata.keywords.join(', ') || t('(add up to 7)')}`, '',
+    ...(metadata.isbn.ebook || metadata.isbn.print ? [`## ISBN\n${[metadata.isbn.ebook && t('eBook {isbn}', { isbn: metadata.isbn.ebook }), metadata.isbn.print && t('Print {isbn}', { isbn: metadata.isbn.print })].filter(Boolean).join('\n')}`, ''] : []),
+    `# ${t('Amazon Book Description')}`, '', description, '',
+    `# ${t('Copyright Page')}`, '', copyright, '',
   ].join('\n');
 
-  return { score, verdict, summary, issues, corrections, chapters: audits, kdpEbook, kdpPrint, lulu, metadata, description, copyright, markdown };
+  return { score, verdict, verdictText, summary, issues, corrections, chapters: audits, kdpEbook, kdpPrint, lulu, metadata, description, copyright, markdown };
 }
+

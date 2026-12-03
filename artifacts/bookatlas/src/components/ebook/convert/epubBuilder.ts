@@ -163,6 +163,7 @@ export function buildEpub(input: EpubInput): Uint8Array {
     <meta refines="#author" property="role" scheme="marc:relators">aut</meta>
     <dc:language>${lang}</dc:language>
     <dc:rights>Copyright © ${meta.copyrightYear} ${escapeXml(meta.copyrightHolder)}</dc:rights>
+    <dc:date>${meta.copyrightYear}</dc:date>
     ${meta.description ? `<dc:description>${escapeXml(meta.description)}</dc:description>` : ''}
     ${subjects}
     <meta property="dcterms:modified">${modified}</meta>

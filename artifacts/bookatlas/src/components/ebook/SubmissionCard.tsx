@@ -126,7 +126,7 @@ export const SubmissionCard: React.FC<{
   extra?: React.ReactNode;
 }> = ({ submission: s, isAdmin, onDownload, onEdit, onCover, onPrintLinks, onPrice, onReadiness, onPublish, onReject, extra }) => {
   const { t, formatDate, formatNumber } = useT();
-  const mb = (n: number) => `${formatNumber(n / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} MB`;
+  const mb = (n: number) => t('{n} MB', { n: formatNumber(n / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) });
   const [busy, setBusy] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const status = STATUS[s.status];
@@ -152,7 +152,9 @@ export const SubmissionCard: React.FC<{
         </div>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${status.tone}`}>{t(status.label)}</span>
       </header>
-      <p className="mt-2 text-sm text-slate-600">{s.status === 'rejected' ? s.rejectReason : status.detail && t(status.detail)}</p>
+      <p className="mt-2 text-sm text-slate-600">{s.status === 'rejected' ? s.rejectReason
+        : s.status === 'ready' && !s.epubcheck?.ran ? t('Your eBook passed our preparation checks. BooksAtlas reviews it before it goes on sale.')
+          : status.detail && t(status.detail)}</p>
 
       {s.report && (
         <div className="mt-4 grid gap-4 md:grid-cols-2">

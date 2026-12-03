@@ -322,5 +322,6 @@
   "{n} suggestion for “{title}”|{n} suggestions for “{title}”": "{n} suggestie voor “{title}”|{n} suggesties voor “{title}”",
   "{price} · you earn {earnings}": "{price} · u verdient {earnings}",
   "{published} published · {review} in review · {n} draft|{published} published · {review} in review · {n} drafts": "{published} gepubliceerd · {review} ter controle · {n} concept|{published} gepubliceerd · {review} ter controle · {n} concepten",
-  "{remaining} AI requests left today.": "Vandaag nog {remaining} AI-verzoeken over."
+  "{remaining} AI requests left today.": "Vandaag nog {remaining} AI-verzoeken over.",
+  "Your eBook passed our preparation checks. BooksAtlas reviews it before it goes on sale.": "Uw e-book heeft onze voorbereidende controles doorstaan. BooksAtlas beoordeelt het voordat het te koop gaat."
 }

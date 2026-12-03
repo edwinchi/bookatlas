@@ -2,7 +2,7 @@
 // v6: API answers are no longer cached first (stale prices, payment settings and submissions).
 // v7: the logo reads BOOKSATLAS; visitors drop the cached BOOKATLAS image.
 // v8: requests to other sites are no longer handled by this worker.
-const CACHE_VERSION = 'bookatlas-v8';
+const CACHE_VERSION = 'bookatlas-v9';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const DATA_CACHE = `data-${CACHE_VERSION}`;
 

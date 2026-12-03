@@ -44,7 +44,14 @@ for (const list of Object.values(publishing)) {
     if (typeof text === 'string' && !used.has(text)) used.set(text, `@workspace/bookatlas-catalog/publishing (${field})`);
   }
 }
-// Category names are shown with t() in the store and the publishing form.
+// The publishing form shows the library's validation messages with t(): every message it can give.
+{
+  const long = 'x'.repeat(5000);
+  const bad = [{}, { wantsPrint: true }, { ebookIsbn: '9780306406157', printIsbn: '9780306406157', wantsPrint: true },
+    { title: long, subtitle: long, ebookIsbn: '123', printIsbn: '123', wantsPrint: true, keywords: Array(9).fill(long), backCoverBlurb: long, authorBio: long, price: -1 }];
+  for (const intake of bad) for (const message of Object.values(publishing.validateIntake(intake as never))) if (!used.has(message)) used.set(message, '@workspace/bookatlas-catalog/publishing (validateIntake)');
+}
+// Category names are shown with t() in the store and the publishing form.
 for (const g of GENRES) if (g !== 'All Genres' && !used.has(g)) used.set(g, '@workspace/bookatlas-catalog (category)');
 
 function dict(lang: string) {

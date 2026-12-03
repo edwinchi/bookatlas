@@ -64,6 +64,8 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
   const isGenerated = !!publicationId;
   // Prepared eBooks (TASK-0003): everyone gets the preview; free books open in full for signed-in readers. No ratings until real readers leave them.
   const prepared = !!book.hasReaderContent;
+  // Listed, not yet on sale: the wishlist instead of the cart.
+  const comingSoon = book.availability === 'listed' && !prepared;
   // Only real reviews (TASK-0009): demo titles and books without reviews show no rating at all.
   const unrated = isGenerated || !prepared || !book.reviewCount;
   const readsFree = prepared && book.price === 0;
@@ -306,7 +308,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
 
                 {/* Star rating summary: real reviews only */}
                 {unrated ? (
-                  <p className="mt-3 text-xs text-slate-500">{isGenerated ? t('Generated from an uploaded source and reviewed by a BooksAtlas editor. No reader ratings yet.') : prepared ? t('New on BooksAtlas. No reader ratings yet.') : t('Sample title on BooksAtlas: shown as an example, without reader ratings.')}</p>
+                  <p className="mt-3 text-xs text-slate-500">{isGenerated ? t('Generated from an uploaded source and reviewed by a BooksAtlas editor. No reader ratings yet.') : prepared ? t('New on BooksAtlas. No reader ratings yet.') : comingSoon ? t('Coming soon from {author}. Add it to your wishlist and you will find it in your library when it is out.', { author: book.author }) : t('Sample title on BooksAtlas: shown as an example, without reader ratings.')}</p>
                 ) : (
                   <button type="button" onClick={() => setActiveTab('reviews')} className="mt-3 flex items-center gap-2 cursor-pointer">
                     <Stars value={book.rating} />
@@ -355,7 +357,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                       </div>
                       <p className="text-[11px] text-slate-500 mt-1">{t('Free audio sample • full audiobook not narrated yet')}</p>
                     </button>
-                  ) : (
+                  ) : comingSoon ? null : (
                     <RadioGroup.Item value="audiobook" className="group relative p-3 rounded-xl border text-left transition-all cursor-pointer bg-white/60 border-slate-200 hover:bg-white hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 data-[state=checked]:bg-white data-[state=checked]:border-indigo-600 data-[state=checked]:ring-2 data-[state=checked]:ring-indigo-600/15 data-[state=checked]:shadow-xs">
                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                       <span className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
@@ -400,12 +402,12 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                 {/* Buy / Cart Action Row */}
                 <div className="pt-2 flex items-center gap-3">
                   <button
-                    onClick={() => (buysAudio ? buyAudio() : opensInFull ? openFullBook() : onAddToCart(book))}
+                    onClick={() => (comingSoon ? (!isWishlisted && onToggleWishlist(book)) : buysAudio ? buyAudio() : opensInFull ? openFullBook() : onAddToCart(book))}
                     className="flex-1 py-3 px-5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
                   >
                     <ShoppingBag className="w-4 h-4 text-amber-300" />
                     <span>
-                      {buysAudio ? (owned || readsFree ? t('Add the Audiobook for {price}', { price: money(audioPrice) }) : t('Buy eBook + Audiobook for {price}', { price: money(audioTotal) })) : owned ? t('Read the Full Book') : readsFree ? (account ? t('Read the Full Book Free') : t('Sign In to Read Free')) : t('Buy Now for {price}', { price: selectedFormat === 'ebook' ? money(book.price) : formatPrice(book.price + 4.99) })}
+                      {comingSoon ? (isWishlisted ? t('Coming soon · on your wishlist') : t('Coming soon: add to wishlist')) : buysAudio ? (owned || readsFree ? t('Add the Audiobook for {price}', { price: money(audioPrice) }) : t('Buy eBook + Audiobook for {price}', { price: money(audioTotal) })) : owned ? t('Read the Full Book') : readsFree ? (account ? t('Read the Full Book Free') : t('Sign In to Read Free')) : t('Buy Now for {price}', { price: selectedFormat === 'ebook' ? money(book.price) : formatPrice(book.price + 4.99) })}
                     </span>
                   </button>
 
@@ -459,7 +461,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
               <span className="text-slate-500 flex items-center gap-1 font-medium">
                 <Globe className="w-3.5 h-3.5" /> {t('Language')}
               </span>
-              <p className="font-bold text-slate-900">{book.language}</p>
+              <p className="font-bold text-slate-900">{t(book.language)}</p>
             </div>
             {level && (
               <p data-testid="reading-level" className="col-span-2 sm:col-span-4 border-t border-slate-200 pt-3 text-slate-700">

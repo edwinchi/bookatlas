@@ -11,6 +11,18 @@ import {
   uploadPart, view, workerConfigured,
 } from './service.js';
 import { logger } from '../../lib/logger.js';
+import { langFromCookie, localize, type ServerLang } from '@workspace/bookatlas-catalog/server-text';
+
+/** Texts saved in English (fixes, findings) and error messages, in the visitor's language. */
+function localizeBody(body: unknown, lang: ServerLang): unknown {
+  const walk = (value: unknown, key: string): unknown => {
+    if (typeof value === 'string') return key === 'error' || key === 'message' || key === 'change' ? localize(value, lang) : value;
+    if (Array.isArray(value)) return value.map((v) => walk(v, key));
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k === 'intake' || k === 'markdown' ? v : walk(v, k)]));
+    return value;
+  };
+  return walk(body, '');
+}
 
 function guarded(handler: (req: Request, res: Response) => Promise<void>) {
   return async (req: Request, res: Response) => {
@@ -74,6 +86,15 @@ export function mountEbookPrep(app: Express, onPublished: (book: Book, categorie
   const raw = express.raw({ type: 'application/octet-stream', limit: PART_BYTES });
   const image = express.raw({ type: ['image/jpeg', 'image/png'], limit: PART_BYTES });
 
+  app.use(['/api/ebook-submissions', '/api/ebook-prep'], (req, res, next) => {
+    const lang = langFromCookie(req.headers.cookie);
+    if (lang !== 'en') {
+      const json = res.json.bind(res);
+      res.json = (body: unknown) => json(localizeBody(body, lang));
+    }
+    next();
+  });
+
   // Authors (signed-in readers) and admins
   app.get('/api/ebook-submissions', guarded(async (req, res) => {
     res.json({ submissions: await listFor(req.bookatlasIdentity!) });
@@ -117,7 +138,7 @@ export function mountEbookPrep(app: Express, onPublished: (book: Book, categorie
   }));
   app.get('/api/ebook-submissions/:id/readiness', guarded(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
-    res.json(await readinessFor(req.bookatlasIdentity!, submissionId(req)));
+    res.json(await readinessFor(req.bookatlasIdentity!, submissionId(req), langFromCookie(req.headers.cookie)));
   }));
   app.put('/api/ebook-submissions/:id/price', guarded(async (req, res) => {
     res.json(view(await setPrice(req.bookatlasIdentity!, submissionId(req), req.body?.price, catalog), req.bookatlasIdentity!));
