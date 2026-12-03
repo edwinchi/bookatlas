@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as publishing from '@workspace/bookatlas-catalog/publishing';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '..');
@@ -33,6 +34,14 @@ for (const f of files) {
   const code = readFileSync(f, 'utf8');
   if (!usesI18n(code) || f.includes(`${join('src', 'i18n')}`)) continue;
   for (const k of keysIn(code)) if (!used.has(k)) used.set(k, f.slice(src.length + 1));
+}
+// The publishing requirements, print sizes and help links come from the shared catalogue library and are shown with t().
+for (const list of Object.values(publishing)) {
+  if (!Array.isArray(list)) continue;
+  for (const item of list as Record<string, unknown>[]) for (const field of ['label', 'detail']) {
+    const text = item?.[field];
+    if (typeof text === 'string' && !used.has(text)) used.set(text, `@workspace/bookatlas-catalog/publishing (${field})`);
+  }
 }
 
 function dict(lang: string) {

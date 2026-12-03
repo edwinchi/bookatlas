@@ -26,10 +26,10 @@ const Checklist: React.FC<{ items: Requirement[] }> = ({ items }) => {
     {items.map((r) => (
       <li key={r.id} className="text-sm">
         <span className="flex items-center gap-2 font-semibold text-slate-900">
-          {r.label}
+          {t(r.label)}
           {r.automatic && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">{t('Checked for you')}</span>}
         </span>
-        <span className="block text-xs leading-relaxed text-slate-600">{r.detail}</span>
+        <span className="block text-xs leading-relaxed text-slate-600">{t(r.detail)}</span>
       </li>
     ))}
   </ul>
@@ -178,7 +178,7 @@ export const EbookPublishing: React.FC = () => {
 
       {problem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{problem.message}</p>}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           {mode && (
             <section ref={formRef} aria-labelledby="ebook-form-title" className="scroll-mt-40 rounded-2xl border border-indigo-300 bg-white p-5 shadow-sm ring-2 ring-indigo-100 sm:p-6">
@@ -234,7 +234,7 @@ export const EbookPublishing: React.FC = () => {
         <aside className="space-y-6">
           <section ref={requirementsRef} id="book-requirements" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-slate-900"><ClipboardList className="h-5 w-5 text-indigo-600" aria-hidden />{t('What a complete book needs')}</h2>
-            <div role="tablist" className="mt-3 inline-flex flex-wrap rounded-full bg-slate-100 p-1 text-xs font-semibold">
+            <div role="tablist" className="mt-3 inline-flex flex-wrap rounded-2xl bg-slate-100 p-1 text-xs font-semibold">
               {(['ebook', 'print', 'amazon', 'lulu'] as const).map((s) => (
                 <button key={s} role="tab" aria-selected={scope === s} type="button" onClick={() => setScope(s)}
                   className={`rounded-full px-3 py-1 ${scope === s ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`}>{s === 'ebook' ? t('eBook') : s === 'print' ? t('Print') : s === 'amazon' ? t('Amazon print') : t('Lulu print')}</button>
@@ -248,7 +248,7 @@ export const EbookPublishing: React.FC = () => {
                 <p className="text-xs font-bold text-slate-900">{t('Official help')}</p>
                 <ul className="mt-1.5 space-y-1">
                   {HARDCOPY_HELP.filter((h) => scope === 'print' || h.store === scope).map((h) => (
-                    <li key={h.href}><a href={h.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline">{h.label}<ExternalLink className="h-3 w-3" aria-hidden /></a></li>
+                    <li key={h.href}><a href={h.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline">{t(h.label)}<ExternalLink className="h-3 w-3" aria-hidden /></a></li>
                   ))}
                 </ul>
               </div>

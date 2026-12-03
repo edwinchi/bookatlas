@@ -1,13 +1,29 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Clock, FileText, Flame, Highlighter, Library, Loader2, Lock, Share2, StickyNote, Target, Trophy, Users } from 'lucide-react';
 import type { AchievementsView, useEbookApi } from '../ebook/ebookApi';
-import { rich, useT } from '../../i18n';
+import { rich, tk, useT } from '../../i18n';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   'book-open': BookOpen, flame: Flame, 'file-text': FileText, library: Library, clock: Clock, trophy: Trophy,
   highlighter: Highlighter, 'sticky-note': StickyNote, share: Share2, users: Users,
 };
 const GOALS = [10, 15, 20, 30, 45, 60];
+/** The server names achievements in English; their Dutch and French come from these keys (same id as the server). */
+const TEXT: Record<string, [string, string]> = {
+  'first-pages': [tk('First pages'), tk('Read for the first time in the BooksAtlas Reader.')],
+  'streak-3': [tk('Three in a row'), tk('Read on 3 days in a row.')],
+  'streak-7': [tk('A week of reading'), tk('Read on 7 days in a row.')],
+  'streak-30': [tk('Reading habit'), tk('Read on 30 days in a row.')],
+  'pages-100': [tk('100 pages'), tk('Read about 100 pages (25,000 words).')],
+  'pages-1000': [tk('1,000 pages'), tk('Read about 1,000 pages.')],
+  'hours-10': [tk('Ten hours'), tk('Spend 10 hours (600 minutes) reading.')],
+  'finished-1': [tk('The end'), tk('Finish your first book.')],
+  'finished-5': [tk('Five books'), tk('Finish 5 books.')],
+  highlighter: [tk('Highlighter'), tk('Highlight 10 passages.')],
+  'first-note': [tk('Margin notes'), tk('Write your first note.')],
+  sharer: [tk('Generous reader'), tk('Share a highlight or note with other readers.')],
+  'book-club': [tk('Book club'), tk('Join or start a reading group.')],
+};
 
 /** Reader Phase 3 (cycle 10): the daily reading goal and achievements, worked out from the reader's own reading. */
 export function ReaderAchievements({ api }: { api: ReturnType<typeof useEbookApi> }) {
@@ -63,8 +79,8 @@ export function ReaderAchievements({ api }: { api: ReturnType<typeof useEbookApi
                     {a.unlocked ? <Icon className="h-3.5 w-3.5" /> : <Lock className="h-3 w-3" />}
                   </span>
                   <div className="min-w-0">
-                    <p className={`text-[11px] font-bold ${a.unlocked ? 'text-slate-900' : 'text-slate-600'}`}>{a.title}</p>
-                    <p className="text-[10px] leading-snug text-slate-500">{a.description}</p>
+                    <p className={`text-[11px] font-bold ${a.unlocked ? 'text-slate-900' : 'text-slate-600'}`}>{TEXT[a.id] ? t(TEXT[a.id][0]) : a.title}</p>
+                    <p className="text-[10px] leading-snug text-slate-500">{TEXT[a.id] ? t(TEXT[a.id][1]) : a.description}</p>
                     {!a.unlocked && a.target > 1 && <p className="mt-1 text-[10px] font-semibold text-slate-600">{formatNumber(a.current)} / {formatNumber(a.target)}</p>}
                   </div>
                 </div>

@@ -26,12 +26,12 @@ export const PrintCalculator: React.FC<{
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="text-xs font-semibold text-slate-700">{t('Trim size')}
             <SelectBox className={field} value={trimSize} onChange={(e) => onChange({ trimSize: e.target.value as TrimSizeId, paper, pageCount })}>
-              {TRIM_SIZES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+              {TRIM_SIZES.map((s) => <option key={s.id} value={s.id}>{t(s.label)}</option>)}
             </SelectBox>
           </label>
           <label className="text-xs font-semibold text-slate-700">{t('Paper')}
             <SelectBox className={field} value={paper} onChange={(e) => onChange({ trimSize, paper: e.target.value as PaperId, pageCount })}>
-              {PAPERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              {PAPERS.map((p) => <option key={p.id} value={p.id}>{t(p.label)}</option>)}
             </SelectBox>
           </label>
           <label className="text-xs font-semibold text-slate-700">{t('Pages after layout')}

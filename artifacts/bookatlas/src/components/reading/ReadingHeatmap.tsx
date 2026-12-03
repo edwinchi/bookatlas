@@ -108,10 +108,10 @@ export function ReadingHeatmap({ activity, now = new Date() }: { activity: Activ
         )}
       </Tooltip.Provider>
       <div className="mt-2 flex justify-end"><Legend /></div>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{t('Minutes read by day of the week and hour')}</caption>
         <tbody>{cells.filter((c) => c.readingMinutes > 0).map((c) => <tr key={`${c.weekday}-${c.hour}`}><th scope="row">{t(WEEKDAY_NAMES[c.weekday]!)} {hourLabel(c.hour)}</th><td>{buildTooltip({ minutesRead: c.readingMinutes, wordsRead: c.wordsRead })}</td></tr>)}</tbody>
-      </table>
+      </table></div>
       <Dialog.Root open={!!detail} onOpenChange={(o) => { if (!o) setDetail(null); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-[60] bg-slate-950/40" />

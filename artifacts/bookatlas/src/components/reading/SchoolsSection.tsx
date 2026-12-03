@@ -262,7 +262,7 @@ export function SchoolsSection() {
   return (
     <div className="space-y-4">
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
           <p className="flex items-center gap-2 text-sm font-bold text-slate-900"><GraduationCap className="h-4 w-4 text-indigo-600" aria-hidden />{t('Teachers and team leads')}</p>
           <p className="mt-1 text-sm text-slate-600">{t('Make a class or a team, share its code, pick the books and follow everyone’s progress.')}</p>

@@ -193,7 +193,7 @@ export default function PricingPage() {
               <Section title={binding === 'hardcover' ? t('Hardcover: size, paper and pages') : t('Paperback: size, paper and pages')}>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <label className={label}>{t('Trim size')}
-                    <SelectBox className={field} value={trimSize} onChange={(e) => setTrimSize(e.target.value as TrimSizeId)}>{TRIM_SIZES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</SelectBox>
+                    <SelectBox className={field} value={trimSize} onChange={(e) => setTrimSize(e.target.value as TrimSizeId)}>{TRIM_SIZES.map((s) => <option key={s.id} value={s.id}>{t(s.label)}</option>)}</SelectBox>
                   </label>
                   <label className={label}>{t('Paper and ink')}
                     <SelectBox className={field} value={paper} onChange={(e) => setPaper(e.target.value as PaperId)}>{PAPERS.map((p) => <option key={p.id} value={p.id}>{PAPER_LABEL[p.id] ? t(PAPER_LABEL[p.id]) : p.label}</option>)}</SelectBox>

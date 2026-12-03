@@ -43,8 +43,8 @@ export function NarrationQueue({ api }: { api: ReturnType<typeof useEbookApi> })
 
   return (
     <section aria-labelledby="narration-queue" className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/40 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="narration-queue" className="flex items-center gap-2 font-serif text-lg font-bold text-slate-900"><Headphones className="h-5 w-5 text-amber-600" aria-hidden />{t('Audiobook narration orders')}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="narration-queue" className="flex min-w-0 items-center gap-2 font-serif text-lg font-bold text-slate-900"><Headphones className="h-5 w-5 text-amber-600" aria-hidden />{t('Audiobook narration orders')}</h2>
         <button type="button" onClick={() => void load()} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"><RefreshCw className="h-3.5 w-3.5" aria-hidden />{t('Refresh')}</button>
       </div>
       {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
