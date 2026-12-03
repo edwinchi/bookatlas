@@ -5,6 +5,7 @@
  * that workflow file. EBOOK_CHECK_REPO (e.g. "edwinchi/bookatlas") turns this on.
  */
 import { createPublicKey, verify, type JsonWebKeyInput } from 'node:crypto';
+import { waitUntil } from '@vercel/functions';
 
 export const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 export const WORKER_AUDIENCE = 'booksatlas-epubcheck';
@@ -52,4 +53,23 @@ export async function isGithubWorker(token: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Starts the EPUBCheck workflow now instead of waiting for GitHub's schedule, which runs late or not at all.
+ * Needs GITHUB_DISPATCH_TOKEN: a fine-grained token for this repository with "Actions: read and write" only.
+ * Without it, or if GitHub refuses, the schedule and the 2-hour fallback (service.ts) still apply.
+ */
+export function startCheckRun() {
+  const token = process.env.GITHUB_DISPATCH_TOKEN?.trim();
+  const repo = checkRepo();
+  if (!token || !repo) return;
+  const run = fetch(`https://api.github.com/repos/${repo}/actions/workflows/epubcheck.yml/dispatches`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'content-type': 'application/json', 'user-agent': 'booksatlas-api' },
+    body: JSON.stringify({ ref: 'main' }),
+    signal: AbortSignal.timeout(8000),
+  }).then((r) => { if (!r.ok) console.warn(`EPUBCheck workflow not started: GitHub answered ${r.status}`); })
+    .catch(() => undefined);
+  waitUntil(run);
 }

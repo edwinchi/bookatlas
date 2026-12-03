@@ -7,6 +7,7 @@ import { decodeImage, downscale, encodeJpeg, imageSize } from './images.js';
 import { hasPurchase } from '../payments/purchases.js';
 import { readinessPackage, type ReadinessPackage } from './readiness.js';
 import type { ServerLang } from '@workspace/bookatlas-catalog/server-text';
+import { startCheckRun } from './githubWorker.js';
 import { logger } from '../../lib/logger.js';
 import { RULES, type EpubcheckMessage } from './rules.js';
 import { previewChapters, readerContent, sampleChapters, type ReaderContent } from './content.js';
@@ -121,6 +122,7 @@ async function runPreparation(row: Submission, source: Uint8Array, epubcheck: Ep
   const prepared = await putFile(preparedKey(row.id), result.epub, 'application/epub+zip');
   const cover = result.frontCover ? await putFile(coverKey(row.id), result.frontCover, 'image/jpeg') : undefined;
   const blocked = result.report.summary.errors > 0;
+  if (!blocked && workerConfigured()) startCheckRun();
   return saveSubmission(row, {
     status: blocked ? 'needs_author' : workerConfigured() ? 'checking' : 'ready',
     lease_until: null,
@@ -253,7 +255,16 @@ export async function submissionFile(who: Identity, id: string, file: 'epub' | '
   return { bytes: await getPart(file === 'epub' ? preparedKey(id) : coverKey(id), part), contentType: 'application/octet-stream' };
 }
 
-export const listFor = async (who: Identity) => (await listSubmissions(who.role === 'admin' ? undefined : who.id)).map((r) => view(r, who));
+/**
+ * A book waiting for EPUBCheck longer than this goes on to review without it (2026-12-03): GitHub runs scheduled
+ * jobs late or not at all, and a book must never be stuck. Its card then says EPUBCheck did not run.
+ */
+export const CHECK_PATIENCE_MS = 2 * 3_600_000;
+export const staleCheck = (r: Pick<Submission, 'status' | 'lease_until' | 'updated_at'>, now = Date.now()) =>
+  r.status === 'checking' && (!r.lease_until || Date.parse(r.lease_until) < now) && now - Date.parse(r.updated_at) > CHECK_PATIENCE_MS;
+const settleStaleChecks = (rows: Submission[]) => Promise.all(rows.map((r) => (staleCheck(r) ? saveSubmission(r, { status: 'ready', lease_until: null }) : r)));
+
+export const listFor = async (who: Identity) => (await settleStaleChecks(await listSubmissions(who.role === 'admin' ? undefined : who.id))).map((r) => view(r, who));
 export const getFor = async (who: Identity, id: string) => view(owned(await loadSubmission(id), who), who);
 
 // --- Worker ----------------------------------------------------------------------------------
@@ -288,6 +299,7 @@ export async function recordCheck(id: string, sha: string, messages: EpubcheckMe
   if (failed && result.report.rounds.length && round < MAX_CHECK_ROUNDS) {
     const next = await putFile(preparedKey(id), result.epub, 'application/epub+zip');
     const report = { ...result.report, rounds: [...(row.data.report?.rounds ?? []), ...result.report.rounds.map((r) => ({ ...r, round: r.round + 100 * round }))] };
+    startCheckRun();
     return saveSubmission(row, { status: 'checking', lease_until: null, data: { prepared: next, report, epubcheck: { round, ran: true, messages, checkedAt: new Date().toISOString() } } });
   }
   const report = { ...result.report, rounds: row.data.report?.rounds ?? [], bytes: row.data.report?.bytes ?? result.report.bytes, sha256: row.data.prepared.sha256 };

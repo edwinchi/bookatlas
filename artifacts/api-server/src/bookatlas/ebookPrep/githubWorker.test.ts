@@ -36,3 +36,13 @@ test('a token not signed by GitHub is refused, even with the right claims', asyn
     delete process.env.EBOOK_CHECK_REPO;
   }
 });
+
+test('a book waiting for EPUBCheck more than 2 hours goes on to review; one being checked right now does not', async () => {
+  const { staleCheck } = await import('./service.js');
+  const now = Date.parse('2026-12-03T12:00:00Z');
+  const ago = (h: number) => new Date(now - h * 3_600_000).toISOString();
+  assert.equal(staleCheck({ status: 'checking', lease_until: null, updated_at: ago(3) }, now), true);
+  assert.equal(staleCheck({ status: 'checking', lease_until: null, updated_at: ago(1) }, now), false, 'still within the 2 hours');
+  assert.equal(staleCheck({ status: 'checking', lease_until: new Date(now + 60_000).toISOString(), updated_at: ago(3) }, now), false, 'a worker holds it');
+  assert.equal(staleCheck({ status: 'ready', lease_until: null, updated_at: ago(30) }, now), false);
+});
