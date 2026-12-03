@@ -1,6 +1,7 @@
 import type { EpubChapter, EpubImage } from './epubBuilder';
 import { blocksOf, blocksToHtml, chromeFilter, isPicturePage, linesOf, type PageText } from './pdfLayout';
 import { finishReport, inspectFront, splitChapters, toXhtml, type ConversionReport } from './structure';
+import { t } from '../../../i18n/core';
 
 type Progress = (fraction: number, label: string) => void;
 
@@ -65,7 +66,7 @@ async function browserPdfJs(): Promise<PdfJs> {
  * a picture becomes the cover; other picture-only pages are reported.
  */
 export async function fromPdf(data: ArrayBuffer, formYear: number, onProgress: Progress, opts: { pdfjs?: PdfJs; render?: PageRenderer } = {}): Promise<{ chapters: EpubChapter[]; images: EpubImage[]; cover?: EpubImage; report: ConversionReport }> {
-  onProgress(0.02, 'Opening the PDF…');
+  onProgress(0.02, t('Opening the PDF…'));
   const pdfjs = opts.pdfjs ?? await browserPdfJs();
   const render = opts.render ?? canvasRenderer;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(data), useSystemFonts: true, isEvalSupported: false }).promise;
@@ -90,7 +91,7 @@ export async function fromPdf(data: ArrayBuffer, formYear: number, onProgress: P
     const pageText: PageText = { width: viewport.width, height: viewport.height, items, images };
     if (isPicturePage(pageText)) {
       if (n === 1 && !cover) {
-        onProgress(0.05, 'Taking the cover from the first page…');
+        onProgress(0.05, t('Taking the cover from the first page…'));
         const jpeg = await render(page, 2560).catch(() => null);
         if (jpeg) cover = { name: 'cover', mediaType: 'image/jpeg', data: jpeg };
       } else pictureOnly += 1;
@@ -99,14 +100,14 @@ export async function fromPdf(data: ArrayBuffer, formYear: number, onProgress: P
     }
     pages.push({ page: pageText, lines: linesOf(pageText, n) });
     page.cleanup();
-    onProgress(0.05 + 0.8 * (n / doc.numPages), `Reading page ${n} of ${doc.numPages}…`);
+    onProgress(0.05 + 0.8 * (n / doc.numPages), t('Reading page {n} of {total}…', { n, total: doc.numPages }));
   }
   await doc.destroy();
-  if (pictureOnly) notes.push(`${pictureOnly} page(s) contained only a picture and no text; pictures inside a PDF are not carried over. Upload a Word file instead if you need them.`);
+  if (pictureOnly) notes.push(t('{n} page(s) contained only a picture and no text; pictures inside a PDF are not carried over. Upload a Word file instead if you need them.', { n: pictureOnly }));
   const words = pages.reduce((n, p) => n + p.lines.length, 0);
-  if (!words) throw new Error('This PDF has no selectable text (it may be scanned). Upload the Word file or an EPUB instead.');
+  if (!words) throw new Error(t('This PDF has no selectable text (it may be scanned). Upload the Word file or an EPUB instead.'));
 
-  onProgress(0.87, 'Rebuilding paragraphs and chapters…');
+  onProgress(0.87, t('Rebuilding paragraphs and chapters…'));
   const keep = chromeFilter(pages);
   const lines = pages.flatMap(({ page, lines }) => lines.filter((l) => keep(l, page)));
   const blocks = blocksOf(lines);
@@ -118,11 +119,11 @@ export async function fromPdf(data: ArrayBuffer, formYear: number, onProgress: P
     for (const b of blocks) if (b.page <= lastFrontPage) b.kind = 'p';
   }
   const { front, chapters, droppedContents } = splitChapters(blocksToHtml(blocks));
-  if (droppedContents) notes.push('The table of contents pages were replaced by a clickable one built from your headings.');
-  notes.push('Text was reflowed from the PDF: check headings, italics and special layouts in the preview before publishing.');
+  if (droppedContents) notes.push(t('The table of contents pages were replaced by a clickable one built from your headings.'));
+  notes.push(t('Text was reflowed from the PDF: check headings, italics and special layouts in the preview before publishing.'));
   const frontInfo = inspectFront(front);
   const frontXhtml = toXhtml(front);
   const all: EpubChapter[] = /\S/.test(frontXhtml.replace(/<[^>]+>/g, '')) ? [{ title: '', level: 2, xhtml: frontXhtml }, ...chapters] : chapters;
-  onProgress(0.92, `Found ${chapters.length} chapters…`);
+  onProgress(0.92, t('Found {n} chapters…', { n: chapters.length }));
   return { chapters: all, images: [], cover, report: finishReport('pdf', chapters, [], cover, frontInfo, formYear, notes) };
 }

@@ -49,5 +49,7 @@
   "\"{quote}\"": "“{quote}”",
   "Saved Reflection": "Opgeslagen notitie",
   "© 2026 Atlantean Globals Services (Zwolle, Netherlands) | W3C EPUB3 & DRM Verified": "© 2026 Atlantean Globals Services (Zwolle, Nederland) | W3C EPUB3 en DRM geverifieerd",
-  "Exported for: {email}": "Gemaakt voor: {email}"
+  "Exported for: {email}": "Gemaakt voor: {email}",
+  "carousel": "carrousel",
+  "slide": "dia"
 }

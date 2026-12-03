@@ -5,6 +5,8 @@
  * estimate from sentence and word length, not an official level such as AVI or CLIB (those come from tested
  * assessments); the book page says so. Tested in readingLevel.test.ts.
  */
+import { t, tk } from '../../i18n/core';
+
 export type LevelLang = 'en' | 'nl' | 'fr' | 'de' | 'es';
 
 const COMMON: Record<LevelLang, string[]> = {
@@ -51,13 +53,13 @@ export function readingEase(wordsPerSentence: number, syllablesPerWord: number, 
 }
 
 const BANDS: { min: number; label: string; ages: string; groep?: string }[] = [
-  { min: 90, label: 'Very easy', ages: '6–8', groep: 'groep 3–4' },
-  { min: 80, label: 'Easy', ages: '8–10', groep: 'groep 5–6' },
-  { min: 70, label: 'Fairly easy', ages: '10–12', groep: 'groep 7–8' },
-  { min: 60, label: 'Standard', ages: '12–15', groep: 'first years of secondary school' },
-  { min: 50, label: 'Fairly hard', ages: '15–18' },
-  { min: 30, label: 'Hard', ages: 'adult readers' },
-  { min: 0, label: 'Very hard', ages: 'specialist readers' },
+  { min: 90, label: tk('Very easy'), ages: '6–8', groep: 'groep 3–4' },
+  { min: 80, label: tk('Easy'), ages: '8–10', groep: 'groep 5–6' },
+  { min: 70, label: tk('Fairly easy'), ages: '10–12', groep: 'groep 7–8' },
+  { min: 60, label: tk('Standard'), ages: '12–15', groep: tk('first years of secondary school') },
+  { min: 50, label: tk('Fairly hard'), ages: '15–18' },
+  { min: 30, label: tk('Hard'), ages: tk('adult readers') },
+  { min: 0, label: tk('Very hard'), ages: tk('specialist readers') },
 ];
 
 export interface ReadingLevel { lang: LevelLang; ease: number; label: string; /** "6–8", or who it suits ("adult readers"). */ ages: string; /** For whom, ready to show: "readers aged 6–8" or "adult readers". */ who: string; groep?: string; words: number }
@@ -73,7 +75,10 @@ export function readingLevel(paragraphs: string[], hint?: string): ReadingLevel 
   const syl = words.reduce((n, w) => n + syllables(w, lang), 0);
   const ease = readingEase(words.length / sentences, syl / words.length, lang);
   const band = BANDS.find((b) => ease >= b.min)!;
-  return { lang, ease, label: band.label, ages: band.ages, who: /^\d/.test(band.ages) ? `readers aged ${band.ages}` : band.ages, groep: lang === 'nl' ? band.groep : undefined, words: words.length };
+  // The band's words in the site's language (the Dutch school groups "groep 3–4" stay as they are).
+  const ages = /^\d/.test(band.ages) ? band.ages : t(band.ages);
+  const groep = lang === 'nl' && band.groep ? (band.groep.startsWith('groep') ? band.groep : t(band.groep)) : undefined;
+  return { lang, ease, label: t(band.label), ages, who: /^\d/.test(band.ages) ? t('readers aged {ages}', { ages: band.ages }) : ages, groep, words: words.length };
 }
 
 function hintLang(hint?: string): LevelLang | null {

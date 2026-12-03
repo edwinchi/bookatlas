@@ -1,4 +1,5 @@
 import type { ClassReport } from '../ebook/ebookApi';
+import { formatDate, t } from '../../i18n/core';
 
 /**
  * Teacher reports (Reading Intelligence phase 5, owner request 2026-11-25): the class report as a table, a CSV
@@ -6,18 +7,18 @@ import type { ClassReport } from '../ebook/ebookApi';
  */
 const shortDate = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-  return new Date(Date.UTC(y!, m! - 1, d!)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return formatDate(new Date(Date.UTC(y!, m! - 1, d!)), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 };
-export const weekLabel = (start: string) => `Week of ${shortDate(start)}`;
+export const weekLabel = (start: string) => t('Week of {date}', { date: shortDate(start) });
 
 /** The report as columns and rows: member, each book's progress, each quiz score, minutes per week, total. */
 export function reportTable(r: ClassReport) {
   const head = [
-    'Member',
+    t('Member'),
     ...r.books.map((b) => `${b.title} (%)`),
-    ...r.quizzes.map((q) => `Quiz: ${q.chapterTitle} (%)`),
-    ...r.weeks.map((w) => `${weekLabel(w)} (min)`),
-    'Total (min)', 'Books finished', 'Last read',
+    ...r.quizzes.map((q) => t('Quiz: {chapter} (%)', { chapter: q.chapterTitle })),
+    ...r.weeks.map((w) => t('{week} (min)', { week: weekLabel(w) })),
+    t('Total (min)'), t('Books finished'), t('Last read'),
   ];
   const rows = r.rows.map((m) => [
     m.name,
@@ -42,7 +43,7 @@ export function reportCsv(r: ClassReport) {
 }
 
 export const reportFileName = (r: ClassReport, ext: 'csv' | 'pdf') =>
-  `${r.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'class'}-report-${r.generatedAt.slice(0, 10)}.${ext}`;
+  `${r.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || t('filename::class')}-${t('filename::report')}-${r.generatedAt.slice(0, 10)}.${ext}`;
 
 /** A PDF of the report (landscape A4), built in the browser. */
 export async function reportPdf(r: ClassReport) {
@@ -52,9 +53,13 @@ export async function reportPdf(r: ClassReport) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
   doc.text(r.name, M, M + 4);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(100);
-  const t = r.totals;
-  doc.text(`${r.kind === 'team' ? 'Team' : 'Class'} report · ${r.teacher} · ${shortDate(r.generatedAt)} · ${r.rows.length} members${t ? ` · average progress ${t.averageProgress}%${t.quizAverage !== null ? ` · quiz average ${t.quizAverage}%` : ''}` : ''}`, M, M + 20);
-  doc.text('BooksAtlas · Read smarter → Schools and teams', M, H - 18);
+  const tot = r.totals;
+  const facts = [
+    r.kind === 'team' ? t('Team report') : t('Class report'), r.teacher, shortDate(r.generatedAt), t('{n} members', { n: r.rows.length }),
+    ...(tot ? [t('average progress {n}%', { n: tot.averageProgress }), ...(tot.quizAverage !== null ? [t('quiz average {n}%', { n: tot.quizAverage })] : [])] : []),
+  ];
+  doc.text(facts.join(' · '), M, M + 20);
+  doc.text(t('BooksAtlas · Read smarter → Schools and teams'), M, H - 18);
   const { head, rows } = reportTable(r);
   // The member column is wider; the others share the rest of the page.
   const first = 130;

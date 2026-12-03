@@ -3,6 +3,7 @@ import type { CheckpointBand, CheckpointQuestion, CheckpointReason } from '../re
 import { useAuth } from '@clerk/react';
 import { useRef } from 'react';
 import type { SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
+import { t } from '../../i18n/core';
 
 export type SubmissionStatus = 'uploading' | 'preparing' | 'checking' | 'ready' | 'needs_author' | 'published' | 'rejected';
 export interface Finding { rule: string; severity: 'error' | 'warning' | 'info'; message: string; fixable: boolean }
@@ -181,7 +182,7 @@ export function useEbookApi() {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      throw new EbookApiError(body.error ?? `Request failed (${res.status}).`, res.status, body.fields);
+      throw new EbookApiError(body.error ?? t('Request failed ({status}).', { status: res.status }), res.status, body.fields);
     }
     return res;
   };
@@ -379,7 +380,7 @@ const COVER_BYTES = 4 * 1024 * 1024;
 async function coverForUpload(file: File): Promise<Blob> {
   if (['image/jpeg', 'image/png'].includes(file.type) && file.size <= COVER_BYTES) return file;
   let bitmap: ImageBitmap;
-  try { bitmap = await createImageBitmap(file); } catch { throw new EbookApiError('Use a JPEG or PNG image for the cover.', 415); }
+  try { bitmap = await createImageBitmap(file); } catch { throw new EbookApiError(t('Use a JPEG or PNG image for the cover.'), 415); }
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
@@ -389,7 +390,7 @@ async function coverForUpload(file: File): Promise<Blob> {
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
     if (blob && blob.size <= COVER_BYTES) return blob;
   }
-  throw new EbookApiError('The cover is too large to upload. Export it as a JPEG under 4 MB.', 413);
+  throw new EbookApiError(t('The cover is too large to upload. Export it as a JPEG under 4 MB.'), 413);
 }
 
 export function saveBlob(blob: Blob, fileName: string) {

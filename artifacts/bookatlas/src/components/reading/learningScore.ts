@@ -7,6 +7,8 @@
  * - Focus: Fast Read sessions read to the end, with few pauses and jumps back.
  * A part without data yet is left out and the others count for more. Pure, tested in learningScore.test.ts.
  */
+import { tk } from '../../i18n/core';
+
 export type PartId = 'comprehension' | 'retention' | 'consistency' | 'focus';
 export const WEIGHTS: Record<PartId, number> = { comprehension: 40, retention: 25, consistency: 20, focus: 15 };
 
@@ -29,11 +31,13 @@ export function learningScore(i: LearningInputs) {
   return { score, parts, weakest, measured: known.length };
 }
 
-export const scoreBand = (s: number) => (s >= 85 ? 'Excellent' : s >= 70 ? 'Strong' : s >= 50 ? 'Growing' : 'Getting started');
+/** English, marked for translation: show it with t(scoreBand(s)). */
+export const scoreBand = (s: number) => (s >= 85 ? tk('Excellent') : s >= 70 ? tk('Strong') : s >= 50 ? tk('Growing') : tk('Getting started'));
 
+/** English, marked for translation: shown with t(PART_TEXT[id].name) and so on. */
 export const PART_TEXT: Record<PartId, { name: string; how: string; tip: string }> = {
-  comprehension: { name: 'Comprehension', how: 'Your checkpoint and quiz scores.', tip: 'Take the quick checkpoint at the end of a chapter, and slow down a little where the scores dip.' },
-  retention: { name: 'Retention', how: 'Flashcards you still remember.', tip: 'Review your due flashcards for a few minutes a day; each card comes back just before you would forget it.' },
-  consistency: { name: 'Consistency', how: 'Days you read in the last four weeks.', tip: 'A little every day beats a lot once a week: try ten minutes at the same time each day.' },
-  focus: { name: 'Focus', how: 'Fast Read sessions read to the end, with few pauses.', tip: 'Choose a slightly slower Fast Read speed so you can read to the end without stopping.' },
+  comprehension: { name: tk('Comprehension'), how: tk('Your checkpoint and quiz scores.'), tip: tk('Take the quick checkpoint at the end of a chapter, and slow down a little where the scores dip.') },
+  retention: { name: tk('Retention'), how: tk('Flashcards you still remember.'), tip: tk('Review your due flashcards for a few minutes a day; each card comes back just before you would forget it.') },
+  consistency: { name: tk('Consistency'), how: tk('Days you read in the last four weeks.'), tip: tk('A little every day beats a lot once a week: try ten minutes at the same time each day.') },
+  focus: { name: tk('score::Focus'), how: tk('Fast Read sessions read to the end, with few pauses.'), tip: tk('Choose a slightly slower Fast Read speed so you can read to the end without stopping.') },
 };

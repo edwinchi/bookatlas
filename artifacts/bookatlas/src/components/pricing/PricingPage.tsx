@@ -25,6 +25,11 @@ const VAT = [
   { id: '5.5', label: tk('France (5.5%)') }, { id: '4', label: tk('Spain or Italy (4%)') }, { id: '0', label: tk('United Kingdom or outside the EU (0%)') },
 ];
 
+/** The paper names from the catalogue, in the reader's language (the ids stay as they are). */
+const PAPER_LABEL: Record<PaperId, string> = {
+  white: tk('White paper, black ink'), cream: tk('Cream paper, black ink'), color: tk('White paper, premium colour'),
+};
+
 const field = 'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-indigo-500';
 const label = 'block text-xs font-semibold text-slate-700';
 const PUBLISH_HREF = `${import.meta.env.BASE_URL}user-portal?view=publish`;
@@ -191,7 +196,7 @@ export default function PricingPage() {
                     <SelectBox className={field} value={trimSize} onChange={(e) => setTrimSize(e.target.value as TrimSizeId)}>{TRIM_SIZES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</SelectBox>
                   </label>
                   <label className={label}>{t('Paper and ink')}
-                    <SelectBox className={field} value={paper} onChange={(e) => setPaper(e.target.value as PaperId)}>{PAPERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</SelectBox>
+                    <SelectBox className={field} value={paper} onChange={(e) => setPaper(e.target.value as PaperId)}>{PAPERS.map((p) => <option key={p.id} value={p.id}>{PAPER_LABEL[p.id] ? t(PAPER_LABEL[p.id]) : p.label}</option>)}</SelectBox>
                   </label>
                   <label className={label}>{t('Pages after layout')}
                     <input className={field} type="number" min={24} max={800} value={pages || ''} onChange={(e) => setPages(Number(e.target.value))} />

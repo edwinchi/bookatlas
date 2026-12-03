@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { DatabaseZap, Loader2 } from 'lucide-react';
+import { useT, LOCALES } from '../../i18n';
 
 const PART_BYTES = 3 * 1024 * 1024;
 
@@ -38,6 +39,8 @@ export function onixParts(text: string): string[] {
 /** Admins load distributor feeds (CSV or ONIX 3.0); titles are listed, not sold, until files are delivered. */
 export const FeedImport: React.FC = () => {
   const { getToken } = useAuth();
+  const { t, lang } = useT();
+  const loc = lang === 'en' ? undefined : LOCALES[lang];
   const [state, setState] = useState<{ busy: boolean; done: number; total: number; imported: number; errors: { record: string; reason: string }[]; message: string }>(
     { busy: false, done: 0, total: 0, imported: 0, errors: [], message: '' });
 
@@ -45,7 +48,7 @@ export const FeedImport: React.FC = () => {
     const onix = /\.(xml|onix)$/i.test(file.name);
     const text = await file.text();
     const parts = onix ? onixParts(text) : csvParts(text);
-    if (!parts.length) { setState((s) => ({ ...s, message: 'No records found in this file.' })); return; }
+    if (!parts.length) { setState((s) => ({ ...s, message: t('No records found in this file.') })); return; }
     setState({ busy: true, done: 0, total: parts.length, imported: 0, errors: [], message: '' });
     let imported = 0;
     const errors: { record: string; reason: string }[] = [];
@@ -57,25 +60,23 @@ export const FeedImport: React.FC = () => {
         headers: { 'Content-Type': onix ? 'application/xml' : 'text/csv', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) { setState((s) => ({ ...s, busy: false, message: body.error ?? `Part ${i + 1} failed (${res.status}).` })); return; }
+      if (!res.ok) { setState((s) => ({ ...s, busy: false, message: body.error ?? t('Part {n} failed ({status}).', { n: i + 1, status: res.status }) })); return; }
       imported += body.imported ?? 0;
       errors.push(...(body.errors ?? []));
       setState((s) => ({ ...s, done: i + 1, imported, errors: errors.slice(0, 50) }));
     }
-    setState((s) => ({ ...s, busy: false, message: `Imported ${imported.toLocaleString()} titles${errors.length ? `; ${errors.length.toLocaleString()} records need attention` : ''}.` }));
+    setState((s) => ({ ...s, busy: false, message: errors.length ? t('Imported {n} titles; {count} records need attention.', { n: imported.toLocaleString(loc), count: errors.length.toLocaleString(loc) }) : t('Imported {n} titles.', { n: imported.toLocaleString(loc) }) }));
   };
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-slate-900"><DatabaseZap className="h-5 w-5 text-indigo-600" aria-hidden />Import a distributor feed</h2>
+      <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-slate-900"><DatabaseZap className="h-5 w-5 text-indigo-600" aria-hidden />{t('Import a distributor feed')}</h2>
       <p className="mt-1 text-xs text-slate-600">
-        ONIX 3.0 (.xml, reference tags) or CSV with the columns isbn, title, author, price and optionally subtitle, narrator, format, language,
-        categories (BISAC or Thema codes, separated by |), description, cover_url, publisher, publish_date, page_count, duration_minutes, tags.
-        Titles are listed as "Coming soon" until the distributor delivers the files.
+        {t('ONIX 3.0 (.xml, reference tags) or CSV with the columns isbn, title, author, price and optionally subtitle, narrator, format, language, categories (BISAC or Thema codes, separated by |), description, cover_url, publisher, publish_date, page_count, duration_minutes, tags. Titles are listed as "Coming soon" until the distributor delivers the files.')}
       </p>
       <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500">
         {state.busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-        {state.busy ? `Importing part ${state.done + 1} of ${state.total}…` : 'Choose a feed file'}
+        {state.busy ? t('Importing part {n} of {total}…', { n: state.done + 1, total: state.total }) : t('Choose a feed file')}
         <input type="file" accept=".csv,.xml,.onix,text/csv,application/xml" className="hidden" disabled={state.busy}
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(f); }} />
       </label>

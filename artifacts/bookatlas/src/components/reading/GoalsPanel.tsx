@@ -2,23 +2,25 @@ import React, { useEffect, useState } from 'react';
 import * as Switch from '@radix-ui/react-switch';
 import { Bell, CalendarCheck, Mail } from 'lucide-react';
 import { useEbookApi, type ReadingEmails, type ReadingStats } from '../ebook/ebookApi';
+import { useT } from '../../i18n';
 
 const DEFAULT_GOAL = 15;
 
 /** The last seven days against the daily goal: a full dot when the goal was met, a ring when there was some reading. */
 function WeekStrip({ days, goal }: { days: { day: string; minutes: number }[]; goal: number }) {
+  const { t, formatDate } = useT();
   const week = days.slice(-7);
   const met = week.filter((d) => d.minutes >= goal).length;
   return (
     <div>
-      <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900"><CalendarCheck className="h-4 w-4 text-indigo-600" aria-hidden />This week: goal met on {met} of 7 days</p>
-      <ol className="mt-2 grid grid-cols-7 gap-1.5" aria-label={`Goal of ${goal} minutes met on ${met} of the last 7 days`}>
+      <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900"><CalendarCheck className="h-4 w-4 text-indigo-600" aria-hidden />{t('This week: goal met on {met} of 7 days', { met })}</p>
+      <ol className="mt-2 grid grid-cols-7 gap-1.5" aria-label={t('Goal of {goal} minutes met on {met} of the last 7 days', { goal, met })}>
         {week.map((d) => {
           const [y, m, dd] = d.day.split('-').map(Number);
-          const name = new Date(Date.UTC(y!, m! - 1, dd!)).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+          const name = formatDate(new Date(Date.UTC(y!, m! - 1, dd!)), { weekday: 'short', timeZone: 'UTC' });
           const state = d.minutes >= goal ? 'bg-emerald-500 text-white ring-emerald-500' : d.minutes > 0 ? 'bg-white text-indigo-700 ring-indigo-400' : 'bg-slate-50 text-slate-400 ring-slate-200';
           return (
-            <li key={d.day} className="flex flex-col items-center gap-1" title={`${name}: ${d.minutes} min`}>
+            <li key={d.day} className="flex flex-col items-center gap-1" title={t('{day}: {n} min', { day: name, n: d.minutes })}>
               <span className={`grid h-9 w-9 place-items-center rounded-full text-[11px] font-bold tabular-nums ring-2 ${state}`}>{d.minutes}</span>
               <span className="text-[10px] font-semibold text-slate-500">{name}</span>
             </li>
@@ -44,6 +46,7 @@ function EmailSwitch({ checked, onChange, disabled, icon: Icon, title, note, tes
 /** Reading goals and reminders (Reading Intelligence phase 5): the week against the goal, and opt-in e-mails. */
 export function GoalsPanel({ stats }: { stats: ReadingStats }) {
   const api = useEbookApi();
+  const { t } = useT();
   const [goal, setGoal] = useState(DEFAULT_GOAL);
   const [emails, setEmails] = useState<ReadingEmails | null>(null);
   const [error, setError] = useState('');
@@ -55,19 +58,19 @@ export function GoalsPanel({ stats }: { stats: ReadingStats }) {
     setError('');
     const before = emails;
     if (emails) setEmails({ ...emails, ...body });
-    try { setEmails(await api.setReadingEmails(body)); } catch (e) { setEmails(before); setError(e instanceof Error ? e.message : 'That did not save. Please retry.'); }
+    try { setEmails(await api.setReadingEmails(body)); } catch (e) { setEmails(before); setError(e instanceof Error ? e.message : t('That did not save. Please retry.')); }
   };
   return (
     <div className="grid gap-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200 lg:grid-cols-2" data-testid="goals-panel">
       <WeekStrip days={stats.last30} goal={goal} />
       <div className="space-y-2">
-        <p className="text-xs font-bold text-slate-900">Reminders by e-mail</p>
+        <p className="text-xs font-bold text-slate-900">{t('Reminders by e-mail')}</p>
         <EmailSwitch checked={!!emails?.weekly} onChange={(v) => void change({ weekly: v })} disabled={!emails} icon={Mail} testId="email-weekly"
-          title="Weekly summary" note="Every Sunday: your minutes, goal days, streak and your family’s week." />
+          title={t('Weekly summary')} note={t('Every Sunday: your minutes, goal days, streak and your family’s week.')} />
         <EmailSwitch checked={!!emails?.streak} onChange={(v) => void change({ streak: v })} disabled={!emails} icon={Bell} testId="email-streak"
-          title="Streak reminder" note="An evening e-mail when your streak would end because you have not read yet that day." />
-        {emails?.email && (emails.weekly || emails.streak) && <p className="text-[11px] text-slate-500">Sent to {emails.email}. Every e-mail has a link to stop them.</p>}
-        {emails && !emails.available && (emails.weekly || emails.streak) && <p className="text-[11px] text-amber-800">E-mail sending is being set up; your choice is saved and they start then.</p>}
+          title={t('Streak reminder')} note={t('An evening e-mail when your streak would end because you have not read yet that day.')} />
+        {emails?.email && (emails.weekly || emails.streak) && <p className="text-[11px] text-slate-500">{t('Sent to {email}. Every e-mail has a link to stop them.', { email: emails.email })}</p>}
+        {emails && !emails.available && (emails.weekly || emails.streak) && <p className="text-[11px] text-amber-800">{t('E-mail sending is being set up; your choice is saved and they start then.')}</p>}
         {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
       </div>
     </div>

@@ -13,6 +13,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '../ui/alert-dialog';
 import type { PatchTask } from './AITeamWorkspace';
+import { useT, rich } from '../../i18n';
+import { tk } from '../../i18n/core';
 
 const RECOVER_MS = 3 * 60 * 1000;
 const usd = (n: number) => `$${n.toFixed(3)}`;
@@ -24,6 +26,19 @@ const TASK_TONE: Record<string, string> = {
   approved: 'bg-[#dcefe3] text-[#1d5a3a]',
   cancelled: 'bg-[#ece7df] text-[#6b604c]',
   blocked: 'bg-[#fbe4dd] text-[#8a2f22]',
+};
+/** Shown names of the status values (the values themselves stay as the server sends them). */
+const STATUS_LABEL: Record<string, string> = {
+  draft: tk('status::draft'),
+  running: tk('status::running'),
+  review: tk('status::review'),
+  approved: tk('status::approved'),
+  cancelled: tk('status::cancelled'),
+  blocked: tk('status::blocked'),
+  pending: tk('status::pending'),
+  completed: tk('status::completed'),
+  failed: tk('status::failed'),
+  unknown: tk('status::unknown'),
 };
 const WORKER_TONE: Record<string, string> = {
   pending: 'text-[#6b604c]', running: 'text-[#1f4a63]', completed: 'text-[#1d5a3a]', failed: 'text-[#8a2f22]', unknown: 'text-[#7a5a14]',
@@ -41,20 +56,21 @@ type Props = {
 };
 
 export const TaskLedger: React.FC<Props> = (props) => {
+  const { t } = useT();
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(timer); }, []);
   const tasks = [...props.tasks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return (
     <div>
-      <h3 className="font-serif text-2xl font-bold">Saved assignments</h3>
+      <h3 className="font-serif text-2xl font-bold">{t('Saved assignments')}</h3>
       {tasks.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-dashed border-[#cbbfa6] p-10 text-center">
-          <p className="font-serif text-lg">The ledger is empty.</p>
-          <p className="mt-1 text-[13px] text-[#6b604c]">Select roles, write an objective, and save a draft. Nothing runs until you approve it.</p>
+          <p className="font-serif text-lg">{t('The ledger is empty.')}</p>
+          <p className="mt-1 text-[13px] text-[#6b604c]">{t('Select roles, write an objective, and save a draft. Nothing runs until you approve it.')}</p>
         </div>
       ) : (
         <ol className="mt-5 space-y-5">
-          {tasks.map((t, i) => <TaskCard key={t.id} task={t} defaultOpen={i === 0} now={now} {...props} />)}
+          {tasks.map((task, i) => <TaskCard key={task.id} task={task} defaultOpen={i === 0} now={now} {...props} />)}
         </ol>
       )}
     </div>
@@ -62,6 +78,8 @@ export const TaskLedger: React.FC<Props> = (props) => {
 };
 
 const TaskCard: React.FC<Props & { task: WorkforceTask; defaultOpen: boolean; now: number }> = ({ task, defaultOpen, now, roleMap, aiConfigured, onPatch, ownerId, ownerRef, onRunCount, onRefetch }) => {
+  const { t } = useT();
+  const statusText = (s: string) => (STATUS_LABEL[s] ? t(STATUS_LABEL[s]) : s);
   const [open, setOpen] = useState(defaultOpen);
   const [confirmWorker, setConfirmWorker] = useState<string | null>(null);
   const [runningIds, setRunningIds] = useState<string[]>([]);
@@ -82,8 +100,8 @@ const TaskCard: React.FC<Props & { task: WorkforceTask; defaultOpen: boolean; no
     run.mutate(
       { id: task.id, workerId: w.workerId, data: { approveSpend: true } },
       {
-        onSuccess: (t) => onPatch(t),
-        onError: (err) => { if (ownerRef.current === forOwner) { setError(describeError(err, `${name(w.workerId)} could not run.`)); onRefetch(); } },
+        onSuccess: (updated) => onPatch(updated),
+        onError: (err) => { if (ownerRef.current === forOwner) { setError(describeError(err, t('{name} could not run.', { name: name(w.workerId) }))); onRefetch(); } },
         onSettled: () => { onRunCount(-1); if (ownerRef.current === forOwner) setRunningIds((p) => p.filter((x) => x !== w.workerId)); },
       },
     );
@@ -95,8 +113,8 @@ const TaskCard: React.FC<Props & { task: WorkforceTask; defaultOpen: boolean; no
     review.mutate(
       { id: task.id, data: { action, note: note.trim() || undefined } },
       {
-        onSuccess: (t) => { onPatch(t); if (ownerRef.current === forOwner) setNote(''); },
-        onError: (err) => { if (ownerRef.current === forOwner) setError(describeError(err, 'The review action failed.')); },
+        onSuccess: (updated) => { onPatch(updated); if (ownerRef.current === forOwner) setNote(''); },
+        onError: (err) => { if (ownerRef.current === forOwner) setError(describeError(err, t('The review action failed.'))); },
       },
     );
   };
@@ -105,11 +123,12 @@ const TaskCard: React.FC<Props & { task: WorkforceTask; defaultOpen: boolean; no
 
   const download = () => {
     const lines = [
-      `# AI Team report`, '', `Objective: ${task.objective}`, `Status: ${task.status}`, `Cap: ${usd(task.budgetUsd)}  Reserved: ${usd(task.reservedUsd)}`,
-      `Saved: ${new Date(task.createdAt).toISOString()}`, '', '> Report-only drafts. Recommendations have not been executed. Verify before acting.', '',
-      ...(task.context ? ['## Context', '', task.context, ''] : []),
-      ...task.workers.flatMap((w) => [`## ${name(w.workerId)} (${w.status})`, '', w.report || w.error || 'No report.', '']),
-      ...(task.approvalNote ? ['## Review note', '', task.approvalNote] : []),
+      `# ${t('AI Team report')}`, '', t('Objective: {text}', { text: task.objective }), t('Status: {status}', { status: statusText(task.status) }),
+      t('Cap: {cap}  Reserved: {reserved}', { cap: usd(task.budgetUsd), reserved: usd(task.reservedUsd) }),
+      t('Saved: {date}', { date: new Date(task.createdAt).toISOString() }), '', `> ${t('Report-only drafts. Recommendations have not been executed. Verify before acting.')}`, '',
+      ...(task.context ? [`## ${t('Context')}`, '', task.context, ''] : []),
+      ...task.workers.flatMap((w) => [`## ${name(w.workerId)} (${statusText(w.status)})`, '', w.report || w.error || t('No report.'), '']),
+      ...(task.approvalNote ? [`## ${t('Review note')}`, '', task.approvalNote] : []),
     ];
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }));
     const a = document.createElement('a');
@@ -120,11 +139,11 @@ const TaskCard: React.FC<Props & { task: WorkforceTask; defaultOpen: boolean; no
   return (
     <li data-testid={`card-task-${task.id}`} className="rounded-2xl border border-[#d9cfbd] bg-[#fbf8f1] overflow-hidden">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid={`button-toggle-task-${task.id}`} className="w-full text-left px-5 py-4 flex items-start gap-4 hover:bg-[#f3ecdf] cursor-pointer">
-        <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest ${TASK_TONE[task.status]}`} data-testid={`status-task-${task.id}`}>{task.status}</span>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest ${TASK_TONE[task.status]}`} data-testid={`status-task-${task.id}`}>{statusText(task.status)}</span>
         <span className="flex-1 min-w-0">
           <span className="block font-semibold text-[15px] line-clamp-2">{task.objective}</span>
           <span className="block mt-1 font-mono text-[11px] text-[#6b604c]">
-            {task.workers.length} roles / cap {usd(task.budgetUsd)} / reserved {usd(task.reservedUsd)} / updated {new Date(task.updatedAt).toLocaleString()}
+            {t('{count} roles / cap {cap} / reserved {reserved} / updated {date}', { count: task.workers.length, cap: usd(task.budgetUsd), reserved: usd(task.reservedUsd), date: new Date(task.updatedAt).toLocaleString() })}
           </span>
         </span>
         <ChevronDown className={`w-4 h-4 mt-1 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
@@ -132,7 +151,7 @@ const TaskCard: React.FC<Props & { task: WorkforceTask; defaultOpen: boolean; no
 
       {open && (
         <div className="border-t border-[#e2d8c5] px-5 py-5 space-y-5">
-          {task.context && <p className="text-[13px] text-[#4a4335] whitespace-pre-wrap break-words"><span className="font-mono text-[11px] text-[#8a7f6a]">Context: </span>{task.context}</p>}
+          {task.context && <p className="text-[13px] text-[#4a4335] whitespace-pre-wrap break-words"><span className="font-mono text-[11px] text-[#8a7f6a]">{t('Context:')} </span>{task.context}</p>}
 
           <ul className="space-y-3">
             {task.workers.map((w) => {
@@ -143,23 +162,23 @@ const TaskCard: React.FC<Props & { task: WorkforceTask; defaultOpen: boolean; no
                     <div>
                       <p className="font-semibold">{name(w.workerId)}</p>
                       <p className={`font-mono text-[11px] ${WORKER_TONE[w.status]}`}>
-                        {busy ? 'request in progress, may take up to 90s' : w.status}
-                        {w.reservedUsd > 0 && ` / reserved ${usd(w.reservedUsd)}`}
-                        {w.startedAt && ` / started ${new Date(w.startedAt).toLocaleTimeString()}`}
+                        {busy ? t('request in progress, may take up to 90s') : statusText(w.status)}
+                        {w.reservedUsd > 0 && t(' / reserved {amount}', { amount: usd(w.reservedUsd) })}
+                        {w.startedAt && t(' / started {time}', { time: new Date(w.startedAt).toLocaleTimeString() })}
                       </p>
                     </div>
                     {w.status === 'pending' && !closed && task.status !== 'blocked' && (
                       <button type="button" disabled={busy || !aiConfigured} onClick={() => setConfirmWorker(w.workerId)} data-testid={`button-run-${task.id}-${w.workerId}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d4f4a] text-[#f3ecdc] px-3 py-1.5 text-[12px] font-bold disabled:opacity-50 cursor-pointer">
-                        {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Play className="w-3.5 h-3.5" aria-hidden />} Approve and run
+                        {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Play className="w-3.5 h-3.5" aria-hidden />} {t('Approve and run')}
                       </button>
                     )}
                   </div>
                   {confirmWorker === w.workerId && (
-                    <div role="dialog" aria-label="Confirm paid run" className="mt-3 rounded-lg border border-[#c9a35c] bg-[#fbf3df] p-3 text-[12px] text-[#4a3a12]">
-                      <p>This authorizes one paid model call for <strong>{name(w.workerId)}</strong> only. Assignment cap {usd(task.budgetUsd)}, already reserved {usd(task.reservedUsd)}, about {usd(remaining)} left. Reserved amounts are a ceiling, not an invoice. The output is a written report; nothing is executed.</p>
-                      <div className="mt-2 flex gap-2">
-                        <button type="button" onClick={() => doRun(w)} data-testid={`button-confirm-run-${task.id}-${w.workerId}`} className="rounded-lg bg-[#1d4f4a] text-[#f3ecdc] px-3 py-1.5 font-bold cursor-pointer">Approve spend</button>
-                        <button type="button" onClick={() => setConfirmWorker(null)} className="rounded-lg border border-[#b8ab90] px-3 py-1.5 cursor-pointer">Not now</button>
+                    <div role="dialog" aria-label={t('Confirm paid run')} className="mt-3 rounded-lg border border-[#c9a35c] bg-[#fbf3df] p-3 text-[12px] text-[#4a3a12]">
+                      <p>{rich(t('This authorizes one paid model call for <0>{name}</0> only. Assignment cap {cap}, already reserved {reserved}, about {left} left. Reserved amounts are a ceiling, not an invoice. The output is a written report; nothing is executed.', { name: name(w.workerId), cap: usd(task.budgetUsd), reserved: usd(task.reservedUsd), left: usd(remaining) }), [(c) => <strong>{c}</strong>])}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button type="button" onClick={() => doRun(w)} data-testid={`button-confirm-run-${task.id}-${w.workerId}`} className="rounded-lg bg-[#1d4f4a] text-[#f3ecdc] px-3 py-1.5 font-bold cursor-pointer">{t('Approve spend')}</button>
+                        <button type="button" onClick={() => setConfirmWorker(null)} className="rounded-lg border border-[#b8ab90] px-3 py-1.5 cursor-pointer">{t('Not now')}</button>
                       </div>
                     </div>
                   )}
@@ -172,41 +191,41 @@ const TaskCard: React.FC<Props & { task: WorkforceTask; defaultOpen: boolean; no
             })}
           </ul>
 
-          {task.approvalNote && <p className="text-[13px]"><span className="font-mono text-[11px] text-[#8a7f6a]">Review note: </span>{task.approvalNote}</p>}
+          {task.approvalNote && <p className="text-[13px]"><span className="font-mono text-[11px] text-[#8a7f6a]">{t('Review note:')} </span>{task.approvalNote}</p>}
           {error && <p role="alert" className="text-[12px] font-semibold text-[#9a3b2e]">{error}</p>}
 
           <div className="flex flex-col lg:flex-row lg:items-end gap-3 pt-2 border-t border-[#e2d8c5]">
             {!closed && (
-              <label className="flex-1 text-[12px] font-semibold">Review note (optional)
+              <label className="flex-1 text-[12px] font-semibold">{t('Review note (optional)')}
                 <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} data-testid={`input-note-${task.id}`} className="mt-1 w-full rounded-lg border border-[#d9cfbd] bg-[#fffdf8] px-3 py-2 text-sm font-normal" />
               </label>
             )}
             <div className="flex flex-wrap gap-2">
               {!closed && (
-                <button type="button" disabled={!allDone || review.isPending} onClick={() => doReview('approve')} title="Approves the written report only, not its recommendations" data-testid={`button-approve-${task.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d5a3a] text-white px-3 py-2 text-[12px] font-bold disabled:opacity-40 cursor-pointer">
-                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden /> Approve report
+                <button type="button" disabled={!allDone || review.isPending} onClick={() => doReview('approve')} title={t('Approves the written report only, not its recommendations')} data-testid={`button-approve-${task.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d5a3a] text-white px-3 py-2 text-[12px] font-bold disabled:opacity-40 cursor-pointer">
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden /> {t('Approve report')}
                 </button>
               )}
               {canRecover && !closed && (
-                <button type="button" disabled={review.isPending} onClick={() => doReview('recover')} title="Marks stalled workers unknown. Nothing is retried automatically." data-testid={`button-recover-${task.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-[#7a5a14] text-[#7a5a14] px-3 py-2 text-[12px] font-bold disabled:opacity-40 cursor-pointer">
-                  <LifeBuoy className="w-3.5 h-3.5" aria-hidden /> Recover stalled
+                <button type="button" disabled={review.isPending} onClick={() => doReview('recover')} title={t('Marks stalled workers unknown. Nothing is retried automatically.')} data-testid={`button-recover-${task.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-[#7a5a14] text-[#7a5a14] px-3 py-2 text-[12px] font-bold disabled:opacity-40 cursor-pointer">
+                  <LifeBuoy className="w-3.5 h-3.5" aria-hidden /> {t('Recover stalled')}
                 </button>
               )}
               {!closed && (
 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <button type="button" disabled={review.isPending} data-testid={`button-cancel-${task.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-[#8a2f22] text-[#8a2f22] px-3 py-2 text-[12px] font-bold disabled:opacity-40 cursor-pointer">
-                  <Ban className="w-3.5 h-3.5" aria-hidden /> Cancel
+                  <Ban className="w-3.5 h-3.5" aria-hidden /> {t('Cancel')}
                 </button>
                   </AlertDialogTrigger>
                   <AlertDialogContent className="max-w-md rounded-2xl">
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Cancel this assignment?</AlertDialogTitle>
-                      <AlertDialogDescription>No further workers can run on it. Work already done is kept.</AlertDialogDescription>
+                      <AlertDialogTitle>{t('Cancel this assignment?')}</AlertDialogTitle>
+                      <AlertDialogDescription>{t('No further workers can run on it. Work already done is kept.')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Keep running</AlertDialogCancel>
-                      <AlertDialogAction className="bg-rose-600 hover:bg-rose-500" onClick={() => doReview('cancel')}>Cancel assignment</AlertDialogAction>
+                      <AlertDialogCancel>{t('Keep running')}</AlertDialogCancel>
+                      <AlertDialogAction className="bg-rose-600 hover:bg-rose-500" onClick={() => doReview('cancel')}>{t('Cancel assignment')}</AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
@@ -216,7 +235,7 @@ const TaskCard: React.FC<Props & { task: WorkforceTask; defaultOpen: boolean; no
               </button>
             </div>
           </div>
-          {!closed && !allDone && <p className="text-[11px] text-[#8a7f6a]">Approval unlocks once every worker has completed. Approving accepts the report; it does not carry out any recommendation.</p>}
+          {!closed && !allDone && <p className="text-[11px] text-[#8a7f6a]">{t('Approval unlocks once every worker has completed. Approving accepts the report; it does not carry out any recommendation.')}</p>}
         </div>
       )}
     </li>

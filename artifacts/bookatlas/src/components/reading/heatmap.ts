@@ -3,13 +3,16 @@
  * and hour on the reader's own clock, a 12-week calendar, the peak hour and day, and a consistency score.
  * Pure helpers, tested in heatmap.test.ts. Sessions come from /api/reader/stats as [start, minutes, words].
  */
+import { tk, tn } from '../../i18n/core';
+
 export type Activity = [startedAt: string, minutes: number, words: number];
 
 export interface HeatmapCell { weekday: number; hour: number; readingMinutes: number; wordsRead: number; sessions: number }
 export interface DayActivity { day: string; minutes: number; words: number }
 
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** English, marked for translation: shown with t(WEEKDAYS[i]). */
+export const WEEKDAYS = [tk('Mon'), tk('Tue'), tk('Wed'), tk('Thu'), tk('Fri'), tk('Sat'), tk('Sun')];
+export const WEEKDAY_NAMES = [tk('Monday'), tk('Tuesday'), tk('Wednesday'), tk('Thursday'), tk('Friday'), tk('Saturday'), tk('Sunday')];
 export const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
 /**
@@ -77,7 +80,7 @@ export function intensity(minutes: number, max: number): 0 | 1 | 2 | 3 | 4 {
 
 export function buildTooltip(m: { wordsRead: number; minutesRead: number }) {
   const min = Math.round(m.minutesRead);
-  return `${min} minute${min === 1 ? '' : 's'} · ${m.wordsRead} word${m.wordsRead === 1 ? '' : 's'}`;
+  return `${tn(min, '{n} minute', '{n} minutes')} · ${tn(m.wordsRead, '{n} word', '{n} words')}`;
 }
 
 /**
@@ -94,4 +97,5 @@ export function consistencyScore(days: DayActivity[]): number {
   const evenness = most > 0 ? Math.min(...weeks) / most : 0;
   return Math.round(70 * (read / 28) + 30 * evenness);
 }
-export const consistencyLabel = (score: number) => (score >= 80 ? 'Very steady' : score >= 50 ? 'Steady' : score >= 20 ? 'Now and then' : 'Just starting');
+/** English, marked for translation: show it with t(consistencyLabel(score)). */
+export const consistencyLabel = (score: number) => (score >= 80 ? tk('Very steady') : score >= 50 ? tk('Steady') : score >= 20 ? tk('Now and then') : tk('Just starting'));

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { tk } from '../../i18n/core';
 
 /**
  * Family reading (Reading Intelligence phase 2, 2026-11-25), on the reader's side: who is reading on this device,
@@ -20,7 +21,8 @@ export interface FamilyView {
 export interface FamilyActivity { profileId?: string; minutes?: number; words?: number; bookId?: string; quiz?: { score: number; total: number }; stars?: number }
 
 export const ME = 'me';
-export const KIND_LABELS: Record<ProfileKind, string> = { adult: 'Adult', teen: 'Teen (13–18)', child: 'Child (5–12)', early: 'First words (0–4)' };
+/** English, marked for translation: shown with t(KIND_LABELS[kind]). */
+export const KIND_LABELS: Record<ProfileKind, string> = { adult: tk('Adult'), teen: tk('Teen (13–18)'), child: tk('Child (5–12)'), early: tk('First words (0–4)') };
 export const PROFILE_COLORS = ['indigo', 'rose', 'amber', 'emerald', 'sky', 'violet', 'orange', 'teal'] as const;
 /** Tailwind classes per profile colour (listed in full so Tailwind keeps them). */
 export const COLOR_CLASSES: Record<string, { bg: string; soft: string; text: string; ring: string }> = {

@@ -1,4 +1,5 @@
 import { strFromU8, unzipSync } from 'fflate';
+import { t } from '../../i18n/core';
 
 /**
  * Your own text (Reading Intelligence phase 2, 2026-11-25): a pasted text or a file (TXT, Markdown, HTML, EPUB, Word
@@ -42,7 +43,7 @@ export function paragraphsFromEpub(bytes: Uint8Array) {
   const read = (path: string) => (files[path] ? strFromU8(files[path]!) : '');
   const opfPath = /full-path="([^"]+)"/.exec(read('META-INF/container.xml'))?.[1] ?? '';
   const opf = read(opfPath);
-  if (!opf) throw new Error('This EPUB could not be read.');
+  if (!opf) throw new Error(t('This EPUB could not be read.'));
   const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
   const manifest = new Map([...opf.matchAll(/<item\b[^>]*>/gi)].map((m) => [/\bid="([^"]+)"/.exec(m[0])?.[1], /href="([^"]+)"/.exec(m[0])?.[1]]));
   const title = decodeEntities(/<dc:title[^>]*>([\s\S]*?)<\/dc:title>/i.exec(opf)?.[1]?.replace(/<[^>]+>/g, '').trim() ?? '');
@@ -66,7 +67,7 @@ export function capWords(paras: string[]) {
 
 /** Reads a file into a title and paragraphs. Word and PDF use the same converter as book uploads. */
 export async function readOwnFile(file: File): Promise<{ title: string; paragraphs: string[]; cut: boolean }> {
-  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`The file is larger than ${MAX_FILE_MB} MB.`);
+  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new Error(t('The file is larger than {n} MB.', { n: MAX_FILE_MB }));
   const name = file.name.toLowerCase();
   const base = file.name.replace(/\.[^.]+$/, '');
   let title = base, paragraphs: string[];
@@ -77,7 +78,7 @@ export async function readOwnFile(file: File): Promise<{ title: string; paragrap
     paragraphs = m.chapters.flatMap((c) => [c.title, ...paragraphsFromHtml(c.xhtml)].filter(Boolean));
   } else if (name.endsWith('.html') || name.endsWith('.htm') || name.endsWith('.xhtml')) paragraphs = paragraphsFromHtml(await file.text());
   else if (name.endsWith('.txt') || name.endsWith('.md') || file.type.startsWith('text/')) paragraphs = paragraphsFromText(await file.text());
-  else throw new Error('Choose a text, EPUB, Word (.docx), PDF or web page (.html) file.');
-  if (!paragraphs.length) throw new Error('No text was found in this file.');
+  else throw new Error(t('Choose a text, EPUB, Word (.docx), PDF or web page (.html) file.'));
+  if (!paragraphs.length) throw new Error(t('No text was found in this file.'));
   return { title, ...capWords(paragraphs) };
 }

@@ -871,7 +871,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button
-                  onClick={() => openAdminAuthForFeature('BooksAtlas Master Operations Studio', () => setActiveTab('manager'))}
+                  onClick={() => openAdminAuthForFeature(t('BooksAtlas Master Operations Studio'), () => setActiveTab('manager'))}
                   className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Unlock className="w-4 h-4" />
@@ -1297,7 +1297,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                     if (isAdminAuthenticated) {
                       setActiveTab('manager');
                     } else {
-                      openAdminAuthForFeature('BooksAtlas Master Operations Studio', () => setActiveTab('manager'));
+                      openAdminAuthForFeature(t('BooksAtlas Master Operations Studio'), () => setActiveTab('manager'));
                     }
                   }} 
                   className="text-amber-400 hover:text-amber-300 font-bold cursor-pointer flex items-center gap-1"

@@ -13,11 +13,13 @@ import { RoleRoster } from './RoleRoster';
 import { TeamSizing } from './TeamSizing';
 import { AssignmentComposer } from './AssignmentComposer';
 import { TaskLedger } from './TaskLedger';
+import { useT, rich } from '../../i18n';
 
 export type PatchTask = (task: WorkforceTask) => void;
 
 /** Admin-only AI Team workspace. Report-only drafting; every paid call is approved per worker. */
 export const AITeamWorkspace: React.FC = () => {
+  const { t } = useT();
   const { account } = useAccount();
   const qc = useQueryClient();
   const isAdmin = account?.role === 'admin';
@@ -69,8 +71,8 @@ export const AITeamWorkspace: React.FC = () => {
         <div className="flex items-start gap-3">
           <Lock className="w-5 h-5 mt-0.5 text-[#9a3b2e]" aria-hidden />
           <div>
-            <h2 className="font-serif text-xl font-bold">AI Team is for administrators</h2>
-            <p className="mt-1 text-sm text-[#55605c]">Sign in with an administrator account to view saved assignments and reports.</p>
+            <h2 className="font-serif text-xl font-bold">{t('AI Team is for administrators')}</h2>
+            <p className="mt-1 text-sm text-[#55605c]">{t('Sign in with an administrator account to view saved assignments and reports.')}</p>
           </div>
         </div>
       </section>
@@ -87,15 +89,15 @@ export const AITeamWorkspace: React.FC = () => {
         <div className="absolute inset-0 opacity-[0.07] pointer-events-none bg-[repeating-linear-gradient(0deg,#fff_0,#fff_1px,transparent_1px,transparent_28px)]" aria-hidden />
         <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="font-mono text-[11px] tracking-[0.22em] uppercase text-[#e7b866]">BooksAtlas / Back office / Desk 07</p>
-            <h2 id="aiteam-title" className="mt-2 font-serif text-3xl sm:text-4xl font-bold tracking-tight">The AI Team ledger</h2>
+            <p className="font-mono text-[11px] tracking-[0.22em] uppercase text-[#e7b866]">{t('BooksAtlas / Back office / Desk 07')}</p>
+            <h2 id="aiteam-title" className="mt-2 font-serif text-3xl sm:text-4xl font-bold tracking-tight">{t('The AI Team ledger')}</h2>
             <p className="mt-3 text-sm leading-relaxed text-[#cfe0d9]">
-              Brief specialist roles, approve each paid draft by hand, and review written reports. Workers write recommendations only. Nothing here executes, publishes, emails, or spends beyond the cap you set.
+              {t('Brief specialist roles, approve each paid draft by hand, and review written reports. Workers write recommendations only. Nothing here executes, publishes, emails, or spends beyond the cap you set.')}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 font-mono text-[11px]">
-            <StatusPill ok={data?.aiConfigured} label="AI provider" loading={ws.isLoading} />
-            <StatusPill ok={data?.storageReady} label="Private storage" loading={ws.isLoading} />
+            <StatusPill ok={data?.aiConfigured} id="AI provider" label={t('AI provider')} loading={ws.isLoading} />
+            <StatusPill ok={data?.storageReady} id="Private storage" label={t('Private storage')} loading={ws.isLoading} />
             <button
               type="button"
               onClick={() => ws.refetch()}
@@ -103,7 +105,7 @@ export const AITeamWorkspace: React.FC = () => {
               data-testid="button-refresh-workforce"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#f3ecdc]/30 px-3 py-1.5 hover:bg-[#f3ecdc]/10 disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${ws.isFetching ? 'animate-spin' : ''}`} aria-hidden /> Reload
+              <RefreshCw className={`w-3.5 h-3.5 ${ws.isFetching ? 'animate-spin' : ''}`} aria-hidden /> {t('Reload')}
             </button>
           </div>
         </div>
@@ -112,8 +114,8 @@ export const AITeamWorkspace: React.FC = () => {
       <div className="px-6 sm:px-10 py-4 border-b border-[#d9cfbd] bg-[#efe6d4] flex flex-col md:flex-row gap-3 text-[12px] text-[#4a4335]">
         <FileWarning className="w-4 h-4 flex-shrink-0 text-[#9a3b2e]" aria-hidden />
         <p className="leading-relaxed">
-          <strong>Report-only.</strong> No SQL, code, email, ad spend or publishing tools, and no live web search. Reports may be wrong or out of date. Saved briefs and reports are private to administrators. Do not paste passwords, API keys, payment details, or any reader's personal data.
-          {data?.executionPolicy && <span className="block mt-1 text-[#6b604c]">Server policy: {data.executionPolicy}</span>}
+          {rich(t("<0>Report-only.</0> No SQL, code, email, ad spend or publishing tools, and no live web search. Reports may be wrong or out of date. Saved briefs and reports are private to administrators. Do not paste passwords, API keys, payment details, or any reader's personal data."), [(c) => <strong>{c}</strong>])}
+          {data?.executionPolicy && <span className="block mt-1 text-[#6b604c]">{t('Server policy: {policy}', { policy: data.executionPolicy })}</span>}
         </p>
       </div>
 
@@ -124,14 +126,14 @@ export const AITeamWorkspace: React.FC = () => {
       ) : ws.isError ? (
         <div role="alert" className="m-6 sm:m-10 flex items-start gap-3 rounded-2xl border border-[#e3b5a9] bg-[#fbeee9] p-5 text-sm text-[#7a2a1f]">
           <AlertCircle className="w-5 h-5 flex-shrink-0" aria-hidden />
-          <span className="flex-1">{describeError(ws.error, 'The AI Team workspace could not be loaded.')}</span>
-          <button type="button" onClick={() => ws.refetch()} className="font-bold underline cursor-pointer" data-testid="button-retry-workforce">Retry</button>
+          <span className="flex-1">{describeError(ws.error, t('The AI Team workspace could not be loaded.'))}</span>
+          <button type="button" onClick={() => ws.refetch()} className="font-bold underline cursor-pointer" data-testid="button-retry-workforce">{t('Retry')}</button>
         </div>
       ) : data ? (
         <div className="p-6 sm:p-10 space-y-10">
           {!data.aiConfigured && (
             <p className="flex items-center gap-2 rounded-xl border border-[#e7c98d] bg-[#fbf3df] px-4 py-3 text-[12px] text-[#6b4f12]">
-              <ShieldAlert className="w-4 h-4" aria-hidden /> The AI provider is not configured. You can save assignments, but workers cannot run yet.
+              <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden /> {t('The AI provider is not configured. You can save assignments, but workers cannot run yet.')}
             </p>
           )}
           <div className="grid gap-10 xl:grid-cols-[1.35fr_1fr]">
@@ -171,9 +173,12 @@ export const AITeamWorkspace: React.FC = () => {
   );
 };
 
-const StatusPill: React.FC<{ ok?: boolean; label: string; loading: boolean }> = ({ ok, label, loading }) => (
-  <span data-testid={`status-${label.toLowerCase().replace(/\s/g, '-')}`} className="inline-flex items-center gap-1.5 rounded-full border border-[#f3ecdc]/30 px-3 py-1.5">
+const StatusPill: React.FC<{ ok?: boolean; id: string; label: string; loading: boolean }> = ({ ok, id, label, loading }) => {
+  const { t } = useT();
+  return (
+  <span data-testid={`status-${id.toLowerCase().replace(/\s/g, '-')}`} className="inline-flex items-center gap-1.5 rounded-full border border-[#f3ecdc]/30 px-3 py-1.5">
     <span className={`w-1.5 h-1.5 rounded-full ${loading ? 'bg-[#f3ecdc]/40' : ok ? 'bg-[#8fd1a8]' : 'bg-[#e88a72]'}`} aria-hidden />
-    {label}: {loading ? 'checking' : ok ? 'ready' : 'not ready'}
+    {t('{label}: {state}', { label, state: loading ? t('checking') : ok ? t('ready') : t('not ready') })}
   </span>
-);
+  );
+};

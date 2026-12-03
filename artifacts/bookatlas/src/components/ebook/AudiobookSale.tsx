@@ -3,8 +3,8 @@ import * as RadioGroup from '@radix-ui/react-radio-group';
 import { Loader2, Tag } from 'lucide-react';
 import type { NarrationSale, useEbookApi } from './ebookApi';
 import { AUTHOR_SHARE } from '../landing/earnings';
+import { useT, rich } from '../../i18n';
 
-const euro = (n: number) => `€${n.toFixed(2)}`;
 /** Dutch VAT on e-books and audiobooks; the share shown is an example for a Dutch buyer. */
 const NL_VAT = 0.09;
 
@@ -13,6 +13,7 @@ const NL_VAT = 0.09;
  * add-on (a second line in the cart, with the same 81% author share).
  */
 export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<typeof useEbookApi>; bookId: string; sale: NarrationSale; onSaved: () => void }) {
+  const { t, lang, formatPrice: euro, formatDate } = useT();
   const [mode, setMode] = useState<'included' | 'addon'>(sale.audioPrice > 0 ? 'addon' : 'included');
   const [price, setPrice] = useState(sale.audioPrice > 0 ? sale.audioPrice.toFixed(2) : '4.99');
   const [busy, setBusy] = useState(false);
@@ -25,10 +26,10 @@ export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<
     setBusy(true); setMessage(null);
     try {
       const r = await api.setAudioPrice(bookId, mode === 'included' ? 0 : Math.round(amount * 100) / 100);
-      setMessage({ ok: true, text: r.audioPrice > 0 ? `Readers can now add the audiobook for ${euro(r.audioPrice)}.` : 'The audiobook is now included with every eBook.' });
+      setMessage({ ok: true, text: r.audioPrice > 0 ? t('Readers can now add the audiobook for {price}.', { price: euro(r.audioPrice) }) : t('The audiobook is now included with every eBook.') });
       onSaved();
     } catch (e) {
-      setMessage({ ok: false, text: e instanceof Error ? e.message : 'The price could not be saved.' });
+      setMessage({ ok: false, text: e instanceof Error ? e.message : t('The price could not be saved.') });
     } finally { setBusy(false); }
   };
 
@@ -41,33 +42,33 @@ export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<
 
   return (
     <div className="space-y-2.5 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
-      <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900"><Tag className="h-3.5 w-3.5 text-indigo-600" aria-hidden />How readers get the audiobook</p>
-      <RadioGroup.Root value={mode} onValueChange={(v) => setMode(v as 'included' | 'addon')} className="grid gap-2 sm:grid-cols-2" aria-label="How readers get the audiobook">
-        {option('addon', 'Sell it as an add-on', 'Readers buy the eBook, then add the audiobook. Everyone hears a free narrated preview.')}
-        {option('included', 'Include it with the eBook', `Every eBook buyer (${euro(sale.ebookPrice)}) hears the whole audiobook.`)}
+      <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900"><Tag className="h-3.5 w-3.5 text-indigo-600" aria-hidden />{t('How readers get the audiobook')}</p>
+      <RadioGroup.Root value={mode} onValueChange={(v) => setMode(v as 'included' | 'addon')} className="grid gap-2 sm:grid-cols-2" aria-label={t('How readers get the audiobook')}>
+        {option('addon', t('Sell it as an add-on'), t('Readers buy the eBook, then add the audiobook. Everyone hears a free narrated preview.'))}
+        {option('included', t('Include it with the eBook'), t('Every eBook buyer ({price}) hears the whole audiobook.', { price: euro(sale.ebookPrice) }))}
       </RadioGroup.Root>
       {mode === 'addon' && (
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-[11px] font-semibold text-slate-700">
-            Audiobook price (incl. VAT)
+            {t('Audiobook price (incl. VAT)')}
             <span className="mt-1 flex items-center rounded-lg border border-slate-300 bg-white px-2 focus-within:border-indigo-500">
               <span className="text-xs text-slate-500">€</span>
               <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" aria-invalid={!valid}
                 className="w-20 bg-transparent px-1 py-1.5 text-sm font-bold text-slate-900 outline-none" />
             </span>
           </label>
-          {valid && <p className="pb-1.5 text-[11px] text-slate-600">You keep about <b>{euro((amount / (1 + NL_VAT)) * AUTHOR_SHARE)}</b> per audiobook sold (81% of the price excluding VAT; example for a Dutch buyer).</p>}
-          {!valid && <p className="pb-1.5 text-[11px] text-rose-700">Enter a price between €0.99 and €999.</p>}
+          {valid && <p className="pb-1.5 text-[11px] text-slate-600">{rich(t('You keep about <0>{amount}</0> per audiobook sold (81% of the price excluding VAT; example for a Dutch buyer).', { amount: euro((amount / (1 + NL_VAT)) * AUTHOR_SHARE) }), [(c) => <b>{c}</b>])}</p>}
+          {!valid && <p className="pb-1.5 text-[11px] text-rose-700">{t('Enter a price between €0.99 and €999.')}</p>}
         </div>
       )}
-      {mode === 'addon' && <p className="text-[11px] text-slate-500">Our suggestion: €2–5. Readers know this is an AI voice, so a small add-on sells better than studio audiobook prices. Readers can always listen with their own device’s voice for free; the natural voice is worth paying for because it keeps playing with the screen off and sounds the same everywhere.</p>}
-      {mode === 'included' && <p className="text-[11px] text-slate-500">Including it gives readers one more reason to buy the eBook.</p>}
-      {mode === 'addon' && sale.audioPricedAt && <p className="text-[11px] text-slate-500">Readers who bought the eBook before {new Date(sale.audioPricedAt).toLocaleDateString()} keep the whole audiobook.</p>}
-      {mode === 'addon' && !sale.audioPricedAt && <p className="text-[11px] text-slate-500">Readers who already bought the eBook keep the whole audiobook.</p>}
+      {mode === 'addon' && <p className="text-[11px] text-slate-500">{t('Our suggestion: €2–5. Readers know this is an AI voice, so a small add-on sells better than studio audiobook prices. Readers can always listen with their own device’s voice for free; the natural voice is worth paying for because it keeps playing with the screen off and sounds the same everywhere.')}</p>}
+      {mode === 'included' && <p className="text-[11px] text-slate-500">{t('Including it gives readers one more reason to buy the eBook.')}</p>}
+      {mode === 'addon' && sale.audioPricedAt && <p className="text-[11px] text-slate-500">{t('Readers who bought the eBook before {date} keep the whole audiobook.', { date: lang === 'en' ? new Date(sale.audioPricedAt).toLocaleDateString() : formatDate(sale.audioPricedAt, { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>}
+      {mode === 'addon' && !sale.audioPricedAt && <p className="text-[11px] text-slate-500">{t('Readers who already bought the eBook keep the whole audiobook.')}</p>}
       <div className="flex items-center gap-3">
         <button type="button" disabled={busy || !valid || !changed} onClick={save}
           className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer">
-          {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}Save
+          {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}{t('Save')}
         </button>
         {message && <p role="status" className={`text-[11px] ${message.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{message.text}</p>}
       </div>

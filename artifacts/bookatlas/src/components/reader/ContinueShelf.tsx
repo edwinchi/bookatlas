@@ -50,6 +50,7 @@ export function ContinueShelf({ onOpen }: { onOpen: (bookId: string, listen: boo
                 <BookOpen className="h-3.5 w-3.5" aria-hidden />{opening === b.id ? t('Opening…') : t('Read')}<span className="sr-only"> {b.title}</span>
               </button>
               <button type="button" disabled={opening === b.id} onClick={() => open(b, true)} data-testid="continue-listen"
+                aria-label={b.listening ? t('Keep listening to {title}', { title: b.title }) : t('Listen to {title}', { title: b.title })}
                 className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-50 disabled:opacity-60">
                 <Headphones className="h-3.5 w-3.5" aria-hidden />{b.listening ? t('Keep listening') : t('Listen')}<span className="sr-only"> {t('to {title}', { title: b.title })}</span>
               </button>

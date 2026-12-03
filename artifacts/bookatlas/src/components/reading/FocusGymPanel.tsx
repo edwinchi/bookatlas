@@ -78,7 +78,7 @@ function Done({ score, note, onAgain, onBack, t }: { score: number; note: string
       <p className="text-4xl" aria-label={t.starsAria(stars)}>{'⭐'.repeat(stars)}<span className="opacity-25">{'⭐'.repeat(3 - stars)}</span></p>
       <p className="text-3xl font-extrabold tabular-nums text-slate-900">{score}</p>
       <p className="text-sm text-slate-600">{note}</p>
-      <div className="flex justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         <button type="button" onClick={onAgain} className={`${big} bg-indigo-600 text-white hover:bg-indigo-500`}><RotateCcw className="h-5 w-5" aria-hidden />{t.again}</button>
         <button type="button" onClick={onBack} className={`${big} bg-white text-slate-800 ring-1 ring-slate-200`}>{t.allExercises}</button>
       </div>

@@ -77,8 +77,8 @@
   "Position in the sample": "Positie in het fragment",
   "Listening speed": "Afspeelsnelheid",
   "Listening speed {speed}x": "Afspeelsnelheid {speed}x",
-  "Back 15 seconds": "15 s terug",
-  "Forward 15 seconds": "15 s vooruit",
+  "Back 15 seconds": "15 s terug",
+  "Forward 15 seconds": "15 s vooruit",
   "Volume": "Volume",
   "Unmute": "Geluid aan",
   "Mute": "Geluid uit",
@@ -319,5 +319,8 @@
   "This browser does not support read-aloud.": "Deze browser ondersteunt geen voorlezen.",
   "Device voice": "Apparaatstem",
   "Stop device read-aloud": "Voorlezen door apparaat stoppen",
-  "Read chapter with device voice": "Hoofdstuk voorlezen met apparaatstem"
+  "Read chapter with device voice": "Hoofdstuk voorlezen met apparaatstem",
+  "Multimodal Ingest: Upload Files & Generate Complete Book": "Multimodale invoer: bestanden uploaden en een compleet boek genereren",
+  "Add New Category": "Nieuwe categorie toevoegen",
+  "File could not be read.": "Het bestand kon niet worden gelezen."
 }

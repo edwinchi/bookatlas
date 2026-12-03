@@ -1,4 +1,5 @@
 import type { EpubChapter, EpubImage } from './epubBuilder';
+import { t } from '../../../i18n/core';
 
 /**
  * Turns a converted manuscript (HTML from Word, or reconstructed from a PDF) into EPUB chapters, and notices
@@ -73,11 +74,11 @@ export function finishReport(
 ): ConversionReport {
   const out = [...notes];
   if (front.copyrightYearInBook && front.copyrightYearInBook !== formYear) {
-    out.push(`The copyright page inside the book says ${front.copyrightYearInBook}, but the form says ${formYear}. Stores reject a mismatch: change one so they match.`);
+    out.push(t('The copyright page inside the book says {book}, but the form says {form}. Stores reject a mismatch: change one so they match.', { book: front.copyrightYearInBook, form: formYear }));
   }
-  if (!front.hasCopyrightPage) out.push('No copyright page was found, so one was added from your details.');
-  if (!cover) out.push('No cover was found in the file. Upload a front cover after preparing; the book cannot be published without one.');
-  if (chapters.length <= 1) out.push('No chapter headings were found, so the book is one long chapter. Use Heading 1 and Heading 2 styles for chapters for a better table of contents.');
+  if (!front.hasCopyrightPage) out.push(t('No copyright page was found, so one was added from your details.'));
+  if (!cover) out.push(t('No cover was found in the file. Upload a front cover after preparing; the book cannot be published without one.'));
+  if (chapters.length <= 1) out.push(t('No chapter headings were found, so the book is one long chapter. Use Heading 1 and Heading 2 styles for chapters for a better table of contents.'));
   return {
     source, chapters: chapters.length, words: chapters.reduce((n, c) => n + wordCount(c.xhtml), 0), images: images.length,
     coverFound: !!cover, hasCopyrightPage: front.hasCopyrightPage, copyrightYearInBook: front.copyrightYearInBook, notes: out,

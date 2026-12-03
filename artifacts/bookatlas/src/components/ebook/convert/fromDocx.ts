@@ -1,5 +1,6 @@
 import type { EpubChapter, EpubImage } from './epubBuilder';
 import { finishReport, inspectFront, splitChapters, toXhtml, type ConversionReport } from './structure';
+import { t } from '../../../i18n/core';
 
 type Progress = (fraction: number, label: string) => void;
 
@@ -11,7 +12,7 @@ const SUPPORTED = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/svg+xm
  * the cover, other pictures are kept, Word's own contents list is dropped (the EPUB has a real one).
  */
 export async function fromDocx(data: ArrayBuffer, formYear: number, onProgress: Progress): Promise<{ chapters: EpubChapter[]; images: EpubImage[]; cover?: EpubImage; report: ConversionReport }> {
-  onProgress(0.05, 'Reading the Word file…');
+  onProgress(0.05, t('Reading the Word file…'));
   const mammoth = (await import('mammoth')).default;
   const images: EpubImage[] = [];
   const notes: string[] = [];
@@ -26,12 +27,12 @@ export async function fromDocx(data: ArrayBuffer, formYear: number, onProgress: 
       if (!SUPPORTED.has(type)) { skippedImages += 1; return { src: '' }; }
       const name = `img-${String(images.length + 1).padStart(3, '0')}.${EXT[type]}`;
       images.push({ name, mediaType: type, data: new Uint8Array(await image.readAsArrayBuffer()) });
-      onProgress(0.1 + Math.min(0.5, images.length * 0.05), `Extracting pictures (${images.length})…`);
+      onProgress(0.1 + Math.min(0.5, images.length * 0.05), t('Extracting pictures ({n})…', { n: images.length }));
       return { src: `images/${name}`, alt: (image as { altText?: string }).altText || '' };
     }),
   });
-  if (skippedImages) notes.push(`${skippedImages} picture(s) in a format e-readers do not support (such as EMF or WMF) were left out. Save them as PNG or JPEG in Word and upload again if you need them.`);
-  onProgress(0.65, 'Finding chapters…');
+  if (skippedImages) notes.push(t('{n} picture(s) in a format e-readers do not support (such as EMF or WMF) were left out. Save them as PNG or JPEG in Word and upload again if you need them.', { n: skippedImages }));
+  onProgress(0.65, t('Finding chapters…'));
 
   let html = result.value.replace(/<img src=""[^>]*>/g, '');
   // The cover is the first picture, if it comes before any words.
@@ -47,12 +48,12 @@ export async function fromDocx(data: ArrayBuffer, formYear: number, onProgress: 
   }
 
   const { front, chapters, droppedContents } = splitChapters(html);
-  if (droppedContents) notes.push('Your typed table of contents was replaced by a clickable one built from your headings.');
+  if (droppedContents) notes.push(t('Your typed table of contents was replaced by a clickable one built from your headings.'));
   const frontInfo = inspectFront(front);
   const frontXhtml = toXhtml(front);
   // Front matter (title page, copyright page) stays at the start, untitled in the contents.
   const all: EpubChapter[] = /\S/.test(frontXhtml.replace(/<[^>]+>/g, '')) ? [{ title: '', level: 2, xhtml: frontXhtml }, ...chapters] : chapters;
   if (!chapters.length) all.splice(0, all.length, { title: '', level: 1, xhtml: toXhtml(html) });
-  onProgress(0.8, `Found ${chapters.length} chapters…`);
+  onProgress(0.8, t('Found {n} chapters…', { n: chapters.length }));
   return { chapters: all, images, cover, report: finishReport('docx', chapters, images, cover, frontInfo, formYear, notes) };
 }

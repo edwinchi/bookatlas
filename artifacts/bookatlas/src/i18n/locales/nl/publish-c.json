@@ -239,5 +239,8 @@
  "Chapters ({count})": "Hoofdstukken ({count})",
  "Chapters appear here once the server writes them.": "Hoofdstukken verschijnen hier zodra de server ze schrijft.",
  "No chapters were produced.": "Er zijn geen hoofdstukken gemaakt.",
- "No narration file for this chapter.": "Geen audiobestand voor dit hoofdstuk."
+ "No narration file for this chapter.": "Geen audiobestand voor dit hoofdstuk.",
+ "White paper, black ink": "Wit papier, zwarte inkt",
+ "Cream paper, black ink": "Crèmekleurig papier, zwarte inkt",
+ "White paper, premium colour": "Wit papier, premium kleurendruk"
 }

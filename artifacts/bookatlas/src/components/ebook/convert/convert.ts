@@ -1,5 +1,6 @@
 import { buildEpub, type EpubChapter, type EpubImage, type EpubMeta } from './epubBuilder';
 import type { ConversionReport } from './structure';
+import { t } from '../../../i18n/core';
 
 export type { ConversionReport } from './structure';
 export type ConvertProgress = (fraction: number, label: string) => void;
@@ -23,13 +24,13 @@ export const convertibleKind = (file: File) => {
 /** Read a Word or PDF manuscript in the browser; nothing is uploaded until the author submits. */
 export async function readManuscript(file: File, formYear: number, onProgress: ConvertProgress): Promise<ConvertedManuscript> {
   const kind = convertibleKind(file);
-  if (!kind) throw new Error('Choose an EPUB, Word (.docx) or PDF file.');
-  if (file.size > 150 * 1024 * 1024) throw new Error('The file is larger than 150 MB.');
+  if (!kind) throw new Error(t('Choose an EPUB, Word (.docx) or PDF file.'));
+  if (file.size > 150 * 1024 * 1024) throw new Error(t('The file is larger than 150 MB.'));
   const data = await file.arrayBuffer();
   const result = kind === 'docx'
     ? await (await import('./fromDocx')).fromDocx(data, formYear, onProgress)
     : await (await import('./fromPdf')).fromPdf(data, formYear, onProgress);
-  onProgress(1, 'Converted.');
+  onProgress(1, t('Converted.'));
   return { fileName: file.name, ...result };
 }
 

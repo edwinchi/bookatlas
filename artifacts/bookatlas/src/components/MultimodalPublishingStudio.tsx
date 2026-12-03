@@ -10,7 +10,6 @@ import {
 import type { PublishingJob, PublishingJobInputVoice } from '@workspace/api-client-react';
 import { STUDIO_VOICES, DEFAULT_FEMALE_VOICE } from '@workspace/bookatlas-catalog/voices';
 import { Book } from '../types';
-import { TRANSLATIONS } from '../data/translations';
 import { useAccount } from '../auth/AuthContext';
 import { PublishingReadinessPanel } from './PublishingReadinessPanel';
 import { PublishingJobDetail, STATUS_STYLE } from './publishing/PublishingJobDetail';
@@ -18,7 +17,7 @@ import { describeError } from './publishing/AuthedAudioPlayer';
 
 import { CheckBox, SelectBox } from './ui/select-box';
 import { rich, useT } from '../i18n';
-import { tk } from '../i18n/core';
+import { t as tCore, tk } from '../i18n/core';
 
 /** What each job status is called on screen (the status itself stays the server's value). */
 const STATUS_LABEL: Record<PublishingJob['status'], string> = {
@@ -52,7 +51,7 @@ const readAsBase64 = (file: File) =>
       const i = s.indexOf(',');
       resolve(i >= 0 ? s.slice(i + 1) : '');
     };
-    r.onerror = () => reject(r.error || new Error('File could not be read.'));
+    r.onerror = () => reject(r.error || new Error(tCore('File could not be read.')));
     r.readAsDataURL(file);
   });
 
@@ -62,7 +61,6 @@ export const MultimodalPublishingStudio: React.FC<MultimodalPublishingStudioProp
   categories,
   onAddCategory,
 }) => {
-  const tr = TRANSLATIONS[language] || TRANSLATIONS.en;
   const { t, formatNumber } = useT();
   const oneDecimal = (n: number) => formatNumber(n, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
   const qc = useQueryClient();
@@ -211,7 +209,7 @@ export const MultimodalPublishingStudio: React.FC<MultimodalPublishingStudioProp
           </div>
           <span className="text-xs text-amber-200 font-bold bg-white/10 px-3 py-1 rounded-xl">{t('Output requires review before publishing')}</span>
         </div>
-        <h2 className="text-2xl sm:text-3xl font-serif font-extrabold text-white">{tr.uploadManuscript}</h2>
+        <h2 className="text-2xl sm:text-3xl font-serif font-extrabold text-white">{t('Multimodal Ingest: Upload Files & Generate Complete Book')}</h2>
         <p className="text-xs sm:text-sm text-slate-300 mt-2 max-w-3xl leading-relaxed">
           {t('Upload one real source file. The server writes a short book from it, builds a private EPUB and, if selected, narrates each chapter. Nothing reaches readers until you review and publish it.')}
         </p>
@@ -254,7 +252,7 @@ export const MultimodalPublishingStudio: React.FC<MultimodalPublishingStudioProp
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-x-2 mb-1">
                   <label htmlFor="s-cat" className="text-xs font-bold text-slate-700">{t('Category')}</label>
-                  <button type="button" onClick={() => setShowAddCategory((v) => !v)} aria-expanded={showAddCategory} className="text-[11px] text-indigo-600 font-bold flex items-center gap-1 cursor-pointer"><Plus className="w-3 h-3" aria-hidden />{tr.addCategory}</button>
+                  <button type="button" onClick={() => setShowAddCategory((v) => !v)} aria-expanded={showAddCategory} className="text-[11px] text-indigo-600 font-bold flex items-center gap-1 cursor-pointer"><Plus className="w-3 h-3" aria-hidden />{t('Add New Category')}</button>
                 </div>
                 <SelectBox id="s-cat" value={category} onChange={(e) => setCategory(e.target.value)} className={input}>
                   {categories.map((c) => <option key={c} value={c}>{c}</option>)}

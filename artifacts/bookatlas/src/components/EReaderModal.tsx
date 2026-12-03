@@ -774,7 +774,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // Run AI Copilot
   const runAICopilot = async (type: 'explain' | 'themes' | 'historical_context' | 'character_dynamics', passageText?: string) => {
     if (!hasAiAccess) {
-      onRequireAiAccess?.('AI Reading Copilot', 'Get instant AI explanations, thematic analysis, and character insights for any passage.', () => runAICopilot(type, passageText));
+      onRequireAiAccess?.(tk('AI Reading Copilot'), tk('Get instant AI explanations, thematic analysis, and character insights for any passage.'), () => runAICopilot(type, passageText));
       return;
     }
     setCopilotLoading(true);
@@ -817,7 +817,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // 2. Run Conceptual Deep Dive
   const runDeepDive = async (termToLookup?: string) => {
     if (!hasAiAccess) {
-      onRequireAiAccess?.('Conceptual Deep Dive', 'Get an AI-generated glossary breakdown of any term or concept in this book.', () => runDeepDive(termToLookup));
+      onRequireAiAccess?.(tk('Conceptual Deep Dive'), tk('Get an AI-generated glossary breakdown of any term or concept in this book.'), () => runDeepDive(termToLookup));
       return;
     }
     const query = termToLookup || deepDiveTerm || '42 Principles of Ma’at';
@@ -861,7 +861,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // 3. Run Mind Map Synthesis
   const runMindMap = async () => {
     if (!hasAiAccess) {
-      onRequireAiAccess?.('Visual Mind Map Synthesis', 'Get an AI-generated visual mind map and key takeaways for this chapter.', () => runMindMap());
+      onRequireAiAccess?.(tk('Visual Mind Map Synthesis'), tk('Get an AI-generated visual mind map and key takeaways for this chapter.'), () => runMindMap());
       return;
     }
     setMindMapLoading(true);
@@ -902,7 +902,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // 4. Run Pronunciation Guide
   const runPronounce = async (term?: string) => {
     if (!hasAiAccess) {
-      onRequireAiAccess?.('Pronunciation Guide', 'Get an AI-generated phonetic and IPA pronunciation guide for any term.', () => runPronounce(term));
+      onRequireAiAccess?.(tk('Pronunciation Guide'), tk('Get an AI-generated phonetic and IPA pronunciation guide for any term.'), () => runPronounce(term));
       return;
     }
     const t = term || pronounceTerm || 'Medu Neter';

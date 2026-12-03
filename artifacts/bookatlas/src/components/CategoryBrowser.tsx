@@ -101,7 +101,7 @@ export const CategoryBrowser: React.FC<{
                 className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left cursor-pointer hover:bg-slate-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500/40"
               >
                 <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-md ${tone.icon}`}><Icon className="h-3.5 w-3.5" aria-hidden /></span>
-                <span className="flex-1 truncate text-[11px] font-bold uppercase tracking-wide text-slate-700">{t(group.label)}</span>
+                <span className="min-w-0 flex-1 break-words text-[11px] font-bold uppercase tracking-wide text-slate-700">{t(group.label)}</span>
                 <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} aria-hidden />
               </button>
               <div id={`cat-${group.id}`} className={`grid transition-[grid-template-rows] duration-300 ease-out ${expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>

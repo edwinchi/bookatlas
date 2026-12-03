@@ -77,8 +77,8 @@
   "Position in the sample": "Position dans l’extrait",
   "Listening speed": "Vitesse de lecture",
   "Listening speed {speed}x": "Vitesse de lecture {speed}x",
-  "Back 15 seconds": "Reculer de 15 s",
-  "Forward 15 seconds": "Avancer de 15 s",
+  "Back 15 seconds": "Reculer de 15 s",
+  "Forward 15 seconds": "Avancer de 15 s",
   "Volume": "Volume",
   "Unmute": "Réactiver le son",
   "Mute": "Couper le son",
@@ -319,5 +319,8 @@
   "This browser does not support read-aloud.": "Ce navigateur ne prend pas en charge la lecture à voix haute.",
   "Device voice": "Voix de l’appareil",
   "Stop device read-aloud": "Arrêter la lecture par l’appareil",
-  "Read chapter with device voice": "Lire le chapitre avec la voix de l’appareil"
+  "Read chapter with device voice": "Lire le chapitre avec la voix de l’appareil",
+  "Multimodal Ingest: Upload Files & Generate Complete Book": "Import multimodal : importer des fichiers et générer un livre complet",
+  "Add New Category": "Ajouter une catégorie",
+  "File could not be read.": "Le fichier n’a pas pu être lu."
 }

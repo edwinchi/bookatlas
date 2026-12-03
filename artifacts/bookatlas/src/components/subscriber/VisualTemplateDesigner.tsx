@@ -23,6 +23,8 @@ import {
 import { Book, SubscriberTier } from '../../types';
 
 import { CheckBox, SelectBox } from '../ui/select-box';
+import { useT, rich } from '../../i18n';
+import { tk } from '../../i18n/core';
 export interface VisualTemplateState {
   id: string;
   name: string;
@@ -59,6 +61,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
   onApplyTemplateToCampaign,
   onNotification
 }) => {
+  const { t } = useT();
   const [templatePreset, setTemplatePreset] = useState<'new_release' | 'vip_discount' | 'weekly_digest' | 'reading_streak' | 'audiobook_premiere'>('new_release');
   const [devicePreview, setDevicePreview] = useState<'desktop' | 'mobile'>('desktop');
   const [copiedPlaceholder, setCopiedPlaceholder] = useState<string | null>(null);
@@ -219,7 +222,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
     navigator.clipboard.writeText(tag);
     setCopiedPlaceholder(tag);
     setTimeout(() => setCopiedPlaceholder(null), 2000);
-    if (onNotification) onNotification(`Copied placeholder: ${tag}`);
+    if (onNotification) onNotification(t('Copied placeholder: {tag}', { tag }));
   };
 
   const handleApplyToCampaign = () => {
@@ -235,21 +238,21 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
         ctaText: templateConfig.ctaText
       });
       if (onNotification) {
-        onNotification(`✨ Template "${templateConfig.name}" transferred to Email Campaign Builder!`);
+        onNotification(t('✨ Template "{name}" transferred to Email Campaign Builder!', { name: templateConfig.name }));
       }
     }
   };
 
   const placeholdersList = [
-    { tag: '{{subscriber_name}}', label: 'Subscriber Name', desc: 'Recipient name or fallback' },
-    { tag: '{{tier_badge}}', label: 'Tier Badge', desc: 'Free / Plus / VIP Patron' },
-    { tag: '{{book_recommendation_title}}', label: 'Book Title', desc: 'Dynamic book recommendation' },
-    { tag: '{{book_recommendation_author}}', label: 'Book Author', desc: 'Author name' },
-    { tag: '{{book_cover_url}}', label: 'Book Cover URL', desc: 'High-res cover art' },
-    { tag: '{{user_discount_code}}', label: 'User Perk Code', desc: 'Personalized discount token' },
-    { tag: '{{reading_stats_streak}}', label: 'Reading Streak', desc: 'Consecutive reading days' },
-    { tag: '{{reading_stats_pages}}', label: 'Pages Read', desc: 'Total reading statistics' },
-    { tag: '{{1_click_unsubscribe_url}}', label: '1-Click Unsubscribe', desc: 'Mandatory compliant opt-out' }
+    { tag: '{{subscriber_name}}', label: tk('Subscriber Name'), desc: tk('Recipient name or fallback') },
+    { tag: '{{tier_badge}}', label: tk('Tier Badge'), desc: tk('Free / Plus / VIP Patron') },
+    { tag: '{{book_recommendation_title}}', label: tk('Book Title'), desc: tk('Dynamic book recommendation') },
+    { tag: '{{book_recommendation_author}}', label: tk('Book Author'), desc: tk('Author name') },
+    { tag: '{{book_cover_url}}', label: tk('Book Cover URL'), desc: tk('High-res cover art') },
+    { tag: '{{user_discount_code}}', label: tk('User Perk Code'), desc: tk('Personalized discount token') },
+    { tag: '{{reading_stats_streak}}', label: tk('Reading Streak'), desc: tk('Consecutive reading days') },
+    { tag: '{{reading_stats_pages}}', label: tk('Pages Read'), desc: tk('Total reading statistics') },
+    { tag: '{{1_click_unsubscribe_url}}', label: tk('1-Click Unsubscribe'), desc: tk('Mandatory compliant opt-out') }
   ];
 
   return (
@@ -259,15 +262,15 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
-              Visual Template Studio
+              {t('Visual Template Studio')}
             </span>
-            <span className="text-xs text-slate-500 font-medium">WYSIWYG Dynamic Placeholder Engine</span>
+            <span className="text-xs text-slate-500 font-medium">{t('WYSIWYG Dynamic Placeholder Engine')}</span>
           </div>
           <h2 className="text-lg font-serif font-bold text-slate-900 mt-1">
-            Customizable Email Template Designer
+            {t('Customizable Email Template Designer')}
           </h2>
           <p className="text-xs text-slate-500">
-            Design high-converting literary newsletters with dynamic book recommendations, reading stats, and user-specific discount codes for 100,000+ contacts.
+            {t('Design high-converting literary newsletters with dynamic book recommendations, reading stats, and user-specific discount codes for 100,000+ contacts.')}
           </p>
         </div>
 
@@ -277,7 +280,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
             className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
           >
             <Send className="w-4 h-4" />
-            <span>Load into Campaign Builder</span>
+            <span>{t('Load into Campaign Builder')}</span>
           </button>
         </div>
       </div>
@@ -285,14 +288,14 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
       {/* Preset Selector Chips */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider shrink-0 pl-1">
-          Presets:
+          {t('Presets:')}
         </span>
         {[
-          { id: 'new_release', label: '✨ New Release Spotlight', desc: 'Launch new book' },
-          { id: 'vip_discount', label: '👑 VIP Patron 40% Reward', desc: 'Exclusive code' },
-          { id: 'weekly_digest', label: '🌿 Philosophy & Mind Digest', desc: 'Curated essays' },
-          { id: 'reading_streak', label: '🔥 Reading Milestone & Streak', desc: 'Engagement stats' },
-          { id: 'audiobook_premiere', label: '🎧 Studio Audiobook Premiere', desc: 'Voice narration' }
+          { id: 'new_release', label: tk('✨ New Release Spotlight'), desc: tk('Launch new book') },
+          { id: 'vip_discount', label: tk('👑 VIP Patron 40% Reward'), desc: tk('Exclusive code') },
+          { id: 'weekly_digest', label: tk('🌿 Philosophy & Mind Digest'), desc: tk('Curated essays') },
+          { id: 'reading_streak', label: tk('🔥 Reading Milestone & Streak'), desc: tk('Engagement stats') },
+          { id: 'audiobook_premiere', label: tk('🎧 Studio Audiobook Premiere'), desc: tk('Voice narration') }
         ].map((p) => (
           <button
             key={p.id}
@@ -303,7 +306,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                 : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
             }`}
           >
-            {p.label}
+            {t(p.label)}
           </button>
         ))}
       </div>
@@ -317,12 +320,12 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-amber-500" />
-                Dynamic Placeholders (Click to Copy)
+                {t('Dynamic Placeholders (Click to Copy)')}
               </span>
-              <span className="text-[10px] font-mono text-slate-400">100k Bulk Compatible</span>
+              <span className="text-[10px] font-mono text-slate-400">{t('100k Bulk Compatible')}</span>
             </div>
             <p className="text-[11px] text-slate-500">
-              Interpolated per contact from your CSV & reader profile records during campaign dispatch.
+              {t('Interpolated per contact from your CSV & reader profile records during campaign dispatch.')}
             </p>
 
             <div className="grid grid-cols-2 gap-2">
@@ -343,7 +346,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                       <Copy className="w-3 h-3 text-slate-400 group-hover:text-indigo-600" />
                     )}
                   </div>
-                  <span className="text-[10px] text-slate-500 block line-clamp-1">{ph.label}</span>
+                  <span className="text-[10px] text-slate-500 block line-clamp-1">{t(ph.label)}</span>
                 </button>
               ))}
             </div>
@@ -354,14 +357,14 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-indigo-600" />
-                Visual Layout Parameters
+                {t('Visual Layout Parameters')}
               </span>
-              <span className="text-xs font-semibold text-slate-400">Template ID: {templateConfig.id}</span>
+              <span className="text-xs font-semibold text-slate-400">{t('Template ID: {id}', { id: templateConfig.id })}</span>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Banner Headline / Main Title
+                {t('Banner Headline / Main Title')}
               </label>
               <input
                 type="text"
@@ -373,7 +376,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Preheader / Preview Subtitle
+                {t('Preheader / Preview Subtitle')}
               </label>
               <input
                 type="text"
@@ -386,7 +389,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Accent Theme Color
+                  {t('Accent Theme Color')}
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -401,7 +404,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Featured Book Title
+                  {t('Featured Book Title')}
                 </label>
                 <SelectBox
                   value={templateConfig.featuredBookId}
@@ -419,7 +422,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Greeting Line
+                {t('Greeting Line')}
               </label>
               <input
                 type="text"
@@ -431,7 +434,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Editorial Dispatch Body
+                {t('Editorial Dispatch Body')}
               </label>
               <textarea
                 rows={4}
@@ -444,7 +447,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Discount Badge Label
+                  {t('Discount Badge Label')}
                 </label>
                 <input
                   type="text"
@@ -455,7 +458,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Discount Code
+                  {t('Discount Code')}
                 </label>
                 <input
                   type="text"
@@ -469,7 +472,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  CTA Button Text
+                  {t('CTA Button Text')}
                 </label>
                 <input
                   type="text"
@@ -485,14 +488,14 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                     onChange={(e) => setTemplateConfig({ ...templateConfig, highlightStats: e.target.checked })}
                     className="w-4 h-4 text-indigo-600 rounded-sm"
                   />
-                  Include Reading Stats Box
+                  {t('Include Reading Stats Box')}
                 </label>
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                CAN-SPAM / Opt-Out Footer
+                {t('CAN-SPAM / Opt-Out Footer')}
               </label>
               <textarea
                 rows={2}
@@ -511,16 +514,16 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
             <div className="flex items-center gap-3">
               <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5" />
-                Live Recipient Simulation:
+                {t('Live Recipient Simulation:')}
               </span>
               <SelectBox
                 value={sampleRecipientTier}
                 onChange={(e) => setSampleRecipientTier(e.target.value as SubscriberTier)}
                 className="px-2.5 py-1 text-xs bg-slate-800 text-emerald-300 font-bold rounded-lg border border-slate-700 focus:outline-hidden cursor-pointer"
               >
-                <option value="vip_patron">👑 Eddy Teddy (VIP Patron - 40% Tier)</option>
-                <option value="member_subscriber">✨ Sanne van Dijk (Plus Member)</option>
-                <option value="free_reader">📖 Sophie Laurent (Free Reader)</option>
+                <option value="vip_patron">{t('👑 Eddy Teddy (VIP Patron - 40% Tier)')}</option>
+                <option value="member_subscriber">{t('✨ Sanne van Dijk (Plus Member)')}</option>
+                <option value="free_reader">{t('📖 Sophie Laurent (Free Reader)')}</option>
               </SelectBox>
             </div>
 
@@ -533,7 +536,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                 }`}
               >
                 <Monitor className="w-3.5 h-3.5" />
-                Desktop
+                {t('Desktop')}
               </button>
               <button
                 onClick={() => setDevicePreview('mobile')}
@@ -542,7 +545,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
-                Mobile
+                {t('Mobile')}
               </button>
             </div>
           </div>
@@ -557,14 +560,14 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
               {/* Email Client Header Bar */}
               <div className="bg-slate-50 border-b border-slate-200 p-3.5 text-xs space-y-1">
                 <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span>From: <strong className="text-slate-800">BooksAtlas Publishing (Zwolle)</strong> &lt;dispatch@bookatlas.app&gt;</span>
-                  <span className="font-mono text-[10px] text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md font-bold">Preview Render</span>
+                  <span>{rich(t('From: <0>{sender}</0> {address}', { sender: 'BooksAtlas Publishing (Zwolle)', address: '<dispatch@bookatlas.app>' }), [(c) => <strong className="text-slate-800">{c}</strong>])}</span>
+                  <span className="font-mono text-[10px] text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md font-bold">{t('Preview Render')}</span>
                 </div>
                 <div className="text-slate-800 font-bold text-sm">
-                  Subject: {interpolatePlaceholders(templateConfig.bannerHeadline.replace(/^[^\w]+/, ''))}
+                  {t('Subject: {subject}', { subject: interpolatePlaceholders(templateConfig.bannerHeadline.replace(/^[^\w]+/, '')) })}
                 </div>
                 <div className="text-slate-500 text-[11px]">
-                  Preheader: {interpolatePlaceholders(templateConfig.preheader)}
+                  {t('Preheader: {text}', { text: interpolatePlaceholders(templateConfig.preheader) })}
                 </div>
               </div>
 
@@ -576,7 +579,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                   style={{ backgroundColor: templateConfig.themeColor }}
                 >
                   <div className="text-[11px] uppercase tracking-widest font-bold opacity-85">
-                    BooksAtlas Zwolle Literary Archive
+                    {t('BooksAtlas Zwolle Literary Archive')}
                   </div>
                   <h1 className="text-xl sm:text-2xl font-serif font-bold text-white tracking-tight">
                     {interpolatePlaceholders(templateConfig.bannerHeadline)}
@@ -604,9 +607,9 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                         <Flame className="w-5 h-5 text-amber-300" />
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-indigo-700 block">Personalized Reader Stats</span>
+                        <span className="text-[10px] uppercase font-bold text-indigo-700 block">{t('Personalized Reader Stats')}</span>
                         <span className="text-xs font-bold text-slate-900">
-                          {interpolatePlaceholders('{{reading_stats_streak}}-Day Streak • {{reading_stats_pages}} Pages Explored')}
+                          {interpolatePlaceholders(t('{{reading_stats_streak}}-Day Streak • {{reading_stats_pages}} Pages Explored'))}
                         </span>
                       </div>
                     </div>
@@ -636,7 +639,7 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                     <h3 className="font-serif font-bold text-base text-slate-900 leading-snug">
                       {featuredBook.title}
                     </h3>
-                    <p className="text-xs text-slate-500 font-medium">By {featuredBook.author}</p>
+                    <p className="text-xs text-slate-500 font-medium">{t('By {author}', { author: featuredBook.author })}</p>
                     <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
                       {featuredBook.synopsis}
                     </p>
@@ -647,13 +650,13 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                 <div className="border-2 border-dashed border-amber-300 bg-amber-50/60 rounded-2xl p-4 text-center space-y-2">
                   <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-amber-900 uppercase tracking-wider">
                     <Gift className="w-4 h-4 text-amber-600" />
-                    <span>Your Unique Subscriber Privilege Voucher</span>
+                    <span>{t('Your Unique Subscriber Privilege Voucher')}</span>
                   </div>
                   <div className="inline-block px-4 py-2 bg-white rounded-xl border border-amber-300 font-mono text-base font-extrabold text-amber-700 tracking-wider shadow-xs">
                     {interpolatePlaceholders(templateConfig.discountCode)}
                   </div>
                   <p className="text-[11px] text-amber-800 font-medium">
-                    Apply at checkout for your personalized subscriber privilege discount.
+                    {t('Apply at checkout for your personalized subscriber privilege discount.')}
                   </p>
                 </div>
 
@@ -674,10 +677,10 @@ export const VisualTemplateDesigner: React.FC<VisualTemplateDesignerProps> = ({
                   <p>{interpolatePlaceholders(templateConfig.footerNote)}</p>
                   <p>
                     <a href="#optout" className="text-indigo-600 hover:underline font-bold">
-                      1-Click Instant Unsubscribe
+                      {t('1-Click Instant Unsubscribe')}
                     </a>{' '}
-                    • <a href="#privacy" className="hover:underline">Privacy Policy</a> •{' '}
-                    <a href="#preferences" className="hover:underline">Manage Reading Preferences</a>
+                    • <a href="#privacy" className="hover:underline">{t('Privacy Policy')}</a> •{' '}
+                    <a href="#preferences" className="hover:underline">{t('Manage Reading Preferences')}</a>
                   </p>
                 </div>
               </div>

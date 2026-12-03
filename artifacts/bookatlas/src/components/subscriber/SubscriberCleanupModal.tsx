@@ -15,6 +15,7 @@ import {
 import { SubscriberCleanupCriteria, SubscriberCleanupReport } from '../../types';
 
 import { CheckBox } from '../ui/select-box';
+import { useT, rich } from '../../i18n';
 interface SubscriberCleanupModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -30,6 +31,7 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
   onRunCleanupSuccess,
   onNotification
 }) => {
+  const { t, formatNumber } = useT();
   const [criteria, setCriteria] = useState<SubscriberCleanupCriteria>({
     removeBounced: true,
     removeInactive90Days: false,
@@ -56,7 +58,7 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
         setCleanupReport(data.report);
         onRunCleanupSuccess(data.report);
         if (onNotification) {
-          onNotification(`✨ List hygiene complete: Deliverability score increased to ${data.report.deliverabilityScoreAfter}/100!`);
+          onNotification(t('✨ List hygiene complete: Deliverability score increased to {score}/100!', { score: data.report.deliverabilityScoreAfter }));
         }
       }
     } catch (e: any) {
@@ -67,7 +69,7 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
   };
 
   return (
-    <AppModal onClose={onClose} label={'Subscriber cleanup'} overlayClassName="z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs animate-fadeIn">
+    <AppModal onClose={onClose} label={t('Subscriber cleanup')} overlayClassName="z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs animate-fadeIn">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full flex flex-col overflow-hidden animate-scaleUp">
         {/* Header */}
         <div className="p-6 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
@@ -77,16 +79,17 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
             </div>
             <div>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                Audience List Hygiene Engine
+                {t('Audience List Hygiene Engine')}
               </span>
               <h2 className="text-xl font-serif font-bold text-white mt-0.5">
-                Automated Subscriber Cleanup & Deliverability
+                {t('Automated Subscriber Cleanup & Deliverability')}
               </h2>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={isCleaning}
+            aria-label={t('Close')}
             className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -102,21 +105,21 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-6 h-6 text-emerald-600" />
                   <h3 className="font-serif font-bold text-lg text-emerald-950">
-                    Hygiene Cleanse Complete!
+                    {t('Hygiene Cleanse Complete!')}
                   </h3>
                 </div>
                 <p className="text-xs text-emerald-800 leading-relaxed">
-                  The automated scan evaluated <strong className="text-emerald-950">{cleanupReport.scannedCount.toLocaleString()}</strong> subscriber records and pruned low-reputation entries.
+                  {rich(t('The automated scan evaluated <0>{count}</0> subscriber records and pruned low-reputation entries.', { count: formatNumber(cleanupReport.scannedCount) }), [(c) => <strong className="text-emerald-950">{c}</strong>])}
                 </p>
 
                 {/* Score Comparison */}
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <div className="bg-white p-3 rounded-xl border border-emerald-200 text-center">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Deliverability Before</span>
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">{t('Deliverability Before')}</span>
                     <span className="text-xl font-bold text-slate-600">{cleanupReport.deliverabilityScoreBefore}/100</span>
                   </div>
                   <div className="bg-white p-3 rounded-xl border border-emerald-300 text-center ring-2 ring-emerald-500/20">
-                    <span className="text-[10px] text-emerald-600 uppercase font-bold block">Deliverability After</span>
+                    <span className="text-[10px] text-emerald-600 uppercase font-bold block">{t('Deliverability After')}</span>
                     <span className="text-xl font-bold text-emerald-600 flex items-center justify-center gap-1">
                       <Sparkles className="w-4 h-4 text-amber-500" />
                       {cleanupReport.deliverabilityScoreAfter}/100
@@ -128,23 +131,23 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
               {/* Summary Stats Table */}
               <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-2 text-xs">
                 <div className="flex items-center justify-between py-1 border-b border-slate-200">
-                  <span className="text-slate-600">Hard & Soft Bounces Purged:</span>
+                  <span className="text-slate-600">{t('Hard & Soft Bounces Purged:')}</span>
                   <span className="font-bold text-slate-900">{cleanupReport.bouncedRemoved}</span>
                 </div>
                 <div className="flex items-center justify-between py-1 border-b border-slate-200">
-                  <span className="text-slate-600">Unsubscribed Contacts Cleaned:</span>
+                  <span className="text-slate-600">{t('Unsubscribed Contacts Cleaned:')}</span>
                   <span className="font-bold text-slate-900">{cleanupReport.unsubscribedRemoved}</span>
                 </div>
                 <div className="flex items-center justify-between py-1 border-b border-slate-200">
-                  <span className="text-slate-600">Inactive 90-Day Dormant Contacts:</span>
+                  <span className="text-slate-600">{t('Inactive 90-Day Dormant Contacts:')}</span>
                   <span className="font-bold text-slate-900">{cleanupReport.inactiveRemoved}</span>
                 </div>
                 <div className="flex items-center justify-between py-1 border-b border-slate-200">
-                  <span className="text-slate-600">Duplicate Domain Entries Deduplicated:</span>
+                  <span className="text-slate-600">{t('Duplicate Domain Entries Deduplicated:')}</span>
                   <span className="font-bold text-slate-900">{cleanupReport.duplicatesRemoved}</span>
                 </div>
                 <div className="flex items-center justify-between py-1">
-                  <span className="text-slate-600">Estimated Inbox Placement Boost:</span>
+                  <span className="text-slate-600">{t('Estimated Inbox Placement Boost:')}</span>
                   <span className="font-bold text-emerald-600">{cleanupReport.estimatedInboxPlacementBoost}</span>
                 </div>
               </div>
@@ -153,7 +156,7 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
             /* Criteria Selector */
             <div className="space-y-4">
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs text-slate-600 leading-relaxed">
-                Regularly cleaning your 100,000+ subscriber list improves sender reputation, eliminates spam-trap triggers, and maximizes Gmail/Apple Mail primary inbox placement.
+                {t('Regularly cleaning your 100,000+ subscriber list improves sender reputation, eliminates spam-trap triggers, and maximizes Gmail/Apple Mail primary inbox placement.')}
               </div>
 
               <div className="space-y-3">
@@ -165,10 +168,10 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
                   />
                   <div>
                     <span className="text-xs font-bold text-slate-900 block">
-                      Purge Hard & Soft Bounced Addresses (Recommended)
+                      {t('Purge Hard & Soft Bounced Addresses (Recommended)')}
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      Instantly eliminates addresses that failed delivery or rejected connections.
+                      {t('Instantly eliminates addresses that failed delivery or rejected connections.')}
                     </span>
                   </div>
                 </label>
@@ -181,10 +184,10 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
                   />
                   <div>
                     <span className="text-xs font-bold text-slate-900 block">
-                      Prune Opted-Out & Suppressed Records
+                      {t('Prune Opted-Out & Suppressed Records')}
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      Permanently cleans unsubs to optimize memory footprint and database indexing.
+                      {t('Permanently cleans unsubs to optimize memory footprint and database indexing.')}
                     </span>
                   </div>
                 </label>
@@ -197,10 +200,10 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
                   />
                   <div>
                     <span className="text-xs font-bold text-slate-900 block">
-                      Archive Dormant Inactive Contacts (0 Opens in 90+ Days)
+                      {t('Archive Dormant Inactive Contacts (0 Opens in 90+ Days)')}
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      Reduces spam score penalties by sending exclusively to engaged readers.
+                      {t('Reduces spam score penalties by sending exclusively to engaged readers.')}
                     </span>
                   </div>
                 </label>
@@ -213,10 +216,10 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
                   />
                   <div>
                     <span className="text-xs font-bold text-slate-900 block">
-                      Fix Whitespace & Formatting Discrepancies
+                      {t('Fix Whitespace & Formatting Discrepancies')}
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      Auto-trims trailing whitespace, lowercase normalizes domain strings.
+                      {t('Auto-trims trailing whitespace, lowercase normalizes domain strings.')}
                     </span>
                   </div>
                 </label>
@@ -233,7 +236,7 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
             disabled={isCleaning}
             className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
           >
-            {cleanupReport ? 'Close' : 'Cancel'}
+            {cleanupReport ? t('Close') : t('Cancel')}
           </button>
 
           {!cleanupReport ? (
@@ -246,12 +249,12 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
               {isCleaning ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Scanning 100k Subscriber Index...</span>
+                  <span>{t('Scanning 100k Subscriber Index...')}</span>
                 </>
               ) : (
                 <>
                   <Zap className="w-4 h-4" />
-                  <span>Execute Automated Cleanse ({totalSubscribers.toLocaleString()} records)</span>
+                  <span>{t('Execute Automated Cleanse ({count} records)', { count: formatNumber(totalSubscribers) })}</span>
                 </>
               )}
             </button>
@@ -261,7 +264,7 @@ export const SubscriberCleanupModal: React.FC<SubscriberCleanupModalProps> = ({
               onClick={() => setCleanupReport(null)}
               className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-md cursor-pointer"
             >
-              Run Another Scan
+              {t('Run Another Scan')}
             </button>
           )}
         </div>

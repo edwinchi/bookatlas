@@ -33,7 +33,7 @@
   "Exit Reader": "Quitter le lecteur",
   "Contents: open the table of contents": "Sommaire : ouvrir la table des matières",
   "Table of Contents": "Table des matières",
-  "Contents": "Table des matières",
+  "Contents": "Sommaire",
   "({current} of {total})": "({current} sur {total})",
   "Close the AI Co-Pilot reading assistant": "Fermer le copilote de lecture IA",
   "Open the AI Co-Pilot reading assistant": "Ouvrir le copilote de lecture IA",
@@ -177,8 +177,16 @@
   "Narrator": "Voix de lecture",
   "Translated into {language} by BooksAtlas AI": "Traduit en {language} par l’IA de BooksAtlas",
   "Translated into {language} on your device": "Traduit en {language} sur votre appareil",
-  "Back 15 seconds": "Reculer de 15 s",
-  "Forward 15 seconds": "Avancer de 15 s",
+  "Back 15 seconds": "Reculer de 15 s",
+  "Forward 15 seconds": "Avancer de 15 s",
   "Previous paragraph": "Paragraphe précédent",
-  "Next paragraph": "Paragraphe suivant"
+  "Next paragraph": "Paragraphe suivant",
+  "AI Reading Copilot": "Copilote de lecture IA",
+  "Get instant AI explanations, thematic analysis, and character insights for any passage.": "Obtenez instantanément, grâce à l’IA, des explications, une analyse des thèmes et un éclairage sur les personnages pour chaque passage.",
+  "Conceptual Deep Dive": "Approfondir une notion",
+  "Get an AI-generated glossary breakdown of any term or concept in this book.": "Obtenez, grâce à l’IA, une explication détaillée de chaque terme ou notion de ce livre.",
+  "Visual Mind Map Synthesis": "Carte mentale visuelle",
+  "Get an AI-generated visual mind map and key takeaways for this chapter.": "Obtenez, grâce à l’IA, une carte mentale visuelle et les points essentiels de ce chapitre.",
+  "Pronunciation Guide": "Guide de prononciation",
+  "Get an AI-generated phonetic and IPA pronunciation guide for any term.": "Obtenez, grâce à l’IA, un guide de prononciation phonétique et en API pour chaque terme."
 }
