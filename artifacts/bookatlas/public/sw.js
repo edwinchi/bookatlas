@@ -2,7 +2,7 @@
 // v6: API answers are no longer cached first (stale prices, payment settings and submissions).
 // v7: the logo reads BOOKSATLAS; visitors drop the cached BOOKATLAS image.
 // v8: requests to other sites are no longer handled by this worker.
-const CACHE_VERSION = 'bookatlas-v9';
+const CACHE_VERSION = 'bookatlas-v10';
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const DATA_CACHE = `data-${CACHE_VERSION}`;
 
@@ -93,7 +93,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache First for static assets (scripts, styles, fonts, images)
+  // Covers, images and other public files keep their names when they change (2026-12-03: a new cover stayed
+  // hidden behind the old cached one): network first, which is a quick 304 when unchanged; the copy is for offline.
+  if (!url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      fetch(request).then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const copy = networkResponse.clone();
+          caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+        }
+        return networkResponse;
+      }).catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Cache First for the build's own files (/assets/: scripts, styles, fonts), whose names change with each release
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       if (cachedResponse) {
