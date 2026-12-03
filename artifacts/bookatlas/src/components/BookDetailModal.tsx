@@ -74,7 +74,9 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
   const narrated = isNarrated(book);
   const audioAddOn = audioOnSale(book);
   const audioPrice = book.audioPrice ?? 0;
-  const { t, tn, formatPrice, formatNumber } = useT();
+  const { t, tn, formatPrice, formatNumber, formatDate } = useT();
+  // Release dates are stored in English ("December 3, 2026"); shown in the reader's language when they parse.
+  const releaseDate = book.publishDate && !Number.isNaN(Date.parse(book.publishDate)) ? formatDate(book.publishDate, { day: 'numeric', month: 'long', year: 'numeric' }) : book.publishDate;
   const audioHours = book.audioDurationMinutes ? (book.audioDurationMinutes >= 90 ? t('{hours} hours', { hours: formatNumber(Math.round(book.audioDurationMinutes / 6) / 10) }) : t('{minutes} min', { minutes: book.audioDurationMinutes })) : '';
   const money = (n: number) => (n === 0 ? t('Free') : formatPrice(n));
   const oneDecimal = (n: number) => formatNumber(Number(n.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -455,7 +457,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
               <span className="text-slate-500 flex items-center gap-1 font-medium">
                 <Calendar className="w-3.5 h-3.5" /> {t('Release Date')}
               </span>
-              <p className="font-bold text-slate-900">{book.publishDate}</p>
+              <p className="font-bold text-slate-900">{releaseDate}</p>
             </div>
             <div className="space-y-1">
               <span className="text-slate-500 flex items-center gap-1 font-medium">
