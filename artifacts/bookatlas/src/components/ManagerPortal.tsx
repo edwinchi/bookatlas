@@ -740,7 +740,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
       )}
 
       {/* Main Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-2 scrollbar-none">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab('upload_publish')}
           className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
@@ -782,7 +782,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
           className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'inventory'
               ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
+              : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
           }`}
         >
           <BookOpen className="w-4 h-4" />
@@ -794,7 +794,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
           className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'ai_studio'
               ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
+              : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
           }`}
         >
           <Bot className="w-4 h-4 text-amber-300" />
@@ -806,7 +806,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
           className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'market_radar'
               ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
+              : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
           }`}
         >
           <Radio className="w-4 h-4 text-rose-400" />
@@ -818,7 +818,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
           className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'translation'
               ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
+              : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
           }`}
         >
           <Languages className="w-4 h-4 text-emerald-400" />
@@ -830,7 +830,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
           className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'pricing'
               ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
+              : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
           }`}
         >
           <Tag className="w-4 h-4 text-amber-300" />
@@ -842,7 +842,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
           className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'marketing'
               ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
+              : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
           }`}
         >
           <Share2 className="w-4 h-4" />
@@ -854,7 +854,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
           className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'autopilot'
               ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
+              : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
           }`}
         >
           <Zap className="w-4 h-4" />
