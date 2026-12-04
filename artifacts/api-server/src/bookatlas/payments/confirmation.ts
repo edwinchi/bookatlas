@@ -31,8 +31,8 @@ export function orderConfirmationEmail(invoice: Invoice, lang: ServerLang, appUr
   const waiver = invoice.withdrawal_waiver_at
     ? t(st('On {date} you asked for immediate access to your eBooks and confirmed that you then lose the 14-day right of withdrawal. A faulty book is always refunded: {link}'), { date: date(invoice.withdrawal_waiver_at), link: refunds })
     : t(st('You may withdraw from this purchase within 14 days without giving a reason: {link}'), { link: refunds });
-  const invoiceLine = t(st('Your invoice {number} is under Invoices in your account: {link}'), { number, link: library });
-  const sellerLine = [seller.name, seller.address.replace(/\n/g, ', '), t(st('Chamber of Commerce (KvK) {kvk}'), { kvk: seller.kvk }), t(st('VAT {vatId}'), { vatId: seller.vatId }), seller.email].join(' · ');
+  const invoiceLine = t(st('Your invoice {number} is under “Orders & invoices” at the top of the store: {link}'), { number, link: `${appUrl}/` });
+  const sellerLine = [seller.name, seller.address.replace('The Netherlands', t(st('The Netherlands'))).replace(/\n/g, ', '), t(st('Chamber of Commerce (KvK) {kvk}'), { kvk: seller.kvk }), t(st('VAT {vatId}'), { vatId: seller.vatId }), seller.email].join(' · ');
   const keep = t(st('This email confirms your purchase. Please keep it for your records.'));
   const open = t(st('Open my library'));
   const seller_ = t(st('Seller'));
