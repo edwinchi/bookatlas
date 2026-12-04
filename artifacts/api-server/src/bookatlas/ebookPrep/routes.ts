@@ -7,7 +7,7 @@ import { PART_BYTES } from './store.js';
 import type { EpubcheckMessage } from './rules.js';
 import {
   bookCover, bookCoverRendition, bookImage, checkPart, claimCheck, feedbackOverview, getFor, listFor, prepareSubmission,
-  publishSubmission, readableContent, recordCheck, recordFeedback, rejectSubmission, readinessFor, restartUpload, setCoverFix, setPrice, setPrintLinks, startNewVersion, startSubmission, submissionFile, updateIntake,
+  publishSubmission, readableContent, bookText, saveTextDraft, publishTextDraft, recordCheck, recordFeedback, rejectSubmission, readinessFor, restartUpload, setCoverFix, setPrice, setPrintLinks, startNewVersion, startSubmission, submissionFile, updateIntake,
   uploadPart, view, workerConfigured,
 } from './service.js';
 import { logger } from '../../lib/logger.js';
@@ -100,6 +100,21 @@ export function mountEbookPrep(app: Express, onPublished: (book: Book, categorie
     }
     next();
   });
+
+  // Editing a published book's text in the reader (2026-12-04): its author or an administrator.
+  app.get('/api/book-text/:bookId', guarded(async (req, res) => {
+    res.json(await bookText(req.bookatlasIdentity!, String(req.params.bookId)));
+  }));
+  app.put('/api/book-text/:bookId', guarded(async (req, res) => {
+    res.json(await saveTextDraft(req.bookatlasIdentity!, String(req.params.bookId), req.body?.chapters));
+  }));
+  app.post('/api/book-text/:bookId/publish', guarded(async (req, res) => {
+    const id = String(req.params.bookId);
+    const result = await publishTextDraft(req.bookatlasIdentity!, id);
+    const book = await catalog.get(id);
+    if (book) await catalog.save({ ...book, sampleChapters: result.sampleChapters });
+    res.json({ changedChapters: result.changedChapters, narrated: !!book?.narrator });
+  }));
 
   // Authors (signed-in readers) and admins
   app.get('/api/ebook-submissions', guarded(async (req, res) => {

@@ -279,4 +279,9 @@ export const SERVER_FR: Record<string, string> = {
   'This email confirms your purchase. Please keep it for your records.': 'Cet e-mail confirme votre achat. Veuillez le conserver.',
   'Open my library': 'Ouvrir ma bibliothèque',
   'Seller': 'Vendeur',
+  // Editing a book's text (2026-12-04)
+  'The chapters do not match the book. Reload and try again.': 'Les chapitres ne correspondent pas au livre. Rechargez la page et réessayez.',
+  'A paragraph is longer than 20,000 characters. Split it in your manuscript.': 'Un paragraphe dépasse 20 000 caractères. Scindez-le dans votre manuscrit.',
+  'The book is too large to save here. Upload a new version instead.': 'Le livre est trop volumineux pour être enregistré ici. Importez plutôt une nouvelle version.',
+  'There are no saved changes to publish.': 'Il n’y a aucune modification enregistrée à publier.',
 };

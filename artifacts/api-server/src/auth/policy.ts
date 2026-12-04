@@ -28,6 +28,9 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   // Everyone may read a prepared book's preview; the route decides who gets the whole book.
   if (method === 'GET' && /^\/api\/reader\/catalog\/[^/]+\/(?:content|images\/[^/]+)$/.test(normalized)) return 'self-service';
   if (normalized === '/api/ebook-submissions' && ['GET', 'POST'].includes(method)) return 'reader';
+  // Editing a published book's text in the reader (2026-12-04): the service checks the reader is its author or an admin.
+  if (/^\/api\/book-text\/atlas-ebook-[0-9a-f]{8}$/.test(normalized) && ['GET', 'PUT'].includes(method)) return 'reader';
+  if (/^\/api\/book-text\/atlas-ebook-[0-9a-f]{8}\/publish$/.test(normalized) && method === 'POST') return 'reader';
   if (/^\/api\/ebook-submissions\/[^/]+$/.test(normalized) && method === 'GET') return 'reader';
   if (/^\/api\/ebook-submissions\/[^/]+\/upload\/\d+$/.test(normalized) && method === 'PUT') return 'reader';
   if (/^\/api\/ebook-submissions\/[^/]+\/(?:prepare|reupload|new-version)$/.test(normalized) && method === 'POST') return 'reader';

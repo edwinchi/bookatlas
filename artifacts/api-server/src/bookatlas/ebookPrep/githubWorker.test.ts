@@ -46,3 +46,13 @@ test('a book waiting for EPUBCheck more than 2 hours goes on to review; one bein
   assert.equal(staleCheck({ status: 'checking', lease_until: new Date(now + 60_000).toISOString(), updated_at: ago(3) }, now), false, 'a worker holds it');
   assert.equal(staleCheck({ status: 'ready', lease_until: null, updated_at: ago(30) }, now), false);
 });
+
+test('editing the text changes words only: chapter and paragraph counts, headings and pictures stay', async () => {
+  const { mergeEdits } = await import('./service.js');
+  const published = [{ title: 'One', content: ['Heading', 'First paragraph.'], headings: [0], figures: [{ at: 1, src: 'a.png', alt: '' }] }];
+  const merged = mergeEdits(published as never, [{ title: ' One, revised ', content: ['Heading', 'First paragraph, corrected.'] }]);
+  assert.deepEqual(merged, [{ title: 'One, revised', content: ['Heading', 'First paragraph, corrected.'], headings: [0], figures: [{ at: 1, src: 'a.png', alt: '' }] }]);
+  assert.equal(mergeEdits(published as never, [{ title: '', content: ['Heading', '   '] }])[0]!.content[1], 'First paragraph.', 'an emptied paragraph keeps its text');
+  assert.throws(() => mergeEdits(published as never, [{ title: 'One', content: ['Only one'] }]), /do not match/);
+  assert.throws(() => mergeEdits(published as never, []), /do not match/);
+});

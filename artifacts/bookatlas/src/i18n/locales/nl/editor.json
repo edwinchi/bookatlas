@@ -1,0 +1,20 @@
+{
+  "Your saved changes are loaded. They are not published yet.": "Uw opgeslagen wijzigingen zijn geladen. Ze zijn nog niet gepubliceerd.",
+  "The text could not be loaded.": "De tekst kon niet worden geladen.",
+  "Draft saved. Readers still see the published text until you publish.": "Concept opgeslagen. Lezers zien de gepubliceerde tekst tot u publiceert.",
+  "The draft could not be saved.": "Het concept kon niet worden opgeslagen.",
+  "Published. Readers see the new text now. The audiobook still reads the old words in the changed chapters; narrate the book again when you are done editing.": "Gepubliceerd. Lezers zien nu de nieuwe tekst. Het luisterboek leest in de gewijzigde hoofdstukken nog de oude woorden voor; laat het boek opnieuw inspreken als u klaar bent met bewerken.",
+  "Published. Readers see the new text now.": "Gepubliceerd. Lezers zien nu de nieuwe tekst.",
+  "The changes could not be published.": "De wijzigingen konden niet worden gepubliceerd.",
+  "You have unsaved changes. Close without saving?": "U hebt niet-opgeslagen wijzigingen. Sluiten zonder op te slaan?",
+  "Edit the text: {title}": "Tekst bewerken: {title}",
+  "Save draft": "Concept opslaan",
+  "Publish changes": "Wijzigingen publiceren",
+  "• = changed. Edit the words of each paragraph; to add or remove paragraphs or pictures, upload a new version.": "• = gewijzigd. Bewerk de woorden van elke alinea; upload een nieuwe versie om alinea’s of afbeeldingen toe te voegen of te verwijderen.",
+  "Chapter title": "Titel van het hoofdstuk",
+  "Heading {n}": "Kop {n}",
+  "Paragraph {n}": "Alinea {n}",
+  "Publish your changes?": "Uw wijzigingen publiceren?",
+  "Readers see the new text straight away. The previous text is kept as a backup.": "Lezers zien de nieuwe tekst meteen. De vorige tekst wordt als reservekopie bewaard.",
+  "Edit the text": "Tekst bewerken"
+}

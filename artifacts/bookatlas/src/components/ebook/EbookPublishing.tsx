@@ -11,6 +11,7 @@ import { AuthorHub } from './AuthorHub';
 import { NarrationPanel } from './NarrationPanel';
 import { NarrationQueue } from './NarrationQueue';
 import { RecommendBooks } from './RecommendBooks';
+import { EditBookTextButton } from './BookTextEditor';
 import { AdminGuide } from './AdminGuide';
 import { EnquiriesInbox } from './EnquiriesInbox';
 import { SubmissionForm } from './SubmissionForm';
@@ -229,7 +230,7 @@ export const EbookPublishing: React.FC = () => {
                       : fix === 'original' ? api.originalCover(s.id) : api.replaceCover(s.id, fix.upload))}
                     onPublish={async () => handle(() => api.publish(s.id))}
                     onReject={async (reason) => handle(() => api.reject(s.id, reason))}
-                    extra={s.status === 'published' && s.bookId ? <NarrationPanel api={api} bookId={s.bookId} /> : null}
+                    extra={s.status === 'published' && s.bookId ? <><EditBookTextButton api={api} bookId={s.bookId} title={s.intake.title} /><NarrationPanel api={api} bookId={s.bookId} /></> : null}
                   />
                 ))}
           </section>

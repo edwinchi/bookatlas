@@ -1,0 +1,20 @@
+{
+  "Your saved changes are loaded. They are not published yet.": "Vos modifications enregistrées sont chargées. Elles ne sont pas encore publiées.",
+  "The text could not be loaded.": "Le texte n’a pas pu être chargé.",
+  "Draft saved. Readers still see the published text until you publish.": "Brouillon enregistré. Les lecteurs voient le texte publié jusqu’à ce que vous publiiez.",
+  "The draft could not be saved.": "Le brouillon n’a pas pu être enregistré.",
+  "Published. Readers see the new text now. The audiobook still reads the old words in the changed chapters; narrate the book again when you are done editing.": "Publié. Les lecteurs voient maintenant le nouveau texte. Le livre audio lit encore l’ancien texte des chapitres modifiés ; faites à nouveau narrer le livre une fois vos modifications terminées.",
+  "Published. Readers see the new text now.": "Publié. Les lecteurs voient maintenant le nouveau texte.",
+  "The changes could not be published.": "Les modifications n’ont pas pu être publiées.",
+  "You have unsaved changes. Close without saving?": "Vous avez des modifications non enregistrées. Fermer sans enregistrer ?",
+  "Edit the text: {title}": "Modifier le texte : {title}",
+  "Save draft": "Enregistrer le brouillon",
+  "Publish changes": "Publier les modifications",
+  "• = changed. Edit the words of each paragraph; to add or remove paragraphs or pictures, upload a new version.": "• = modifié. Modifiez le texte de chaque paragraphe ; pour ajouter ou supprimer des paragraphes ou des images, importez une nouvelle version.",
+  "Chapter title": "Titre du chapitre",
+  "Heading {n}": "Intertitre {n}",
+  "Paragraph {n}": "Paragraphe {n}",
+  "Publish your changes?": "Publier vos modifications ?",
+  "Readers see the new text straight away. The previous text is kept as a backup.": "Les lecteurs voient immédiatement le nouveau texte. Le texte précédent est conservé en sauvegarde.",
+  "Edit the text": "Modifier le texte"
+}

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import * as SliderPrimitive from '@radix-ui/react-slider';
-import { X, ChevronLeft, ChevronRight, Sliders, List, Bookmark, Highlighter, Volume2, VolumeX, Type, Maximize2, Minimize2, Check, ShoppingBag, Sparkles, Clock, Bot, MessageSquare, HelpCircle, BookOpen, Mic, MicOff, Headphones, Compass, Layers, Map, Play, Pause, Languages, Send, Sparkle, NotebookPen, StickyNote, GraduationCap, Users, Flame, MoreVertical, Zap, Share2, CloudOff, HardDriveDownload, Timer } from 'lucide-react';
+import { X, Pencil, ChevronLeft, ChevronRight, Sliders, List, Bookmark, Highlighter, Volume2, VolumeX, Type, Maximize2, Minimize2, Check, ShoppingBag, Sparkles, Clock, Bot, MessageSquare, HelpCircle, BookOpen, Mic, MicOff, Headphones, Compass, Layers, Map, Play, Pause, Languages, Send, Sparkle, NotebookPen, StickyNote, GraduationCap, Users, Flame, MoreVertical, Zap, Share2, CloudOff, HardDriveDownload, Timer } from 'lucide-react';
 import { StudioNarrationPanel } from './voice/StudioNarrationPanel';
 import { Book, Chapter, ReaderSettings, ReaderTheme, ReaderFont } from '../types';
 import { useAccount } from '../auth/AuthContext';
 import { useEbookApi, type ReaderNarration } from './ebook/ebookApi';
+import { BookTextEditor } from './ebook/BookTextEditor';
 import { ReaderFigure } from './ebook/ReaderFigure';
 import { useReaderSync } from './reader/useReaderSync';
 import { HIGHLIGHT_BG, HIGHLIGHT_COLORS, ReaderNotebook } from './reader/ReaderNotebook';
@@ -104,6 +105,16 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   const [fullChapters, setFullChapters] = useState<Chapter[] | null>(null);
   const [access, setAccess] = useState<'full' | 'preview'>('preview');
   const [fullError, setFullError] = useState<string | null>(null);
+  // Editing the text (2026-12-04): the book's author or an administrator; a published edit reloads the text.
+  const [canEditText, setCanEditText] = useState(false);
+  const [editingText, setEditingText] = useState(false);
+  const [textVersion, setTextVersion] = useState(0);
+  useEffect(() => {
+    if (!account || !book.hasReaderContent || !/^atlas-ebook-[0-9a-f]{8}$/.test(book.id)) { setCanEditText(false); return; }
+    let cancelled = false;
+    ebookApi.list().then((list) => { if (!cancelled) setCanEditText(account.role === 'admin' || list.some((s) => s.bookId === book.id)); }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [book.id, book.hasReaderContent, account?.id]);
   useEffect(() => {
     if (!book.hasReaderContent) return;
     let cancelled = false;
@@ -139,7 +150,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
       .catch(() => undefined)
       .finally(() => { if (!cancelled) setNarrationChecked(true); });
     return () => { cancelled = true; };
-  }, [book.id, book.hasReaderContent, account?.id]);
+  }, [book.id, book.hasReaderContent, account?.id, textVersion]);
   const [narration, setNarration] = useState<ReaderNarration | null>(null);
   /** The narration request has answered (with or without one), so "Listen" knows which voice to start. */
   const [narrationChecked, setNarrationChecked] = useState(false);
@@ -1364,6 +1375,19 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
             <List className="w-4 h-4" />
             <span className="hidden sm:inline">{t('Contents')}</span>
           </button>
+
+          {/* The book's author or an administrator edits the text here, then saves and publishes (2026-12-04). */}
+          {canEditText && (
+            <button type="button" onClick={() => setEditingText(true)} aria-label={t('Edit the text')} title={t('Edit the text')}
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors hover:bg-black/10 cursor-pointer sm:min-h-12">
+              <Pencil className="w-4 h-4" aria-hidden />
+              <span className="hidden sm:inline">{t('Edit')}</span>
+            </button>
+          )}
+          {canEditText && (
+            <BookTextEditor api={ebookApi} bookId={book.id} title={book.title} open={editingText} onOpenChange={setEditingText}
+              onPublished={() => setTextVersion((v) => v + 1)} />
+          )}
 
           <div className="hidden md:flex flex-col min-w-0">
             <span className="text-xs font-bold truncate max-w-xs">{book.title}</span>

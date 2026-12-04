@@ -279,4 +279,9 @@ export const SERVER_NL: Record<string, string> = {
   'This email confirms your purchase. Please keep it for your records.': 'Deze e-mail bevestigt uw aankoop. Bewaar hem voor uw administratie.',
   'Open my library': 'Mijn bibliotheek openen',
   'Seller': 'Verkoper',
+  // Editing a book's text (2026-12-04)
+  'The chapters do not match the book. Reload and try again.': 'De hoofdstukken komen niet overeen met het boek. Laad de pagina opnieuw en probeer het nog eens.',
+  'A paragraph is longer than 20,000 characters. Split it in your manuscript.': 'Een alinea is langer dan 20.000 tekens. Splits haar in uw manuscript.',
+  'The book is too large to save here. Upload a new version instead.': 'Het boek is te groot om hier op te slaan. Upload in plaats daarvan een nieuwe versie.',
+  'There are no saved changes to publish.': 'Er zijn geen opgeslagen wijzigingen om te publiceren.',
 };

@@ -309,6 +309,10 @@ export function useEbookApi() {
     orderNarration: (bookId: string, voice: NarrationVoice) => json<{ url: string | null; free?: boolean }>(`/api/narration/books/${encodeURIComponent(bookId)}/order`, 'POST', { voice }),
     confirmNarration: (sessionId: string) => json<{ paid: boolean }>('/api/narration/confirm', 'POST', { sessionId }),
     narrationSample: async (voice: NarrationVoice) => URL.createObjectURL(await (await request(`/api/narration/samples/${voice}`)).blob()),
+    // Editing a published book's text (2026-12-04): its author or an administrator.
+    bookText: (bookId: string) => json<{ chapters: { title: string; content: string[]; headings: number[] }[]; draft: { title: string; content: string[] }[] | null }>(`/api/book-text/${encodeURIComponent(bookId)}`),
+    saveBookText: (bookId: string, chapters: { title: string; content: string[] }[]) => json<{ saved: boolean }>(`/api/book-text/${encodeURIComponent(bookId)}`, 'PUT', { chapters }),
+    publishBookText: (bookId: string) => json<{ changedChapters: number[]; narrated: boolean }>(`/api/book-text/${encodeURIComponent(bookId)}/publish`, 'POST', {}),
     // Recommended books (2026-12-04): find a title, then add it to the store.
     lookupRecommendation: (title: string, author: string) => json<RecommendationLookup>('/api/manager/recommendations/lookup', 'POST', { title, author }),
     addRecommendation: (input: Record<string, unknown>) => json<{ book: { id: string; title: string } }>('/api/manager/recommendations', 'POST', input),

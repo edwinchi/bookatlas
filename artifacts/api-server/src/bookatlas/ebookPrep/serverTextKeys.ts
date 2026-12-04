@@ -47,6 +47,10 @@ export const AUTHOR_ERRORS = [
   'This submission is not accepting uploads.',
   'Upload an .epub file.',
   'Upload the front cover as a JPEG or PNG image.',
+  'The chapters do not match the book. Reload and try again.',
+  'A paragraph is longer than 20,000 characters. Split it in your manuscript.',
+  'The book is too large to save here. Upload a new version instead.',
+  'There are no saved changes to publish.',
 ];
 
 /** printCoverSpec() problems (publishing library), as the templates they are filled in from. */

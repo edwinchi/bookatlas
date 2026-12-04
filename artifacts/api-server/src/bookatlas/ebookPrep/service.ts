@@ -11,7 +11,7 @@ import { startCheckRun } from './githubWorker.js';
 import { logger } from '../../lib/logger.js';
 import { RULES, type EpubcheckMessage } from './rules.js';
 import { previewChapters, readerContent, sampleChapters, type ReaderContent } from './content.js';
-import { PART_BYTES, getFile, getObject, getPart, putFile, putObject, putPart, removeFile, sha256 } from './store.js';
+import { PART_BYTES, getFile, getObject, getPart, putFile, putObject, putPart, removeFile, removeObject, sha256 } from './store.js';
 import {
   addFeedback, createSubmission, expiredUploads, learnedBlockingRules, listFeedback, listSubmissions,
   anonymiseSubmission, deleteSubmission, loadSubmission, nextForCheck, saveSubmission, submissionForBook, type Submission, type SubmissionData,
@@ -531,4 +531,88 @@ export async function ownChapters(who: Identity, id: string) {
   const row = owned(await loadSubmission(id), who);
   if (!row.data.prepared) throw new PrepError('The book has not been prepared yet.', 409);
   return readerContent(await getFile(preparedKey(id), row.data.prepared), row.data.intake.title).chapters;
+}
+
+// --- Editing a published book's text in the reader (owner request 2026-12-04) ------------------------------------
+
+type EditableChapter = { title: string; content: string[] };
+const draftKey = (id: string) => bookKey(id, 'draft.json');
+
+/** Only the book's author (the submission's owner) or an administrator edits its text. */
+async function textEditor(who: Identity, bookId: string) {
+  if (!/^atlas-ebook-[0-9a-f]{8}$/.test(bookId)) throw new PrepError('Book not found.', 404);
+  const row = await submissionForBook(bookId);
+  if (!row || (row.owner_id !== who.id && who.role !== 'admin')) throw new PrepError('Book not found.', 404);
+  return row;
+}
+
+async function readDraft(bookId: string): Promise<EditableChapter[] | null> {
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(await getObject(draftKey(bookId)))) as { chapters?: EditableChapter[] };
+    return parsed.chapters?.length ? parsed.chapters : null;
+  } catch { return null; }
+}
+
+/** The published text and any saved draft, for the editor. */
+export async function bookText(who: Identity, bookId: string) {
+  await textEditor(who, bookId);
+  contentCache.delete(bookId);
+  const { chapters } = await bookContent(bookId);
+  return { chapters: chapters.map((c) => ({ title: c.title, content: c.content, headings: c.headings ?? [] })), draft: await readDraft(bookId) };
+}
+
+/**
+ * The edited words placed into the published structure: chapter titles and paragraph texts only. The number of
+ * chapters and paragraphs, headings and pictures stay as they are, so reading positions, notes and the audiobook's
+ * highlighting keep pointing at the right paragraphs.
+ */
+export function mergeEdits(published: ReaderContent['chapters'], edited: unknown): ReaderContent['chapters'] {
+  if (!Array.isArray(edited) || edited.length !== published.length) throw new PrepError('The chapters do not match the book. Reload and try again.', 409);
+  let size = 0;
+  return published.map((chapter, i) => {
+    const e = edited[i] as Partial<EditableChapter> | undefined;
+    if (!e || typeof e.title !== 'string' || !Array.isArray(e.content) || e.content.length !== chapter.content.length) {
+      throw new PrepError('The chapters do not match the book. Reload and try again.', 409);
+    }
+    const title = e.title.replace(/\s+/g, ' ').trim().slice(0, 300) || chapter.title;
+    const content = e.content.map((p, j) => {
+      if (typeof p !== 'string') throw new PrepError('The chapters do not match the book. Reload and try again.', 409);
+      const text = p.replace(/\r\n?/g, '\n').trim();
+      if (!text) return chapter.content[j]!;
+      if (text.length > 20_000) throw new PrepError('A paragraph is longer than 20,000 characters. Split it in your manuscript.', 422);
+      size += text.length;
+      return text;
+    });
+    if (size > 8_000_000) throw new PrepError('The book is too large to save here. Upload a new version instead.', 422);
+    return { ...chapter, title, content };
+  });
+}
+
+/** Saves the edits as a draft; readers keep reading the published text. */
+export async function saveTextDraft(who: Identity, bookId: string, edited: unknown) {
+  await textEditor(who, bookId);
+  contentCache.delete(bookId);
+  const merged = mergeEdits((await bookContent(bookId)).chapters, edited);
+  await putObject(draftKey(bookId), new TextEncoder().encode(JSON.stringify({ chapters: merged.map((c) => ({ title: c.title, content: c.content })), savedAt: new Date().toISOString() })), 'application/json');
+  return { saved: true };
+}
+
+/**
+ * Publishes the saved draft: readers get the new text at once. The previous text is kept as a dated backup, the
+ * draft is cleared, and the chapters whose words changed are returned (their narration still reads the old text).
+ */
+export async function publishTextDraft(who: Identity, bookId: string) {
+  await textEditor(who, bookId);
+  const draft = await readDraft(bookId);
+  if (!draft) throw new PrepError('There are no saved changes to publish.', 409);
+  contentCache.delete(bookId);
+  const current = await bookContent(bookId);
+  const merged = mergeEdits(current.chapters, draft);
+  const changed = merged.flatMap((c, i) => (c.title !== current.chapters[i]!.title || c.content.some((p, j) => p !== current.chapters[i]!.content[j]) ? [i] : []));
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  await putObject(bookKey(bookId, `content-before-${stamp}.json`), new TextEncoder().encode(JSON.stringify(current)), 'application/json');
+  await putObject(bookKey(bookId, 'content.json'), new TextEncoder().encode(JSON.stringify({ chapters: merged, imageTypes: current.imageTypes })), 'application/json');
+  await removeObject(draftKey(bookId)).catch(() => undefined);
+  contentCache.delete(bookId);
+  return { changedChapters: changed, sampleChapters: sampleChapters(merged) };
 }
