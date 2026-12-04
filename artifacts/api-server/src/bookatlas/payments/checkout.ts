@@ -7,11 +7,13 @@ import { logger } from '../../lib/logger.js';
 import { PaymentError, markRefunded, purchasedBookIds, purchasesOf, recordPaid } from './purchases.js';
 import { invoicesOf, issueInvoice, markInvoiceRefunded } from './invoices.js';
 import { audioAccess, baseOfAudio } from '../narration/edition.js';
+import { vatCountry } from './vat.js';
 
 /** The parts of the Stripe client BooksAtlas uses; tests substitute a fake. */
 export type StripeClient = {
   checkout: { sessions: Pick<Stripe['checkout']['sessions'], 'create' | 'retrieve' | 'listLineItems'> };
   refunds?: Pick<Stripe['refunds'], 'create'>;
+  paymentIntents?: Pick<Stripe['paymentIntents'], 'retrieve'>;
   webhooks: Pick<Stripe['webhooks'], 'constructEvent'>;
 };
 
@@ -162,11 +164,12 @@ async function fulfil(session: Stripe.Checkout.Session) {
   // the next fulfilment of this session (the buyer's success-page check); issueInvoice is idempotent.
   let invoice: Awaited<ReturnType<typeof issueInvoice>> | null = null;
   try {
+    const evidence = await paymentEvidence(paymentIntent);
     invoice = await issueInvoice({
       checkoutSessionId: session.id, paymentIntentId: paymentIntent, userId: session.client_reference_id,
       buyerEmail: session.customer_details?.email ?? session.customer_email ?? null,
       buyerName: session.customer_details?.name ?? null,
-      buyerCountry: session.customer_details?.address?.country ?? null,
+      buyerCountry: vatCountry(session.customer_details?.address?.country, evidence),
       withdrawalWaiverAt: session.metadata?.withdrawalWaiverAt ?? null,
       currency: session.currency ?? CURRENCY,
       lines: lines.map((l) => ({ bookId: l.book_id, title: titles.get(l.book_id) || l.book_id, gross: l.amount_total })),
@@ -181,6 +184,21 @@ async function fulfil(session: Stripe.Checkout.Session) {
   }
   logger.info({ event: 'payments.fulfilled', session: session.id, books: lines.length, invoice: invoice?.seq ?? null, vatScheme: invoice?.vat_scheme ?? null }, 'Checkout fulfilled');
   return true;
+}
+
+/** The second piece of VAT evidence: the card's issuing country, or the payment method (iDEAL, Bancontact …). */
+async function paymentEvidence(paymentIntentId: string | null): Promise<{ cardCountry?: string | null; method?: string | null }> {
+  const intents = stripe().paymentIntents;
+  if (!paymentIntentId || !intents) return {};
+  try {
+    const pi = await intents.retrieve(paymentIntentId, { expand: ['latest_charge'] });
+    const details = pi.latest_charge && typeof pi.latest_charge === 'object' ? pi.latest_charge.payment_method_details : null;
+    return { cardCountry: details?.card?.country ?? null, method: details?.type ?? null };
+  } catch (err) {
+    // The billing country alone still decides; logged so the owner can see evidence was missing.
+    logger.warn({ err, event: 'payments.vat_evidence_missing', paymentIntent: paymentIntentId }, 'Payment country could not be read');
+    return {};
+  }
 }
 
 export async function handleWebhook(rawBody: Buffer, signature: string | undefined) {

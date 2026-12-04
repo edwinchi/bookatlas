@@ -92,3 +92,19 @@ export function crossBorderStatus(netThisYear: number, netLastYear: number) {
         : 'Cross-border EU sales passed €10,000: per-country VAT through OSS is due from the sale that crossed it. Contact the accountant now.',
   };
 }
+
+/** Payment methods that only banks in one EU country offer: the method itself places the payer there. */
+const METHOD_COUNTRY: Record<string, string> = { ideal: 'NL', bancontact: 'BE', eps: 'AT', p24: 'PL', blik: 'PL', mb_way: 'PT', multibanco: 'PT' };
+
+/**
+ * The country VAT is worked out for, from two pieces of evidence (Implementing Regulation 282/2011 art. 24b):
+ * the billing country the buyer gives, and where the payment comes from (the card's issuing country, or a
+ * country-bound method such as iDEAL). When the billing country is outside the EU or missing but the payment is
+ * European, the EU country is used: the safe side, as Dutch VAT not charged would come out of the margin anyway.
+ */
+export function vatCountry(billing: string | null | undefined, payment: { cardCountry?: string | null; method?: string | null } = {}) {
+  const b = normaliseCountry(billing);
+  const p = normaliseCountry(payment.cardCountry) ?? (payment.method ? METHOD_COUNTRY[payment.method] ?? null : null);
+  if (p && EU_COUNTRIES.has(p) && (!b || !EU_COUNTRIES.has(b))) return p;
+  return b ?? p;
+}

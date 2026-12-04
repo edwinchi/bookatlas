@@ -28,3 +28,14 @@ test('the €10,000 cross-border threshold warns at 80% and flags when passed, t
   assert.equal(crossBorderStatus(800_000, 0).state, 'warning');
   assert.equal(crossBorderStatus(0, 1_000_001).state, 'over', 'passing it last year means per-country VAT all of this year');
 });
+
+test('the VAT country: a non-EU billing address paid with an EU card or iDEAL is taxed as EU; a Kenyan card stays outside', async () => {
+  const { vatCountry } = await import('./vat.js');
+  assert.equal(vatCountry('KE', { cardCountry: 'KE' }), 'KE');
+  assert.equal(vatCountry('KE', { cardCountry: 'NL' }), 'NL');
+  assert.equal(vatCountry('US', { method: 'ideal' }), 'NL');
+  assert.equal(vatCountry(null, { method: 'bancontact' }), 'BE');
+  assert.equal(vatCountry('DE', { cardCountry: 'US' }), 'DE');
+  assert.equal(vatCountry('SN', { cardCountry: null }), 'SN');
+  assert.equal(vatCountry(null, {}), null);
+});
