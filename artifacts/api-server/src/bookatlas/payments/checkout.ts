@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { sendOrderConfirmation } from './confirmation.js';
 import type { Book } from '@workspace/bookatlas-catalog/types';
 import type { Identity } from '../../auth/policy.js';
 import { logger } from '../../lib/logger.js';
@@ -24,6 +25,9 @@ const taxEnabled = () => process.env.STRIPE_TAX?.trim() === 'on';
 export const EBOOK_TAX_CODE = 'txcd_10302000';
 /** iDEAL charges in euros only; Adaptive Pricing in Stripe shows other buyers their own currency. */
 const CURRENCY = 'eur';
+/** The site address in order emails; set by mountPayments (APP_URL). */
+let emailAppUrl = 'https://booksatlas.app';
+export function setEmailAppUrl(url: string) { emailAppUrl = url.replace(/\/+$/, ''); }
 const MAX_BOOKS = 20;
 /**
  * The Stripe account also serves other sites; their events reach this webhook too and are ignored. A local test run
@@ -106,7 +110,7 @@ export async function createCheckout(who: Identity, requested: unknown, findBook
     // Digital content opens at once: the buyer agrees that the 14-day withdrawal right ends when access starts.
     custom_text: { submit: { message: `You asked for immediate access to your eBooks and confirmed that you lose the 14-day right of withdrawal once they open. Faulty books are always refunded: ${appUrl}/refunds` } },
     allow_promotion_codes: true,
-    metadata: { app: APP_TAG, userId: who.id, bookIds: ids.join(','), withdrawalWaiverAt: waiverAt },
+    metadata: { app: APP_TAG, userId: who.id, bookIds: ids.join(','), withdrawalWaiverAt: waiverAt, lang: lang ?? 'en' },
     payment_intent_data: { metadata: { app: APP_TAG, userId: who.id, bookIds: ids.join(',') } },
     success_url: `${appUrl}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${appUrl}/?checkout=cancelled`,
@@ -167,6 +171,11 @@ async function fulfil(session: Stripe.Checkout.Session) {
     });
   } catch (err) {
     logger.error({ err, event: 'payments.invoice_failed', session: session.id }, 'Invoice could not be issued');
+  }
+  // The order confirmation in the buyer's language (Consumer Rights Directive art. 8(7)); sent once per checkout.
+  if (invoice) {
+    const lang = (['nl', 'fr'].includes(session.metadata?.lang ?? '') ? session.metadata!.lang : 'en') as 'en' | 'nl' | 'fr';
+    await sendOrderConfirmation(invoice, lang, emailAppUrl);
   }
   logger.info({ event: 'payments.fulfilled', session: session.id, books: lines.length, invoice: invoice?.seq ?? null, vatScheme: invoice?.vat_scheme ?? null }, 'Checkout fulfilled');
   return true;

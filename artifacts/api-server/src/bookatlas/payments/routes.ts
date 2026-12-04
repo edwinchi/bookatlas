@@ -2,7 +2,7 @@ import express, { type Express, type Request, type Response } from 'express';
 import { langFromCookie } from '@workspace/bookatlas-catalog/server-text';
 import type { Book } from '@workspace/bookatlas-catalog/types';
 import { logger } from '../../lib/logger.js';
-import { backfillInvoices, checkoutStatus, createCheckout, handleWebhook, paymentsConfigured, refundPayment } from './checkout.js';
+import { backfillInvoices, checkoutStatus, createCheckout, handleWebhook, paymentsConfigured, refundPayment, setEmailAppUrl } from './checkout.js';
 import { PaymentError, purchasedBookIds } from './purchases.js';
 import { createCryptoCheckout, cryptoConfigured, cryptoOrderStatus, handleCryptoCallback, isCryptoPayment, refundCryptoPayment } from './crypto.js';
 import { authorSales, authorSalesCsv, renderRoyaltyStatement, royaltyStatement } from './authorSales.js';
@@ -46,6 +46,7 @@ const summary = (i: Invoice) => ({
  * checked against the raw request body.
  */
 export function mountPayments(app: Express, findBook: (id: string) => Promise<Book | null | undefined>, appUrl: string) {
+  setEmailAppUrl(appUrl);
   app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }), guarded(async (req, res) => {
     if (!Buffer.isBuffer(req.body)) throw new PaymentError('Expected a Stripe event.', 415);
     res.json(await handleWebhook(req.body, req.get('stripe-signature')));

@@ -18,6 +18,7 @@ export function markedKeys(code: string) {
 }
 const keys = new Set([
   ...['rules.ts', 'readiness.ts'].flatMap((f) => markedKeys(readFileSync(join(here, f), 'utf8'))),
+  ...markedKeys(readFileSync(join(here, '..', 'payments', 'confirmation.ts'), 'utf8')),
   ...PAPERS.map((p) => p.label), ...PRINT_PROBLEMS, ...AUTHOR_ERRORS,
 ]);
 const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
