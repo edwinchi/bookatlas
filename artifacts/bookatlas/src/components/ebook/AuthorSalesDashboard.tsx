@@ -133,7 +133,8 @@ export function AuthorSalesDashboard({ api }: { api: ReturnType<typeof useEbookA
             </Tabs.List>
             {PERIODS.map((p) => <Tabs.Content key={p.key} value={p.key} className="focus:outline-none"><Tiles w={data.totals[p.key]} /></Tabs.Content>)}
           </Tabs.Root>
-          <p className="text-xs text-slate-500">{data.shareNote}</p>
+          {/* The server's note is English; shown here in the author's language. */}
+          <p className="text-xs text-slate-500">{t('Your share is 81% of the price excluding VAT (BooksAtlas commission 19%); sales before 23 November 2026 earned 67%. Payment fees are not deducted yet, so this is an estimate until payouts start.')}</p>
 
           {data.totals.allTime.units + data.totals.allTime.refunds === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
