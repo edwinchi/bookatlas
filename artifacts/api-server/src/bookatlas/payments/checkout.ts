@@ -249,7 +249,14 @@ export async function checkoutStatus(who: Identity, sessionId: string) {
 export async function refundPayment(paymentIntentId: string, invoiceSeq: number) {
   const refunds = stripe().refunds;
   if (!refunds) throw new PaymentError('Refunds are not available.', 503);
-  return refunds.create({ payment_intent: paymentIntentId, reason: 'requested_by_customer', metadata: { app: APP_TAG, invoice: String(invoiceSeq) } });
+  const refund = await refunds.create({ payment_intent: paymentIntentId, reason: 'requested_by_customer', metadata: { app: APP_TAG, invoice: String(invoiceSeq) } });
+  // A refund Stripe completes at once (most cards) locks the book now; the charge.refunded webhook does the same
+  // for refunds that complete later (iDEAL, SEPA), so a missed webhook no longer leaves a refunded book open.
+  if (refund.status === 'succeeded') {
+    await markRefunded(paymentIntentId);
+    await markInvoiceRefunded(paymentIntentId).catch((err) => logger.error({ err, event: 'payments.invoice_failed', paymentIntent: paymentIntentId }, 'Invoice refund could not be recorded'));
+  }
+  return refund;
 }
 
 /**
@@ -259,7 +266,7 @@ export async function refundPayment(paymentIntentId: string, invoiceSeq: number)
 export async function backfillInvoices(userId: string) {
   const [purchases, invoices] = await Promise.all([purchasesOf(userId), invoicesOf(userId)]);
   const invoiced = new Set(invoices.map((i) => i.checkout_session_id));
-  const missing = [...new Set(purchases.filter((p) => !invoiced.has(p.checkout_session_id) && !p.checkout_session_id.startsWith('cg_')).map((p) => p.checkout_session_id))].slice(0, 10);
+  const missing = [...new Set(purchases.filter((p) => !invoiced.has(p.checkout_session_id) && !p.checkout_session_id.startsWith('cg_') && !p.checkout_session_id.startsWith('pp_')).map((p) => p.checkout_session_id))].slice(0, 10);
   for (const id of missing) {
     try {
       const session = await stripe().checkout.sessions.retrieve(id);
