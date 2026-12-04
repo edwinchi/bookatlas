@@ -570,24 +570,25 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   }, [account?.id, accountLoading]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    // Card (Stripe): ?checkout=success&session_id=…; crypto (CoinGate): ?crypto=paid&order=…
+    // Card (Stripe): ?checkout=success&session_id=…; crypto (CoinGate): ?crypto=paid&order=…; mobile money (pawaPay): ?mobilemoney=return&order=…
     const crypto = params.get('crypto');
-    const outcome = crypto ? (crypto === 'paid' ? 'success' : 'cancelled') : params.get('checkout');
+    const mobile = params.get('mobilemoney') === 'return';
+    const outcome = mobile ? 'success' : crypto ? (crypto === 'paid' ? 'success' : 'cancelled') : params.get('checkout');
     if (!outcome) return;
     const clearParams = () => {
-      params.delete('checkout'); params.delete('session_id'); params.delete('crypto'); params.delete('order');
+      params.delete('checkout'); params.delete('session_id'); params.delete('crypto'); params.delete('order'); params.delete('mobilemoney'); params.delete('depositId');
       window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`);
     };
     if (outcome === 'cancelled') { setCheckoutNotice({ tone: 'info', text: crypto ? tk('Crypto payment cancelled. Nothing was charged.') : tk('Checkout cancelled. You have not been charged.') }); clearParams(); return; }
-    const sessionId = crypto ? params.get('order') : params.get('session_id');
+    const sessionId = crypto || mobile ? params.get('order') : params.get('session_id');
     if (outcome !== 'success' || !sessionId || !account) return;
     let cancelled = false;
-    setCheckoutNotice({ tone: 'info', text: crypto ? tk('Waiting for the network to confirm your crypto payment… This usually takes a few minutes; you can keep browsing.') : tk('Confirming your payment…') });
+    setCheckoutNotice({ tone: 'info', text: mobile ? tk('Confirming your mobile money payment… Approve it on your phone with your PIN if you have not yet.') : crypto ? tk('Waiting for the network to confirm your crypto payment… This usually takes a few minutes; you can keep browsing.') : tk('Confirming your payment…') });
     (async () => {
       // Card payments confirm at once; some methods take a few seconds; crypto waits for block confirmations.
-      for (let attempt = 0; attempt < (crypto ? 90 : 15) && !cancelled; attempt += 1) {
+      for (let attempt = 0; attempt < (crypto ? 90 : mobile ? 60 : 15) && !cancelled; attempt += 1) {
         try {
-          const result = crypto ? await payments.cryptoStatus(sessionId) : await payments.status(sessionId);
+          const result = mobile ? await payments.mobileMoneyStatus(sessionId) : crypto ? await payments.cryptoStatus(sessionId) : await payments.status(sessionId);
           // The catalogue may still be loading; wait for the bought books to appear in it.
           const bought = booksRef.current.filter((b) => result.bookIds.includes(b.id));
           // An audiobook add-on is not a separate library book.
@@ -625,10 +626,12 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
           }
           if (!result.paid && !result.pending) break;
         } catch { /* retry */ }
-        await new Promise((resolve) => setTimeout(resolve, crypto ? 4000 : 2000));
+        await new Promise((resolve) => setTimeout(resolve, crypto || mobile ? 4000 : 2000));
       }
       if (!cancelled) {
-        setCheckoutNotice({ tone: 'error', text: crypto
+        setCheckoutNotice({ tone: 'error', text: mobile
+          ? tk('Your mobile money payment was not completed. If money left your wallet, your books appear in your library within a few minutes; otherwise nothing was charged and you can try again.')
+          : crypto
           ? tk('Your crypto payment is not confirmed yet. If you sent it, your books appear in your library as soon as the network confirms it (CoinGate also e-mails you); an expired or underpaid payment is handled by CoinGate.')
           : tk('We could not confirm your payment yet. If you were charged, your books appear in your library within a few minutes; otherwise nothing was charged.') });
         clearParams();

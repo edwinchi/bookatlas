@@ -274,5 +274,16 @@
   "• Narrated by <0>{narrator}</0>": "• Voorgelezen door <0>{narrator}</0>",
   "Copied": "Gekopieerd",
   "Please retry.": "Probeer het opnieuw.",
-  "Payments by Stripe; BooksAtlas never sees your card or bank details": "Betalingen via Stripe; BooksAtlas ziet uw kaart- of bankgegevens nooit"
+  "Payments by Stripe; BooksAtlas never sees your card or bank details": "Betalingen via Stripe; BooksAtlas ziet uw kaart- of bankgegevens nooit",
+  "Confirming your mobile money payment… Approve it on your phone with your PIN if you have not yet.": "Uw mobielegeldbetaling wordt bevestigd… Keur hem op uw telefoon goed met uw pincode als u dat nog niet hebt gedaan.",
+  "Your mobile money payment was not completed. If money left your wallet, your books appear in your library within a few minutes; otherwise nothing was charged and you can try again.": "Uw mobielegeldbetaling is niet voltooid. Is er geld van uw rekening afgegaan, dan verschijnen uw boeken binnen enkele minuten in uw bibliotheek; anders is er niets afgeschreven en kunt u het opnieuw proberen.",
+  "Paid by mobile money: approving sends the full amount back to the buyer’s wallet through pawaPay.": "Betaald met mobiel geld: bij goedkeuring stuurt pawaPay het volledige bedrag terug naar de mobiele rekening van de koper.",
+  "Pay with mobile money (Africa)": "Betalen met mobiel geld (Afrika)",
+  "Country of your mobile money account": "Land van uw mobielegeldrekening",
+  "Choose your country": "Kies uw land",
+  "You pay {amount} with {wallets}. Your phone asks you to approve the payment with your PIN.": "U betaalt {amount} met {wallets}. Uw telefoon vraagt u de betaling goed te keuren met uw pincode.",
+  "Opening mobile money…": "Mobiel betalen wordt geopend…",
+  "Pay {price} with mobile money": "{price} betalen met mobiel geld",
+  "Pay with mobile money": "Betalen met mobiel geld",
+  "M-Pesa, MTN MoMo, Orange Money, Airtel Money, Wave and more through pawaPay. The price is converted from euros; no VAT outside the EU.": "M-Pesa, MTN MoMo, Orange Money, Airtel Money, Wave en meer via pawaPay. De prijs wordt omgerekend vanuit euro’s; buiten de EU geen btw."
 }

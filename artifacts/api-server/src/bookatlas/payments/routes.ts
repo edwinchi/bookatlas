@@ -5,6 +5,7 @@ import { logger } from '../../lib/logger.js';
 import { backfillInvoices, checkoutStatus, createCheckout, handleWebhook, paymentsConfigured, refundPayment, setEmailAppUrl } from './checkout.js';
 import { PaymentError, purchasedBookIds } from './purchases.js';
 import { createCryptoCheckout, cryptoConfigured, cryptoOrderStatus, handleCryptoCallback, isCryptoPayment, refundCryptoPayment } from './crypto.js';
+import { MOBILE_MONEY_COUNTRIES, createMobileMoneyCheckout, handleMobileMoneyCallback, isMobileMoneyPayment, mobileMoneyConfigured, mobileMoneyOrderStatus, mobileMoneyQuote, refundMobileMoneyPayment } from './mobileMoney.js';
 import { authorSales, authorSalesCsv, renderRoyaltyStatement, royaltyStatement } from './authorSales.js';
 import { getPayout, publicPayout, savePayout } from './payouts.js';
 import { memoryInvoices, REFUND_WINDOW_DAYS, invoiceBySeq, invoiceForUser, invoiceNumber, invoicesOf, recordRefundDecision, refundRequests, refundState, refundableUntil, renderInvoiceHtml, requestRefund, sellerDetails, vatSummary, type Invoice } from './invoices.js';
@@ -31,7 +32,7 @@ function requireAdmin(req: Request) {
   if (req.bookatlasIdentity?.role !== 'admin') throw new PaymentError('Administrator access is required.', 403);
 }
 const summary = (i: Invoice) => ({
-  method: i.payment_intent_id?.startsWith('cg_') ? 'crypto' : 'card',
+  method: i.payment_intent_id?.startsWith('cg_') ? 'crypto' : i.payment_intent_id?.startsWith('pp_') ? 'mobile-money' : 'card',
   seq: i.seq, number: invoiceNumber(i), issuedAt: i.issued_at, status: i.status, currency: i.currency,
   grossCents: i.amount_gross, vatCents: i.amount_vat, books: i.lines.map((l) => ({ bookId: l.bookId, title: l.title })),
   refund: {
@@ -54,7 +55,10 @@ export function mountPayments(app: Express, findBook: (id: string) => Promise<Bo
 
   const json = express.json({ limit: '16kb' });
   app.get('/api/payments/config', (_req, res) => {
-    res.json({ enabled: paymentsConfigured(), crypto: cryptoConfigured(), currency: 'EUR' });
+    res.json({
+      enabled: paymentsConfigured(), crypto: cryptoConfigured(), currency: 'EUR',
+      mobileMoney: mobileMoneyConfigured() ? Object.entries(MOBILE_MONEY_COUNTRIES).map(([code, c]) => ({ code, currency: c.currency, wallets: c.wallets })) : [],
+    });
   });
   app.post('/api/checkout/sessions', json, guarded(async (req, res) => {
     res.status(201).json(await createCheckout(req.bookatlasIdentity!, req.body?.bookIds, findBook, appUrl, req.body?.withdrawalWaiver, langFromCookie(req.headers.cookie)));
@@ -76,6 +80,26 @@ export function mountPayments(app: Express, findBook: (id: string) => Promise<Bo
     if (!req.bookatlasIdentity) throw new PaymentError('Please sign in with a verified email address.', 401);
     res.setHeader('Cache-Control', 'private, no-store');
     res.json(await cryptoOrderStatus(req.bookatlasIdentity, String(req.params.id)));
+  }));
+  // Mobile money through pawaPay for readers in Africa (owner request 2026-12-04).
+  app.get('/api/mobile-money/quote', guarded(async (req, res) => {
+    if (!mobileMoneyConfigured()) throw new PaymentError('Mobile money is not available yet.', 503);
+    const cents = Number(req.query.cents);
+    if (!Number.isSafeInteger(cents) || cents < 1 || cents > 100_000_00) throw new PaymentError('Unknown amount.', 400);
+    res.json(await mobileMoneyQuote(cents, String(req.query.country ?? '')));
+  }));
+  app.post('/api/mobile-money/orders', json, guarded(async (req, res) => {
+    if (!req.bookatlasIdentity) throw new PaymentError('Please sign in with a verified email address.', 401);
+    if (!mobileMoneyConfigured()) throw new PaymentError('Mobile money is not available yet.', 503);
+    res.status(201).json(await createMobileMoneyCheckout(req.bookatlasIdentity, req.body?.bookIds, req.body?.country, findBook, appUrl, req.body?.withdrawalWaiver, langFromCookie(req.headers.cookie)));
+  }));
+  app.post('/api/mobile-money/callback', json, guarded(async (req, res) => {
+    res.json(await handleMobileMoneyCallback((req.body ?? {}) as Record<string, unknown>));
+  }));
+  app.get('/api/mobile-money/orders/:id', guarded(async (req, res) => {
+    if (!req.bookatlasIdentity) throw new PaymentError('Please sign in with a verified email address.', 401);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json(await mobileMoneyOrderStatus(req.bookatlasIdentity, String(req.params.id)));
   }));
   app.get('/api/purchases', guarded(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -112,6 +136,8 @@ export function mountPayments(app: Express, findBook: (id: string) => Promise<Bo
       if (!invoice.payment_intent_id) throw new PaymentError('This order has no Stripe payment to refund.', 409);
       // Crypto: the money goes back from the CoinGate dashboard; access closes here.
       if (isCryptoPayment(invoice.payment_intent_id)) await refundCryptoPayment(invoice.payment_intent_id);
+      // Mobile money: pawaPay sends the full amount back to the buyer's wallet.
+      else if (isMobileMoneyPayment(invoice.payment_intent_id)) await refundMobileMoneyPayment(invoice.payment_intent_id);
       // Stripe first: the decision is only recorded once the money is on its way back.
       else await refundPayment(invoice.payment_intent_id, invoice.seq);
     }

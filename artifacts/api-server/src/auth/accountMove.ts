@@ -16,7 +16,7 @@ import { logger } from '../lib/logger';
 
 /** Every column that holds a Clerk user id. `accountMove.test.ts` checks this against schema.sql. */
 export const USER_ID_COLUMNS: readonly (readonly [BookatlasTable, string])[] = [
-  ['purchases', 'user_id'], ['invoices', 'user_id'], ['crypto_orders', 'user_id'], ['author_payouts', 'user_id'],
+  ['purchases', 'user_id'], ['invoices', 'user_id'], ['crypto_orders', 'user_id'], ['mobile_money_orders', 'user_id'], ['author_payouts', 'user_id'],
   ['reader_progress', 'user_id'], ['reader_annotations', 'user_id'], ['reader_preferences', 'user_id'],
   ['reading_sessions', 'user_id'], ['follows', 'user_id'], ['reviews', 'user_id'],
   ['reading_group_members', 'user_id'], ['reading_group_posts', 'user_id'], ['reader_reports', 'reporter_id'],

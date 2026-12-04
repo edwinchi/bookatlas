@@ -22,6 +22,7 @@ import {
   DEMO_CHECKOUT_NOTICE,
 } from '../utils/cart';
 import { usePayments } from './checkout/usePayments';
+import { MobileMoneyPay } from './checkout/MobileMoneyPay';
 
 import { CheckBox } from './ui/select-box';
 import { useT, rich } from '../i18n';
@@ -56,7 +57,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [method, setMethod] = useState<'card' | 'crypto'>('card');
   // With Stripe connected the order is paid on Stripe's page, in euros with VAT included.
   const payments = usePayments();
-  const live = payments.enabled || payments.crypto;
+  const live = payments.enabled || payments.crypto || payments.mobileMoney.length > 0;
 
   if (!isOpen) return null;
 
@@ -322,6 +323,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   ? <span className="flex items-center gap-2"><span className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></span>{t('Opening CoinGate…')}</span>
                   : <><Bitcoin className="w-4 h-4 text-amber-600" aria-hidden /><span>{t('Pay {price} with crypto', { price: formatPrice(total) })}</span></>}
               </button>
+            )}
+            {payments.mobileMoney.length > 0 && isAuthenticated && (
+              <MobileMoneyPay payments={payments} bookIds={cart.map((item) => item.book.id)} cents={Math.round(rawSubtotal * 100)} waiver={waiver}
+                disabled={isCheckingOut} onStart={() => { if (!onCheckout()) return false; setCheckoutError(''); setIsCheckingOut(true); return true; }}
+                onError={(message) => { setCheckoutError(message); setIsCheckingOut(false); }} />
             )}
             {payments.crypto && isAuthenticated && payments.enabled && (
               <p className="text-center text-[10px] text-gray-500">{t('Crypto: Bitcoin, Ethereum, USDC, USDT and more through CoinGate (EU-licensed). Price in euros, VAT included.')}</p>

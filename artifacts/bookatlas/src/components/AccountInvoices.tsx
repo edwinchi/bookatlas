@@ -137,6 +137,7 @@ export function OrdersPanel({ active, wide = false }: { active: boolean; wide?: 
                   <p className="text-slate-600">{t('{number} · bought {date} · {buyer}', { number: r.number, date: day(r.issuedAt), buyer: r.buyerEmail ?? t('erased account') })}</p>
                   {r.refund.statutoryWithdrawal && <p className="font-semibold text-rose-700">{t('No withdrawal waiver recorded: the buyer may withdraw within 14 days. Refund it (Directive 2011/83/EU art. 9).')}</p>}
                   <p className="text-slate-800 italic">{t('"{reason}"', { reason: r.reason ?? '' })}</p>
+                  {r.method === 'mobile-money' && <p className="font-semibold text-amber-800">{t('Paid by mobile money: approving sends the full amount back to the buyer’s wallet through pawaPay.')}</p>}
                   {r.method === 'crypto' && <p className="font-semibold text-amber-800">{t('Paid in crypto: approving closes access and marks it refunded; then send the refund from your CoinGate dashboard (Orders → Refund).')}</p>}
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button type="button" disabled={busy} className={button} onClick={() => setConfirming(r)}>{t('Approve refund')}</button>

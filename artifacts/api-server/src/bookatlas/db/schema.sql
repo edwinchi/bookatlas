@@ -274,6 +274,25 @@ create table if not exists public.bookatlas_crypto_orders (
 );
 create index if not exists bookatlas_crypto_orders_user_idx on public.bookatlas_crypto_orders (user_id, created_at desc);
 
+-- Mobile money (pawaPay): orders paid from an African mobile wallet in the local currency; invoiced in euros.
+create table if not exists public.bookatlas_mobile_money_orders (
+  id uuid primary key,
+  user_id text not null,
+  email text,
+  name text,
+  book_ids text[] not null,
+  lines jsonb not null,
+  amount_cents integer not null,
+  waiver_at timestamptz not null,
+  country text not null,
+  currency text not null,
+  local_amount text not null,
+  status text not null default 'new' check (status in ('new','pending','paid','failed','refunded')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists bookatlas_mobile_money_orders_user_idx on public.bookatlas_mobile_money_orders (user_id, created_at desc);
+
 -- Reader: the last place read in each book, per account (synced across devices).
 create table if not exists public.bookatlas_reader_progress (
   user_id text not null,
@@ -418,6 +437,7 @@ alter table public.bookatlas_narrations enable row level security;
 alter table public.bookatlas_reviews enable row level security;
 alter table public.bookatlas_follows enable row level security;
 alter table public.bookatlas_crypto_orders enable row level security;
+alter table public.bookatlas_mobile_money_orders enable row level security;
 alter table public.bookatlas_author_payouts enable row level security;
 alter table public.bookatlas_reader_progress enable row level security;
 alter table public.bookatlas_reader_annotations enable row level security;
@@ -503,10 +523,10 @@ revoke all on table public.bookatlas_books, public.bookatlas_categories,
   public.bookatlas_registered_users, public.bookatlas_subscribers, public.bookatlas_campaigns,
   public.bookatlas_publishing_jobs, public.bookatlas_publishing_messages,
   public.bookatlas_publishing_test_books, public.bookatlas_ebook_submissions,
-  public.bookatlas_prep_feedback, public.bookatlas_purchases, public.bookatlas_invoices, public.bookatlas_narrations, public.bookatlas_reviews, public.bookatlas_follows, public.bookatlas_crypto_orders, public.bookatlas_author_payouts, public.bookatlas_reader_progress, public.bookatlas_reader_annotations, public.bookatlas_reader_preferences, public.bookatlas_reading_sessions, public.bookatlas_reading_groups, public.bookatlas_reading_group_members, public.bookatlas_reading_group_posts, public.bookatlas_reader_reports, public.bookatlas_reading_classes, public.bookatlas_reading_class_members from anon, authenticated;
+  public.bookatlas_prep_feedback, public.bookatlas_purchases, public.bookatlas_invoices, public.bookatlas_narrations, public.bookatlas_reviews, public.bookatlas_follows, public.bookatlas_crypto_orders, public.bookatlas_mobile_money_orders, public.bookatlas_author_payouts, public.bookatlas_reader_progress, public.bookatlas_reader_annotations, public.bookatlas_reader_preferences, public.bookatlas_reading_sessions, public.bookatlas_reading_groups, public.bookatlas_reading_group_members, public.bookatlas_reading_group_posts, public.bookatlas_reader_reports, public.bookatlas_reading_classes, public.bookatlas_reading_class_members from anon, authenticated;
 grant select, insert, update, delete on table public.bookatlas_books, public.bookatlas_categories,
   public.bookatlas_registered_users, public.bookatlas_subscribers, public.bookatlas_campaigns,
   public.bookatlas_publishing_jobs, public.bookatlas_publishing_messages,
   public.bookatlas_publishing_test_books, public.bookatlas_ebook_submissions,
-  public.bookatlas_prep_feedback, public.bookatlas_purchases, public.bookatlas_invoices, public.bookatlas_narrations, public.bookatlas_reviews, public.bookatlas_follows, public.bookatlas_crypto_orders, public.bookatlas_author_payouts, public.bookatlas_reader_progress, public.bookatlas_reader_annotations, public.bookatlas_reader_preferences, public.bookatlas_reading_sessions, public.bookatlas_reading_groups, public.bookatlas_reading_group_members, public.bookatlas_reading_group_posts, public.bookatlas_reader_reports, public.bookatlas_reading_classes, public.bookatlas_reading_class_members to service_role;
+  public.bookatlas_prep_feedback, public.bookatlas_purchases, public.bookatlas_invoices, public.bookatlas_narrations, public.bookatlas_reviews, public.bookatlas_follows, public.bookatlas_crypto_orders, public.bookatlas_mobile_money_orders, public.bookatlas_author_payouts, public.bookatlas_reader_progress, public.bookatlas_reader_annotations, public.bookatlas_reader_preferences, public.bookatlas_reading_sessions, public.bookatlas_reading_groups, public.bookatlas_reading_group_members, public.bookatlas_reading_group_posts, public.bookatlas_reader_reports, public.bookatlas_reading_classes, public.bookatlas_reading_class_members to service_role;
 commit;

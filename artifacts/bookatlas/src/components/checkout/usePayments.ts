@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n/core';
 
 export interface InvoiceSummary {
-  method?: 'card' | 'crypto';
+  method?: 'card' | 'crypto' | 'mobile-money';
   seq: number; number: string; issuedAt: string; status: 'issued' | 'refunded'; currency: string;
   grossCents: number; vatCents: number; books: { bookId: string; title: string }[];
   refund: { state: 'available' | 'requested' | 'declined' | 'refunded' | 'expired'; until: string; requestedAt: string | null; decision: 'approved' | 'declined' | null; statutoryWithdrawal: boolean };
@@ -16,10 +16,11 @@ export class PaymentRequestError extends Error {
 
 /** Whether payments are live: asked once per page load and shared by every user of the hook (the store and the cart
  * each asked on their own, 2026-11-28). A failed answer is not kept, so the next mount asks again. */
-let configOnce: Promise<{ enabled: boolean; crypto: boolean }> | null = null;
+export interface MobileMoneyCountry { code: string; currency: string; wallets: string }
+let configOnce: Promise<{ enabled: boolean; crypto: boolean; mobileMoney: MobileMoneyCountry[] }> | null = null;
 export function paymentsConfig() {
   configOnce ??= fetch('/api/payments/config').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`config ${r.status}`))))
-    .then((d: { enabled?: boolean; crypto?: boolean }) => ({ enabled: !!d.enabled, crypto: !!d.crypto }))
+    .then((d: { enabled?: boolean; crypto?: boolean; mobileMoney?: MobileMoneyCountry[] }) => ({ enabled: !!d.enabled, crypto: !!d.crypto, mobileMoney: Array.isArray(d.mobileMoney) ? d.mobileMoney : [] }))
     .catch((e: unknown) => { configOnce = null; throw e; });
   return configOnce;
 }
@@ -31,9 +32,10 @@ export function usePayments() {
   tokenRef.current = getToken;
   const [enabled, setEnabled] = useState(false);
   const [crypto, setCrypto] = useState(false);
+  const [mobileMoney, setMobileMoney] = useState<MobileMoneyCountry[]>([]);
 
   useEffect(() => {
-    paymentsConfig().then((d) => { setEnabled(d.enabled); setCrypto(d.crypto); }).catch(() => { setEnabled(false); setCrypto(false); });
+    paymentsConfig().then((d) => { setEnabled(d.enabled); setCrypto(d.crypto); setMobileMoney(d.mobileMoney); }).catch(() => { setEnabled(false); setCrypto(false); });
   }, []);
 
   const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -55,6 +57,13 @@ export function usePayments() {
     startCryptoCheckout: (bookIds: string[], withdrawalWaiver: boolean) => request<{ url: string; id: string }>('/api/crypto/orders', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookIds, withdrawalWaiver }),
     }),
+    /** Mobile money through pawaPay (M-Pesa, MTN MoMo, Orange Money, Airtel Money …): the countries offered. */
+    mobileMoney,
+    mobileMoneyQuote: (cents: number, country: string) => request<{ currency: string; amount: string; wallets: string }>(`/api/mobile-money/quote?cents=${cents}&country=${encodeURIComponent(country)}`),
+    startMobileMoneyCheckout: (bookIds: string[], country: string, withdrawalWaiver: boolean) => request<{ url: string; id: string }>('/api/mobile-money/orders', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookIds, country, withdrawalWaiver }),
+    }),
+    mobileMoneyStatus: (orderId: string) => request<{ paid: boolean; pending: boolean; status: string; bookIds: string[] }>(`/api/mobile-money/orders/${encodeURIComponent(orderId)}`),
     cryptoStatus: (orderId: string) => request<{ paid: boolean; pending: boolean; status: string; bookIds: string[] }>(`/api/crypto/orders/${encodeURIComponent(orderId)}`),
     startCheckout: (bookIds: string[], withdrawalWaiver: boolean) => request<{ url: string }>('/api/checkout/sessions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookIds, withdrawalWaiver }),

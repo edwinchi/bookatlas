@@ -46,6 +46,10 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   if (normalized === '/api/purchases' && method === 'GET') return 'reader';
   // Crypto (CoinGate): the callback proves itself with the order's token and is re-checked with CoinGate's API.
   if (normalized === '/api/crypto/callback' && method === 'POST') return 'self-service';
+  if (normalized === '/api/mobile-money/callback' && method === 'POST') return 'self-service';
+  if (normalized === '/api/mobile-money/quote' && method === 'GET') return 'self-service';
+  if (normalized === '/api/mobile-money/orders' && method === 'POST') return 'reader';
+  if (/^\/api\/mobile-money\/orders\/[^/]+$/.test(normalized) && method === 'GET') return 'reader';
   if (normalized === '/api/crypto/orders' && method === 'POST') return 'reader';
   if (/^\/api\/crypto\/orders\/[^/]+$/.test(normalized) && method === 'GET') return 'reader';
   if (normalized === '/api/author/sales' && method === 'GET') return 'reader';

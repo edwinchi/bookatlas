@@ -16,6 +16,7 @@ export const BOOKATLAS_TABLES = Object.freeze({
   reviews: 'bookatlas_reviews',
   follows: 'bookatlas_follows',
   crypto_orders: 'bookatlas_crypto_orders',
+  mobile_money_orders: 'bookatlas_mobile_money_orders',
   author_payouts: 'bookatlas_author_payouts',
   reader_progress: 'bookatlas_reader_progress',
   reader_annotations: 'bookatlas_reader_annotations',

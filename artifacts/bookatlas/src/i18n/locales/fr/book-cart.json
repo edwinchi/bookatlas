@@ -274,5 +274,16 @@
   "• Narrated by <0>{narrator}</0>": "• Lu par <0>{narrator}</0>",
   "Copied": "Copié",
   "Please retry.": "Veuillez réessayer.",
-  "Payments by Stripe; BooksAtlas never sees your card or bank details": "Paiements via Stripe ; BooksAtlas ne voit jamais vos données de carte ou bancaires"
+  "Payments by Stripe; BooksAtlas never sees your card or bank details": "Paiements via Stripe ; BooksAtlas ne voit jamais vos données de carte ou bancaires",
+  "Confirming your mobile money payment… Approve it on your phone with your PIN if you have not yet.": "Confirmation de votre paiement mobile en cours… Validez-le sur votre téléphone avec votre code PIN si ce n’est pas encore fait.",
+  "Your mobile money payment was not completed. If money left your wallet, your books appear in your library within a few minutes; otherwise nothing was charged and you can try again.": "Votre paiement mobile n’a pas abouti. Si de l’argent a quitté votre compte, vos livres apparaîtront dans votre bibliothèque d’ici quelques minutes ; sinon, rien n’a été débité et vous pouvez réessayer.",
+  "Paid by mobile money: approving sends the full amount back to the buyer’s wallet through pawaPay.": "Payé par paiement mobile : l’approbation renvoie le montant total sur le compte mobile de l’acheteur via pawaPay.",
+  "Pay with mobile money (Africa)": "Payer par paiement mobile (Afrique)",
+  "Country of your mobile money account": "Pays de votre compte de paiement mobile",
+  "Choose your country": "Choisissez votre pays",
+  "You pay {amount} with {wallets}. Your phone asks you to approve the payment with your PIN.": "Vous payez {amount} avec {wallets}. Votre téléphone vous demandera de valider le paiement avec votre code PIN.",
+  "Opening mobile money…": "Ouverture du paiement mobile…",
+  "Pay {price} with mobile money": "Payer {price} par paiement mobile",
+  "Pay with mobile money": "Payer par paiement mobile",
+  "M-Pesa, MTN MoMo, Orange Money, Airtel Money, Wave and more through pawaPay. The price is converted from euros; no VAT outside the EU.": "M-Pesa, MTN MoMo, Orange Money, Airtel Money, Wave et plus encore via pawaPay. Le prix est converti depuis l’euro ; pas de TVA hors de l’UE."
 }
