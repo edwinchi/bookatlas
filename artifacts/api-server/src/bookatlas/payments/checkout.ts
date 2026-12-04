@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { st, translator } from '@workspace/bookatlas-catalog/server-text';
 import { sendOrderConfirmation } from './confirmation.js';
 import type { Book } from '@workspace/bookatlas-catalog/types';
 import type { Identity } from '../../auth/policy.js';
@@ -108,7 +109,8 @@ export async function createCheckout(who: Identity, requested: unknown, findBook
     // Payments (Stripe as merchant of record) by default, which refuses automatic_tax[enabled]=false.
     managed_payments: { enabled: false },
     // Digital content opens at once: the buyer agrees that the 14-day withdrawal right ends when access starts.
-    custom_text: { submit: { message: `You asked for immediate access to your eBooks and confirmed that you lose the 14-day right of withdrawal once they open. Faulty books are always refunded: ${appUrl}/refunds` } },
+    // In the reader's language, like the rest of Stripe's page.
+    custom_text: { submit: { message: translator(lang ?? 'en')(st('You asked for immediate access to your eBooks and confirmed that you lose the 14-day right of withdrawal once they open. Faulty books are always refunded: {link}'), { link: `${appUrl}/refunds` }) } },
     allow_promotion_codes: true,
     metadata: { app: APP_TAG, userId: who.id, bookIds: ids.join(','), withdrawalWaiverAt: waiverAt, lang: lang ?? 'en' },
     payment_intent_data: { metadata: { app: APP_TAG, userId: who.id, bookIds: ids.join(',') } },

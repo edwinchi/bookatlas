@@ -279,6 +279,7 @@ export const SERVER_NL: Record<string, string> = {
   'This email confirms your purchase. Please keep it for your records.': 'Deze e-mail bevestigt uw aankoop. Bewaar hem voor uw administratie.',
   'Open my library': 'Mijn bibliotheek openen',
   'Seller': 'Verkoper',
+  'You asked for immediate access to your eBooks and confirmed that you lose the 14-day right of withdrawal once they open. Faulty books are always refunded: {link}': 'U hebt gevraagd om direct toegang tot uw e-books en bevestigd dat u uw herroepingsrecht van 14 dagen verliest zodra ze openen. Een boek met een gebrek wordt altijd terugbetaald: {link}',
   'The Netherlands': 'Nederland',
   // Editing a book's text (2026-12-04)
   'The chapters do not match the book. Reload and try again.': 'De hoofdstukken komen niet overeen met het boek. Laad de pagina opnieuw en probeer het nog eens.',

@@ -273,5 +273,6 @@
   "“{quote}” — {title}, {author}": "“{quote}” — {title}, {author}",
   "• Narrated by <0>{narrator}</0>": "• Voorgelezen door <0>{narrator}</0>",
   "Copied": "Gekopieerd",
-  "Please retry.": "Probeer het opnieuw."
+  "Please retry.": "Probeer het opnieuw.",
+  "Payments by Stripe; BooksAtlas never sees your card or bank details": "Betalingen via Stripe; BooksAtlas ziet uw kaart- of bankgegevens nooit"
 }

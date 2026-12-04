@@ -329,7 +329,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
             <div className="flex items-center justify-center gap-1.5 text-[10px] text-gray-500">
               <ShieldCheck className="w-3 h-3 text-emerald-600" />
-              <span>{live ? (payments.enabled ? t('Card payments by Stripe, crypto by CoinGate; BooksAtlas never sees your card or wallet') : t('Crypto payments are processed by CoinGate; BooksAtlas never holds your coins')) : t('Review your order before simulated checkout')}</span>
+              <span>{live ? (payments.enabled ? (payments.crypto ? t('Card payments by Stripe, crypto by CoinGate; BooksAtlas never sees your card or wallet') : t('Payments by Stripe; BooksAtlas never sees your card or bank details')) : t('Crypto payments are processed by CoinGate; BooksAtlas never holds your coins')) : t('Review your order before simulated checkout')}</span>
             </div>
 
           </div>
