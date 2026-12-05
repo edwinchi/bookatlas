@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { st, translator } from '@workspace/bookatlas-catalog/server-text';
 import { sendOrderConfirmation } from './confirmation.js';
 import type { Book } from '@workspace/bookatlas-catalog/types';
+import { MIN_EBOOK_PRICE } from '@workspace/bookatlas-catalog/publishing';
 import type { Identity } from '../../auth/policy.js';
 import { logger } from '../../lib/logger.js';
 import { PaymentError, markRefunded, purchasedBookIds, purchasesOf, recordPaid } from './purchases.js';
@@ -46,8 +47,11 @@ function stripe(): StripeClient {
   return client;
 }
 
-/** Only real BooksAtlas eBooks with a prepared file are sold; the demo catalogue is not. */
-const sellable = (book: Book | null | undefined): book is Book => !!book?.hasReaderContent && book.price > 0;
+/**
+ * Only real BooksAtlas eBooks with a prepared file are sold; the demo catalogue is not. A price under the floor
+ * (set before the floor existed) is refused too, so no sale costs more in fees than the commission earns.
+ */
+const sellable = (book: Book | null | undefined): book is Book => !!book?.hasReaderContent && book.price >= MIN_EBOOK_PRICE;
 
 /**
  * The checks every checkout makes, whatever the payment method (Stripe or crypto): the withdrawal waiver,

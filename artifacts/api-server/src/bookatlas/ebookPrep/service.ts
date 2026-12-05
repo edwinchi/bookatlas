@@ -1,5 +1,5 @@
 import type { Book } from '@workspace/bookatlas-catalog/types';
-import { normaliseIsbn, normalisePrintLink, validateIntake, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
+import { MIN_EBOOK_PRICE, normaliseIsbn, normalisePrintLink, validateIntake, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
 import type { Identity } from '../../auth/policy.js';
 import { MAX_UPLOAD_BYTES, PrepError } from './archive.js';
 import { matchStoreMessage, prepareEpub, type PrepReport } from './engine.js';
@@ -197,7 +197,7 @@ export async function setPrice(
   const row = owned(await loadSubmission(id), who);
   if (row.status !== 'published' || !row.book_id) throw new PrepError('Before publishing, change the price with "Edit details".', 409);
   const price = Math.round(Number(input) * 100) / 100;
-  if (!Number.isFinite(price) || price < 0 || price > 999) throw new PrepError('Enter a price between 0 and 999.', 422);
+  if (!Number.isFinite(price) || price < 0 || price > 999 || (price > 0 && price < MIN_EBOOK_PRICE)) throw new PrepError('Enter 0 for a free book, or a price from €1.99 to €999.', 422);
   const book = await catalog.get(row.book_id);
   if (!book) throw new PrepError('The published book could not be found.', 404);
   await catalog.save({ ...book, price, originalPrice: price, isDeal: false, superPointsEarned: Math.round(price * 10) });

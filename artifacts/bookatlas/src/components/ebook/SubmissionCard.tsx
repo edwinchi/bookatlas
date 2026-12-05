@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, BookCopy, Upload, CheckCircle2, Download, ImageUp, Info, Loader2, Maximize2, Pencil, RotateCcw, Send, XCircle } from 'lucide-react';
 import type { Finding, ReadinessPackage, Submission, SubmissionStatus } from './ebookApi';
 import { ReadinessPanel } from './ReadinessPanel';
+import { MIN_EBOOK_PRICE } from '@workspace/bookatlas-catalog/publishing';
 import { useT } from '../../i18n';
 import { tk } from '../../i18n/core';
 
@@ -27,7 +28,7 @@ const PriceEditor: React.FC<{ price: number; onSave: (price: number) => Promise<
   const [value, setValue] = useState(lang === 'en' ? price.toFixed(2) : price.toFixed(2).replace('.', ','));
   const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const next = Number(value.replace(',', '.'));
-  const valid = Number.isFinite(next) && next >= 0 && next <= 999;
+  const valid = Number.isFinite(next) && (next === 0 || (next >= MIN_EBOOK_PRICE && next <= 999));
   const changed = valid && Math.round(next * 100) !== Math.round(price * 100);
   return (
     <form className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3" onSubmit={async (e) => {
@@ -45,7 +46,7 @@ const PriceEditor: React.FC<{ price: number; onSave: (price: number) => Promise<
       <button type="submit" disabled={!changed || state === 'saving'} className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
         {state === 'saving' && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}{state === 'saved' && !changed ? t('Price updated') : t('Change price')}
       </button>
-      <p className="basis-full text-[11px] text-slate-500">{!valid ? t('Enter a price between 0 and 999.') : next === 0 ? t('At €0 every signed-in reader can read the whole book.') : t('Applies at once in the store, on the book page and at checkout.')}</p>
+      <p className="basis-full text-[11px] text-slate-500">{!valid ? t('Enter 0 for a free book, or a price from €1.99 to €999.') : next === 0 ? t('At €0 every signed-in reader can read the whole book.') : t('Applies at once in the store, on the book page and at checkout.')}</p>
     </form>
   );
 };

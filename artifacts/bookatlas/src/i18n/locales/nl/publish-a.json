@@ -91,7 +91,6 @@
   "Edit details or replace EPUB": "Gegevens bewerken of EPUB vervangen",
   "Editing": "Redactie",
   "Enlarge to 2560 px tall": "Vergroten tot 2560 px hoog",
-  "Enter a price between 0 and 999.": "Vul een prijs in tussen 0 en 999.",
   "Estonia": "Estland",
   "Every book is published as an eBook. Add a paperback or hardcover and we size the print files for Amazon KDP and Lulu.": "Elk boek verschijnt als e-book. Kies ook een paperback of gebonden editie, dan maken wij de drukbestanden op maat voor Amazon KDP en Lulu.",
   "Every sale with date, country, VAT and your 81% share, for Excel or your accountant.": "Elke verkoop met datum, land, btw en uw aandeel van 81%, voor Excel of uw boekhouder.",
@@ -307,7 +306,6 @@
   "eBook + hardcover ({size})": "E-book + gebonden ({size})",
   "eBook + paperback ({size})": "E-book + paperback ({size})",
   "eBook ISBN (optional)": "ISBN e-book (optioneel)",
-  "eBook price in euros, VAT included (0 = free)": "Prijs e-book in euro, incl. btw (0 = gratis)",
   "eBook price": "Prijs e-book",
   "eBook {isbn}": "E-book {isbn}",
   "eBook, print, audio": "E-book, druk, audio",
@@ -323,5 +321,7 @@
   "{price} · you earn {earnings}": "{price} · u verdient {earnings}",
   "{published} published · {review} in review · {n} draft|{published} published · {review} in review · {n} drafts": "{published} gepubliceerd · {review} ter controle · {n} concept|{published} gepubliceerd · {review} ter controle · {n} concepten",
   "{remaining} AI requests left today.": "Vandaag nog {remaining} AI-verzoeken over.",
-  "Your eBook passed our preparation checks. BooksAtlas reviews it before it goes on sale.": "Uw e-book heeft onze voorbereidende controles doorstaan. BooksAtlas beoordeelt het voordat het te koop gaat."
+  "Your eBook passed our preparation checks. BooksAtlas reviews it before it goes on sale.": "Uw e-book heeft onze voorbereidende controles doorstaan. BooksAtlas beoordeelt het voordat het te koop gaat.",
+  "Enter 0 for a free book, or a price from €1.99 to €999.": "Vul 0 in voor een gratis boek, of een prijs van € 1,99 tot € 999.",
+  "eBook price in euros, VAT included (0 = free, otherwise from €1.99)": "eBookprijs in euro, inclusief btw (0 = gratis, anders vanaf € 1,99)"
 }

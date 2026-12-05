@@ -212,7 +212,7 @@ export const SERVER_FR: Record<string, string> = {
   'Cover not found.': 'Couverture introuvable.',
   'Details can be changed only before publishing.': 'Les informations ne peuvent être modifiées qu’avant la publication.',
   'Each upload part must be 4 MB or smaller.': 'Chaque partie de l’envoi doit faire 4 Mo au maximum.',
-  'Enter a price between 0 and 999.': 'Saisissez un prix entre 0 et 999.',
+  'Enter 0 for a free book, or a price from €1.99 to €999.': 'Saisissez 0 pour un livre gratuit, ou un prix de 1,99 € à 999 €.',
   'Image not found.': 'Image introuvable.',
   'No readable chapters were found in the prepared book.': 'Aucun chapitre lisible n’a été trouvé dans le livre préparé.',
   'Only a published book can get a new version.': 'Seul un livre publié peut recevoir une nouvelle version.',

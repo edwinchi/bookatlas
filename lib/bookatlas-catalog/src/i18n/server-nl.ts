@@ -212,7 +212,7 @@ export const SERVER_NL: Record<string, string> = {
   'Cover not found.': 'Omslag niet gevonden.',
   'Details can be changed only before publishing.': 'Gegevens kunnen alleen vóór publicatie worden gewijzigd.',
   'Each upload part must be 4 MB or smaller.': 'Elk deel van de upload mag hoogstens 4 MB zijn.',
-  'Enter a price between 0 and 999.': 'Vul een prijs in tussen 0 en 999.',
+  'Enter 0 for a free book, or a price from €1.99 to €999.': 'Vul 0 in voor een gratis boek, of een prijs van € 1,99 tot € 999.',
   'Image not found.': 'Afbeelding niet gevonden.',
   'No readable chapters were found in the prepared book.': 'In het voorbereide boek zijn geen leesbare hoofdstukken gevonden.',
   'Only a published book can get a new version.': 'Alleen een gepubliceerd boek kan een nieuwe versie krijgen.',

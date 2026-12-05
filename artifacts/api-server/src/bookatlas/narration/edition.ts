@@ -18,7 +18,7 @@ export const AUDIO_SUFFIX = '.audio';
 export const audioId = (bookId: string) => `${bookId}${AUDIO_SUFFIX}`;
 /** The eBook an audiobook add-on belongs to, or null for any other product id. */
 export const baseOfAudio = (id: string) => (id.endsWith(AUDIO_SUFFIX) ? id.slice(0, -AUDIO_SUFFIX.length) : null);
-export const MIN_AUDIO_PRICE = 0.99;
+export { MIN_AUDIO_PRICE } from '@workspace/bookatlas-catalog/publishing';
 export const MAX_AUDIO_PRICE = 999;
 
 /** Narrated, prepared and priced: the add-on can be bought. */

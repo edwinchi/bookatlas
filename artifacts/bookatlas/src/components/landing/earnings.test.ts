@@ -14,7 +14,7 @@ test('Pro pays more once the 10-point saving exceeds the fee', () => {
   assert.equal(proPaysMoreFrom(9.99), 11);
   assert.equal(proPaysMoreFrom(4.99), 21);
   assert.equal(proPaysMoreFrom(0), null);
-  for (const price of [0.99, 2.99, 4.99, 7.99, 9.99, 14.99, 24.99]) {
+  for (const price of [1.99, 2.99, 4.99, 7.99, 9.99, 14.99, 24.99]) {
     const from = proPaysMoreFrom(price)!;
     assert.equal(betterPlan(price, from), 'pro', `pro at ${from} copies of ${price}`);
     assert.equal(betterPlan(price, from - 1), 'standard', `standard at ${from - 1} copies of ${price}`);

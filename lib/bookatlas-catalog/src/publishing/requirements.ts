@@ -6,6 +6,14 @@
  * own cover template; authors download it with the final page count.
  */
 
+/**
+ * The lowest price of a paid eBook and of a paid audiobook add-on, in euros incl. VAT (0 stays allowed: free).
+ * BooksAtlas pays the payment fee out of its 19% commission, so the floor is set where 19% still covers the fee
+ * of every payment method on a single-book order (owner decision 2026-12-05; worked out in payments/fees.ts).
+ */
+export const MIN_EBOOK_PRICE = 1.99;
+export const MIN_AUDIO_PRICE = 2.49;
+
 export type RequirementScope = 'ebook' | 'print' | 'amazon' | 'lulu';
 export type RequirementGroup = 'Account' | 'Details' | 'Rights' | 'Cover' | 'File' | 'Interior' | 'Publishing';
 
@@ -57,7 +65,7 @@ export const EBOOK_REQUIREMENTS: Requirement[] = [
   { id: 'description', scope: 'ebook', group: 'Details', field: 'description', label: 'Description', detail: '150 to 4,000 characters. Shown on the book page and sent to stores.' },
   { id: 'categories', scope: 'ebook', group: 'Details', field: 'categories', label: 'Categories', detail: 'One to three. The first is the main category.' },
   { id: 'keywords', scope: 'ebook', group: 'Details', field: 'keywords', label: 'Keywords', detail: 'Up to seven words or short phrases readers would search for.' },
-  { id: 'price', scope: 'ebook', group: 'Details', field: 'price', label: 'eBook price', detail: '0 for a free book. KDP pays 70% between $2.99 and $9.99.' },
+  { id: 'price', scope: 'ebook', group: 'Details', field: 'price', label: 'eBook price', detail: '0 for a free book, otherwise at least €1.99. KDP pays 70% between $2.99 and $9.99.' },
   { id: 'copyright', scope: 'ebook', group: 'Rights', field: 'copyrightYear', label: 'Copyright holder and year', detail: 'Must match the copyright page inside the book. Stores reject a mismatch.', automatic: true },
   { id: 'ebook-isbn', scope: 'ebook', group: 'Rights', field: 'ebookIsbn', label: 'eBook ISBN (optional)', detail: 'Must be a valid ISBN and different from the paperback and hardcover ISBNs.', automatic: true },
   { id: 'rights', scope: 'ebook', group: 'Rights', field: 'rightsConfirmed', label: 'Publishing rights', detail: 'You own the rights to the text, images and fonts, or have permission.' },
@@ -314,7 +322,7 @@ export function validateIntake(intake: Partial<SubmissionIntake>): Record<string
   const year = Number(intake.copyrightYear);
   if (!Number.isInteger(year) || year < 1900 || year > currentYear() + 1) errors.copyrightYear = 'Enter the copyright year shown on the copyright page.';
   const price = Number(intake.price);
-  if (!Number.isFinite(price) || price < 0 || price > 500) errors.price = 'Enter a price between 0 and 500.';
+  if (!Number.isFinite(price) || price < 0 || price > 500 || (price > 0 && price < MIN_EBOOK_PRICE)) errors.price = 'Enter 0 for a free book, or a price from €1.99 to €500.';
   if (intake.rightsConfirmed !== true) errors.rightsConfirmed = 'Confirm that you hold the publishing rights.';
   if (!['none', 'assisted', 'generated'].includes(String(intake.aiContent))) errors.aiContent = 'Say whether the book contains AI-generated content.';
   if (text(intake.ebookIsbn) && !isValidIsbn(text(intake.ebookIsbn))) errors.ebookIsbn = 'This ISBN is not valid; check the digits.';

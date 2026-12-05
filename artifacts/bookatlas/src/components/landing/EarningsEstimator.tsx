@@ -22,7 +22,7 @@ export const EarningsEstimator: React.FC = () => {
             <label htmlFor={priceId} className="text-sm font-semibold text-slate-800">{t('eBook price')}</label>
             <output htmlFor={priceId} className="font-serif text-2xl font-bold text-slate-900">{eur.format(price)}</output>
           </div>
-          <input id={priceId} type="range" min={0.99} max={24.99} step={1} value={price} onChange={(e) => setPrice(Number(e.target.value))} className="mt-3 w-full cursor-pointer accent-indigo-600" />
+          <input id={priceId} type="range" min={1.99} max={24.99} step={1} value={price} onChange={(e) => setPrice(Number(e.target.value))} className="mt-3 w-full cursor-pointer accent-indigo-600" />
         </div>
         <div>
           <div className="flex items-baseline justify-between">

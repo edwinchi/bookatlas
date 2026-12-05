@@ -10,7 +10,7 @@ export const AUTHOR_ERRORS = [
   'Cover not found.',
   'Details can be changed only before publishing.',
   'Each upload part must be 4 MB or smaller.',
-  'Enter a price between 0 and 999.',
+  'Enter 0 for a free book, or a price from €1.99 to €999.',
   'Image not found.',
   'No readable chapters were found in the prepared book.',
   'Only a published book can get a new version.',

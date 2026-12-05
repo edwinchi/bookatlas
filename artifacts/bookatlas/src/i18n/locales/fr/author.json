@@ -9,7 +9,6 @@
   "Every eBook buyer ({price}) hears the whole audiobook.": "Chaque acheteur de l’eBook ({price}) écoute le livre audio en entier.",
   "Audiobook price (incl. VAT)": "Prix du livre audio (TTC)",
   "You keep about <0>{amount}</0> per audiobook sold (81% of the price excluding VAT; example for a Dutch buyer).": "Vous recevez environ <0>{amount}</0> par livre audio vendu (81 % du prix HT ; exemple pour un acheteur néerlandais).",
-  "Enter a price between €0.99 and €999.": "Saisissez un prix entre 0,99 € et 999 €.",
   "Our suggestion: €2–5. Readers know this is an AI voice, so a small add-on sells better than studio audiobook prices. Readers can always listen with their own device’s voice for free; the natural voice is worth paying for because it keeps playing with the screen off and sounds the same everywhere.": "Notre conseil : entre 2 et 5 €. Les lecteurs savent qu’il s’agit d’une voix de synthèse (IA) : une option à petit prix se vend mieux qu’un tarif de livre audio enregistré en studio. Ils peuvent toujours écouter gratuitement avec la voix de leur appareil ; la voix naturelle se justifie parce qu’elle continue la lecture écran éteint et sonne de la même façon sur tous les appareils.",
   "Including it gives readers one more reason to buy the eBook.": "L’inclure donne aux lecteurs une raison de plus d’acheter l’eBook.",
   "Readers who bought the eBook before {date} keep the whole audiobook.": "Les lecteurs ayant acheté l’eBook avant le {date} conservent le livre audio en entier.",
@@ -345,5 +344,6 @@
   "Everything you need to publish and sell your eBook. Open a service to see what is included.": "Tout ce qu’il faut pour publier et vendre votre eBook. Ouvrez un service pour voir ce qu’il comprend.",
   "Your natural audiobook is live ({length}). Readers choose “Listen to the book”.": "Votre livre audio naturel est en ligne ({length}). Les lecteurs choisissent « Écouter le livre ».",
   "{voice} (BooksAtlas natural voice)": "{voice} (voix naturelle BooksAtlas)",
-  "Your share is 81% of the price excluding VAT (BooksAtlas commission 19%); sales before 23 November 2026 earned 67%. Payment fees are not deducted yet, so this is an estimate until payouts start.": "Votre part est de 81 % du prix hors TVA (commission BooksAtlas : 19 %) ; les ventes antérieures au 23 novembre 2026 rapportaient 67 %. Les frais de paiement ne sont pas encore déduits : il s’agit donc d’une estimation jusqu’au début des versements."
+  "Enter a price between €2.49 and €999.": "Saisissez un prix entre 2,49 € et 999 €.",
+  "Your share is 81% of the price excluding VAT (BooksAtlas commission 19%); sales before 23 November 2026 earned 67%. BooksAtlas pays the payment fees from its commission, so nothing is deducted from your share.": "Votre part est de 81 % du prix hors TVA (commission BooksAtlas : 19 %) ; les ventes antérieures au 23 novembre 2026 rapportaient 67 %. BooksAtlas paie les frais de paiement sur sa commission : rien n’est donc déduit de votre part."
 }

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import * as RadioGroup from '@radix-ui/react-radio-group';
 import { Loader2, Tag } from 'lucide-react';
 import type { NarrationSale, useEbookApi } from './ebookApi';
+import { MIN_AUDIO_PRICE } from '@workspace/bookatlas-catalog/publishing';
 import { AUTHOR_SHARE } from '../landing/earnings';
 import { useT, rich } from '../../i18n';
 
@@ -20,7 +21,7 @@ export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const amount = Number(price.replace(',', '.'));
-  const valid = mode === 'included' || (Number.isFinite(amount) && amount >= 0.99 && amount <= 999);
+  const valid = mode === 'included' || (Number.isFinite(amount) && amount >= MIN_AUDIO_PRICE && amount <= 999);
   const changed = mode === 'included' ? sale.audioPrice > 0 : Math.round(amount * 100) !== Math.round(sale.audioPrice * 100);
 
   const save = async () => {
@@ -59,7 +60,7 @@ export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<
             </span>
           </label>
           {valid && <p className="pb-1.5 text-[11px] text-slate-600">{rich(t('You keep about <0>{amount}</0> per audiobook sold (81% of the price excluding VAT; example for a Dutch buyer).', { amount: euro((amount / (1 + NL_VAT)) * AUTHOR_SHARE) }), [(c) => <b>{c}</b>])}</p>}
-          {!valid && <p className="pb-1.5 text-[11px] text-rose-700">{t('Enter a price between €0.99 and €999.')}</p>}
+          {!valid && <p className="pb-1.5 text-[11px] text-rose-700">{t('Enter a price between €2.49 and €999.')}</p>}
         </div>
       )}
       {mode === 'addon' && <p className="text-[11px] text-slate-500">{t('Our suggestion: €2–5. Readers know this is an AI voice, so a small add-on sells better than studio audiobook prices. Readers can always listen with their own device’s voice for free; the natural voice is worth paying for because it keeps playing with the screen off and sounds the same everywhere.')}</p>}

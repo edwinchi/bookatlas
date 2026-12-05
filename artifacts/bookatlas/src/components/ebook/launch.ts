@@ -1,4 +1,4 @@
-import type { SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
+import { MIN_EBOOK_PRICE, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
 import { AUTHOR_SHARE } from '../landing/earnings';
 import { formatPrice, t, tk, tn } from '../../i18n/core';
 
@@ -26,14 +26,14 @@ const NONFICTION = /self-improvement|psychology|business|leadership|non-fiction|
 export function smartPrice(words: number | undefined, categories: string[]) {
   const w = words ?? 40_000;
   let low: number, mid: number, high: number;
-  if (w < 15_000) [low, mid, high] = [0.99, 2.99, 3.99];
+  if (w < 15_000) [low, mid, high] = [MIN_EBOOK_PRICE, 2.99, 3.99];
   else if (w < 35_000) [low, mid, high] = [2.99, 4.99, 5.99];
   else if (w < 70_000) [low, mid, high] = [4.99, 7.99, 9.99];
   else if (w < 110_000) [low, mid, high] = [6.99, 9.99, 12.99];
   else [low, mid, high] = [7.99, 11.99, 14.99];
   // Practical non-fiction (self-help, business, spiritual guides) sells at a premium over fiction.
   if (categories.some((c) => NONFICTION.test(c))) [low, mid, high] = [low + 1, mid + 1, high + 2];
-  const round99 = (x: number) => Math.max(0.99, Math.round(x) - 0.01);
+  const round99 = (x: number) => Math.max(MIN_EBOOK_PRICE, Math.round(x) - 0.01);
   const perSale = (price: number) => Math.round((price / (1 + EBOOK_VAT)) * AUTHOR_SHARE * 100) / 100;
   const recommended = round99(mid);
   return {

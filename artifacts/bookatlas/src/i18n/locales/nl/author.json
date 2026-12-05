@@ -9,7 +9,6 @@
   "Every eBook buyer ({price}) hears the whole audiobook.": "Iedere koper van het e-book ({price}) hoort het hele luisterboek.",
   "Audiobook price (incl. VAT)": "Prijs luisterboek (incl. btw)",
   "You keep about <0>{amount}</0> per audiobook sold (81% of the price excluding VAT; example for a Dutch buyer).": "U houdt ongeveer <0>{amount}</0> over per verkocht luisterboek (81% van de prijs exclusief btw; voorbeeld voor een Nederlandse koper).",
-  "Enter a price between €0.99 and €999.": "Vul een prijs in tussen € 0,99 en € 999.",
   "Our suggestion: €2–5. Readers know this is an AI voice, so a small add-on sells better than studio audiobook prices. Readers can always listen with their own device’s voice for free; the natural voice is worth paying for because it keeps playing with the screen off and sounds the same everywhere.": "Ons advies: € 2 tot € 5. Lezers weten dat het om een AI-stem gaat, dus een kleine meerprijs verkoopt beter dan de prijs van een in de studio ingesproken luisterboek. Gratis luisteren met de stem van het eigen apparaat kan altijd; de natuurlijke stem is het geld waard omdat die doorspeelt als het scherm uit is en op elk apparaat hetzelfde klinkt.",
   "Including it gives readers one more reason to buy the eBook.": "Als het luisterboek is inbegrepen, hebben lezers een reden extra om het e-book te kopen.",
   "Readers who bought the eBook before {date} keep the whole audiobook.": "Lezers die het e-book vóór {date} kochten, houden het hele luisterboek.",
@@ -345,5 +344,6 @@
   "Everything you need to publish and sell your eBook. Open a service to see what is included.": "Alles wat u nodig heeft om uw e-book te publiceren en te verkopen. Open een dienst om te zien wat erbij hoort.",
   "Your natural audiobook is live ({length}). Readers choose “Listen to the book”.": "Uw natuurlijke luisterboek staat online ({length}). Lezers kiezen ‘Boek beluisteren’.",
   "{voice} (BooksAtlas natural voice)": "{voice} (natuurlijke stem van BooksAtlas)",
-  "Your share is 81% of the price excluding VAT (BooksAtlas commission 19%); sales before 23 November 2026 earned 67%. Payment fees are not deducted yet, so this is an estimate until payouts start.": "Uw aandeel is 81% van de prijs exclusief btw (commissie BooksAtlas 19%); verkopen vóór 23 november 2026 leverden 67% op. Betaalkosten zijn nog niet afgetrokken, dus dit is een schatting tot de uitbetalingen beginnen."
+  "Enter a price between €2.49 and €999.": "Vul een prijs in tussen € 2,49 en € 999.",
+  "Your share is 81% of the price excluding VAT (BooksAtlas commission 19%); sales before 23 November 2026 earned 67%. BooksAtlas pays the payment fees from its commission, so nothing is deducted from your share.": "Uw aandeel is 81% van de prijs exclusief btw (commissie BooksAtlas 19%); verkopen vóór 23 november 2026 leverden 67% op. BooksAtlas betaalt de betaalkosten uit zijn commissie, dus er gaat niets van uw aandeel af."
 }

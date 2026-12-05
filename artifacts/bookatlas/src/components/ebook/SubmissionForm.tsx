@@ -441,7 +441,7 @@ export const SubmissionForm: React.FC<{
             <legend className="sr-only">{t('Rights and price')}</legend>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_16rem]">
               <div className="space-y-4">
-                <label className={label}>{t('eBook price in euros, VAT included (0 = free)')}<input className={field} type="number" min={0} step="0.01" value={intake.price} onChange={(e) => set('price', Number(e.target.value))} />{error('price')}</label>
+                <label className={label}>{t('eBook price in euros, VAT included (0 = free, otherwise from €1.99)')}<input className={field} type="number" min={0} step="0.01" value={intake.price} onChange={(e) => set('price', Number(e.target.value))} />{error('price')}</label>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className={label}>{t('Copyright holder')}{badge('copyrightHolder')}<input className={field} value={intake.copyrightHolder} onChange={(e) => set('copyrightHolder', e.target.value)} />{error('copyrightHolder')}</label>
                   <label className={label}>{t('Copyright year')}{badge('copyrightYear')}<input className={field} type="number" value={intake.copyrightYear || ''} onChange={(e) => set('copyrightYear', Number(e.target.value))} />{error('copyrightYear')}</label>

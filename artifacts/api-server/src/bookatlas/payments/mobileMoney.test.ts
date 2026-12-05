@@ -5,7 +5,7 @@ import { createMobileMoneyCheckout, localAmount, mobileMoneyOrderStatus, refundM
 import { purchasedBookIds } from './purchases.js';
 import { invoicesOf } from './invoices.js';
 
-const book = { id: 'atlas-ebook-mm000001', title: 'Le Souffle des ancêtres', price: 0.99, hasReaderContent: true } as unknown as Book;
+const book = { id: 'atlas-ebook-mm000001', title: 'Le Souffle des ancêtres', price: 1.99, hasReaderContent: true } as unknown as Book;
 const findBook = async (id: string) => (id === book.id ? book : null);
 const who = { id: 'user_mm_1', email: 'awa@example.com', name: 'Awa', role: 'reader' as const };
 
@@ -31,30 +31,30 @@ test('a Kenyan reader pays by M-Pesa: payment page in KES, the book opens only w
   await assert.rejects(createMobileMoneyCheckout(who, [book.id], 'KE', findBook, 'https://booksatlas.app', false), /14-day/);
   const order = await createMobileMoneyCheckout(who, [book.id], 'KE', findBook, 'https://booksatlas.app', true, 'en');
   assert.equal(order.url, 'https://paywith.pawapay.io/?token=x');
-  assert.deepEqual(page!.amountDetails, { amount: '150', currency: 'KES' });
+  assert.deepEqual(page!.amountDetails, { amount: '301', currency: 'KES' });
   assert.equal(page!.country, 'KEN');
   assert.equal(page!.depositId, order.id);
   assert.equal(page!.returnUrl, `https://booksatlas.app/?mobilemoney=return&order=${order.id}`);
 
   // Not paid yet: nothing opens.
-  deposit = { depositId: order.id, status: 'PROCESSING', amount: '150', currency: 'KES', country: 'KEN' };
+  deposit = { depositId: order.id, status: 'PROCESSING', amount: '301', currency: 'KES', country: 'KEN' };
   assert.equal((await mobileMoneyOrderStatus(who, order.id)).pending, true);
   assert.deepEqual(await purchasedBookIds(who.id), []);
 
   // A completed deposit for a different amount is refused.
-  deposit = { ...deposit, status: 'COMPLETED', amount: '15' };
+  deposit = { ...deposit, status: 'COMPLETED', amount: '30' };
   await assert.rejects(mobileMoneyOrderStatus(who, order.id), /does not match/);
   assert.deepEqual(await purchasedBookIds(who.id), []);
 
   // pawaPay's callback triggers the check; the API's answer, not the callback, opens the book.
-  deposit = { ...deposit, amount: '150.00' };
+  deposit = { ...deposit, amount: '301.00' };
   assert.deepEqual(await handleMobileMoneyCallback({ depositId: order.id, status: 'COMPLETED' }), { received: true });
   assert.equal((await mobileMoneyOrderStatus(who, order.id)).paid, true);
   assert.deepEqual(await purchasedBookIds(who.id), [book.id]);
   const [invoice] = await invoicesOf(who.id);
   assert.equal(invoice!.payment_intent_id, `pp_${order.id}`);
   assert.equal(invoice!.buyer_country, 'KE');
-  assert.equal(invoice!.amount_gross, 99);
+  assert.equal(invoice!.amount_gross, 199);
   assert.equal(invoice!.amount_vat, 0);
 
   // Someone else cannot look at the order.

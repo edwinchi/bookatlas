@@ -91,7 +91,6 @@
   "Edit details or replace EPUB": "Modifier les informations ou remplacer l’EPUB",
   "Editing": "Correction",
   "Enlarge to 2560 px tall": "Agrandir à 2560 px de haut",
-  "Enter a price between 0 and 999.": "Saisissez un prix entre 0 et 999.",
   "Estonia": "Estonie",
   "Every book is published as an eBook. Add a paperback or hardcover and we size the print files for Amazon KDP and Lulu.": "Chaque livre est publié en eBook. Ajoutez une édition brochée ou reliée et nous dimensionnons les fichiers d’impression pour Amazon KDP et Lulu.",
   "Every sale with date, country, VAT and your 81% share, for Excel or your accountant.": "Chaque vente avec la date, le pays, la TVA et votre part de 81 %, pour Excel ou votre comptable.",
@@ -307,7 +306,6 @@
   "eBook + hardcover ({size})": "eBook + relié ({size})",
   "eBook + paperback ({size})": "eBook + broché ({size})",
   "eBook ISBN (optional)": "ISBN de l’eBook (facultatif)",
-  "eBook price in euros, VAT included (0 = free)": "Prix de l’eBook en euros, TTC (0 = gratuit)",
   "eBook price": "Prix de l’eBook",
   "eBook {isbn}": "eBook {isbn}",
   "eBook, print, audio": "eBook, imprimé, audio",
@@ -323,5 +321,7 @@
   "{price} · you earn {earnings}": "{price} · vous gagnez {earnings}",
   "{published} published · {review} in review · {n} draft|{published} published · {review} in review · {n} drafts": "{published} publié(s) · {review} en cours de vérification · {n} brouillon|{published} publié(s) · {review} en cours de vérification · {n} brouillons",
   "{remaining} AI requests left today.": "Requêtes IA restantes aujourd’hui : {remaining}.",
-  "Your eBook passed our preparation checks. BooksAtlas reviews it before it goes on sale.": "Votre eBook a passé nos vérifications de préparation. BooksAtlas le relit avant sa mise en vente."
+  "Your eBook passed our preparation checks. BooksAtlas reviews it before it goes on sale.": "Votre eBook a passé nos vérifications de préparation. BooksAtlas le relit avant sa mise en vente.",
+  "Enter 0 for a free book, or a price from €1.99 to €999.": "Saisissez 0 pour un livre gratuit, ou un prix de 1,99 € à 999 €.",
+  "eBook price in euros, VAT included (0 = free, otherwise from €1.99)": "Prix de l’eBook en euros, TVA comprise (0 = gratuit, sinon à partir de 1,99 €)"
 }
