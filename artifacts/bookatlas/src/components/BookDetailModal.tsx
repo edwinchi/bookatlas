@@ -501,7 +501,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
               <span className="text-slate-500 flex items-center gap-1 font-medium">
                 <FileText className="w-3.5 h-3.5" /> {t('Length')}
               </span>
-              <p className="font-bold text-slate-900">{t('{pages} Pages / ~{words} words', { pages: book.pageCount, words: Math.round(book.pageCount * 280) })}</p>
+              <p className="font-bold text-slate-900">{t('{pages} Pages / ~{words} words', { pages: book.pageCount, words: formatNumber(Math.round(book.pageCount * 280)) })}</p>
             </div>
             <div className="space-y-1">
               <span className="text-slate-500 flex items-center gap-1 font-medium">

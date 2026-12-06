@@ -124,7 +124,9 @@ export const AudiobookPlayerDock: React.FC<AudiobookPlayerDockProps> = ({
   const voice = book.narrator?.includes('BooksAtlas natural voice') ? book.narrator.replace(/ \(BooksAtlas natural voice\)$/, '') : null;
   const statusLine = state === 'loading' ? t('Preparing the audio sample…') : state === 'error' ? error : voice ? t('Audio sample · {voice}, BooksAtlas natural voice', { voice }) : t('Audio sample · BooksAtlas natural voice');
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
-  const forSale = !owned && book.price > 0 && !!onAddToCart;
+  // The same rule as the book window: a listed book (coming soon) or one sold elsewhere has no cart button (step 14).
+  const notSoldHere = !book.hasReaderContent && (book.availability === 'listed' || book.availability === 'elsewhere');
+  const forSale = !owned && !notSoldHere && book.price > 0 && !!onAddToCart;
 
   const audioEl = (
     <audio ref={audio} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}

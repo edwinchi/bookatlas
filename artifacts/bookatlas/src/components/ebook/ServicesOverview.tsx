@@ -116,11 +116,13 @@ export function ServicesOverview() {
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-slate-900">{t(s.name)}</span>
                     {s.badge && <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">{t(s.badge)}</span>}
+                    {/* On a phone the price sits in the title row, so the summary gets the full width (step 14, 360 px). */}
+                    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold sm:hidden ${s.priceTone === 'addon' ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'}`}>{t(s.price)}</span>
                   </span>
                   <span className="mt-1 block text-xs leading-relaxed text-slate-600">{t(s.summary)}</span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-2">
-                  <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${s.priceTone === 'addon' ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'}`}>{t(s.price)}</span>
+                  <span className={`hidden whitespace-nowrap rounded-full sm:inline px-2.5 py-1 text-[11px] font-semibold ${s.priceTone === 'addon' ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'}`}>{t(s.price)}</span>
                   <ChevronDown className="h-4 w-4 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" aria-hidden />
                 </span>
               </Accordion.Trigger>
