@@ -3,6 +3,8 @@ import { logger } from '../../lib/logger.js';
 import type { CatalogStore } from '../catalog/store.js';
 import { authorProfile, authorSlug } from '../reviews/routes.js';
 import { newFromFollowed } from './newBooks.js';
+import { st, translator } from '@workspace/bookatlas-catalog/server-text';
+import { cookieLang, rememberLang, type MailLang } from '../reader/service.js';
 import { FollowError, follow, followsOf, readUnfollowToken, unfollow } from './service.js';
 
 function guarded(handler: (req: Request, res: Response) => Promise<void>) {
@@ -18,8 +20,8 @@ const signedIn = (req: Request) => {
   if (!req.bookatlasIdentity) throw new FollowError('Please sign in to follow authors.', 401);
   return req.bookatlasIdentity;
 };
-const page = (title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · BooksAtlas</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;color:#0f172a;max-width:520px;margin:15vh auto;padding:0 16px}a{color:#4f46e5}</style></head><body><h1>${title}</h1><p>${body}</p><p><a href="/">Back to BooksAtlas</a></p></body></html>`;
+const page = (title: string, body: string, lang: MailLang = 'en') => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · BooksAtlas</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;color:#0f172a;max-width:520px;margin:15vh auto;padding:0 16px}a{color:#4f46e5}</style></head><body><h1>${title}</h1><p>${body}</p><p><a href="/">${translator(lang)(st('Back to BooksAtlas'))}</a></p></body></html>`;
 
 /** Follow authors (cycle 5c): follow, unfollow, the reader's state, and the signed one-click unsubscribe link. */
 export function mountFollows(app: Express, catalog: CatalogStore) {
@@ -43,6 +45,8 @@ export function mountFollows(app: Express, catalog: CatalogStore) {
     const profile = await authorProfile(catalog, String(req.params.slug));
     if (!profile) throw new FollowError('Author not found.', 404);
     await follow(who, profile.slug, profile.name);
+    // New-book e-mails go out in the language the reader uses on the site now (step 13).
+    await rememberLang(who.id, cookieLang(req.headers.cookie));
     res.status(201).json({ following: true });
   }));
   app.delete('/api/follows/:slug', guarded(async (req, res) => {
@@ -52,11 +56,13 @@ export function mountFollows(app: Express, catalog: CatalogStore) {
   // From the e-mail, without signing in; POST is the mail apps' one-click unsubscribe.
   const unsubscribe = guarded(async (req, res) => {
     const target = readUnfollowToken(String(req.query.token ?? ''));
-    if (!target) { res.status(400).type('html').send(page('Link not valid', 'This unsubscribe link is not valid. You can unfollow on the author’s page.')); return; }
+    const lang = ['nl', 'fr', 'en'].includes(String(req.query.lang)) ? String(req.query.lang) as MailLang : cookieLang(req.headers.cookie) ?? 'en';
+    const t = translator(lang);
+    if (!target) { res.status(400).type('html').send(page(t(st('Link not valid')), t(st('This unsubscribe link is not valid. You can unfollow on the author’s page.')), lang)); return; }
     await unfollow(target.userId, target.slug);
     res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'POST') { res.json({ unsubscribed: true }); return; }
-    res.type('html').send(page('Unsubscribed', 'You will no longer receive e-mails about this author’s new books.'));
+    res.type('html').send(page(t(st('Unsubscribed')), t(st('You will no longer receive e-mails about this author’s new books.')), lang));
   });
   app.get('/api/follows/unsubscribe', unsubscribe);
   app.post('/api/follows/unsubscribe', unsubscribe);

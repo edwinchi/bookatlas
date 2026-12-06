@@ -1,3 +1,4 @@
+import { localize, st, type ServerLang } from '@workspace/bookatlas-catalog/server-text';
 import { bookatlasDb } from '../db/supabaseClient.js';
 import { listSubmissions } from '../ebookPrep/submissions.js';
 import { PaymentError } from './purchases.js';
@@ -48,7 +49,7 @@ export async function authorSaleRows(userId: string, memoryInvoices: () => Invoi
   for (const s of submissions) if (s.book_id) { books.set(s.book_id, s.data.intake.title); if (s.data.intake.author) authorNames.add(s.data.intake.author); }
   // The natural audiobook add-on (cycle 9) is its own product line, with the same author share.
   const audiobooks = new Map<string, string>();
-  for (const [id, title] of books) audiobooks.set(audioId(id), `${title} (natural audiobook)`);
+  for (const [id, title] of books) audiobooks.set(audioId(id), st('{title} (natural audiobook)', { title }));
   const invoices = await invoicesForBooks([...books.keys(), ...audiobooks.keys()], memoryInvoices);
   const sold = new Set(invoices.flatMap((inv) => inv.lines.map((l) => l.bookId)));
   for (const [id, title] of audiobooks) if (sold.has(id)) books.set(id, title);
@@ -145,20 +146,31 @@ export async function royaltyStatement(userId: string, month: string, memoryInvo
   return { month, author: authorNames.join(', '), currency: 'EUR', authorShare: month < SHARE_CHANGED_AT.slice(0, 7) ? EARLIER_AUTHOR_SHARE : AUTHOR_SHARE, lines, totals, final: month < current };
 }
 
-export function renderRoyaltyStatement(st: Awaited<ReturnType<typeof royaltyStatement>>, seller: { name: string; lines: string[] }) {
-  const [y, m] = st.month.split('-').map(Number);
-  const label = new Date(Date.UTC(y!, m! - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const eur = (c: number) => `€${euros(c)}`;
-  const pct = Math.round(st.authorShare * 100);
-  const rows = st.lines.length
-    ? st.lines.map((l) => `<tr><td>${esc(l.title)}</td><td class="n">${l.units}</td><td class="n">${l.refunds}</td><td class="n">${eur(l.grossCents)}</td><td class="n">${eur(l.vatCents)}</td><td class="n">${eur(l.netCents)}</td><td class="n"><b>${eur(l.shareCents)}</b></td></tr>`).join('')
-    : '<tr><td colspan="7" class="empty">No sales this month.</td></tr>';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Royalty statement ${esc(label)} | BooksAtlas</title>
-<style>body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;max-width:860px;margin:24px auto;padding:0 16px;background:#fff}h1{font-size:22px;margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}th,td{border-bottom:1px solid #e2e8f0;padding:8px 6px;text-align:left}th{background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#475569}.n{text-align:right;white-space:nowrap}.empty{color:#64748b;text-align:center}.muted{color:#64748b;font-size:12px;line-height:1.5}.total td{font-weight:bold;border-top:2px solid #0f172a}.head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:${st.final ? '#dcfce7' : '#fef3c7'};font-size:11px;font-weight:bold}.wrap{overflow-x:auto}@media print{.noprint{display:none}}</style></head><body>
-<div class="head"><div><p class="muted">BooksAtlas royalty statement</p><h1>${esc(label)}</h1><p>${esc(st.author || 'Author')}</p><span class="badge">${st.final ? 'Month closed' : 'Month in progress'}</span></div>
-<div class="muted" style="text-align:right">${[seller.name, ...seller.lines].map(esc).join('<br>')}</div></div>
-<div class="wrap"><table><thead><tr><th>Book</th><th class="n">Sold</th><th class="n">Refunded</th><th class="n">Incl. VAT</th><th class="n">VAT</th><th class="n">Excl. VAT</th><th class="n">Your share</th></tr></thead>
-<tbody>${rows}<tr class="total"><td>Total</td><td class="n">${st.totals.units}</td><td class="n">${st.totals.refunds}</td><td class="n">${eur(st.totals.grossCents)}</td><td class="n">${eur(st.totals.vatCents)}</td><td class="n">${eur(st.totals.netCents)}</td><td class="n">${eur(st.totals.shareCents)}</td></tr></tbody></table></div>
-<p class="muted">Your share is ${pct}% of the price excluding VAT; BooksAtlas keeps a ${100 - pct}% commission.${st.month < SHARE_CHANGED_AT.slice(0, 7) ? '' : st.month === SHARE_CHANGED_AT.slice(0, 7) ? ` Sales before ${SHARE_CHANGED_AT.slice(8, 10)} November earned ${Math.round(EARLIER_AUTHOR_SHARE * 100)}%.` : ''} BooksAtlas pays the VAT to the tax authorities. Refunded sales earn nothing. BooksAtlas pays the payment fees from its commission, so nothing is deducted from your share. Sales are paid out once they are 30 days old. Buyers are never identified.</p>
-<p class="noprint muted">To keep a PDF copy, use your browser's Print and choose "Save as PDF".</p></body></html>`;
+/** The month's statement in the author's language (English, Dutch or French; step 13, 2026-12-06). */
+export function renderRoyaltyStatement(statement: Awaited<ReturnType<typeof royaltyStatement>>, seller: { name: string; lines: string[] }, lang: ServerLang = 'en') {
+  // Texts are written with st() and their values; localize() finds the template and translates the values too.
+  const t = (text: string) => localize(text, lang);
+  const locale = { en: 'en-GB', nl: 'nl-NL', fr: 'fr-FR' }[lang];
+  const [y, m] = statement.month.split('-').map(Number);
+  const label = new Date(Date.UTC(y!, m! - 1, 1)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const eur = (c: number) => new Intl.NumberFormat(lang === 'en' ? 'en-IE' : locale, { style: 'currency', currency: 'EUR' }).format(c / 100);
+  const pct = Math.round(statement.authorShare * 100);
+  const h = (key: string) => esc(t(key));
+  const rows = statement.lines.length
+    ? statement.lines.map((l) => `<tr><td>${esc(localize(l.title, lang))}</td><td class="n">${l.units}</td><td class="n">${l.refunds}</td><td class="n">${eur(l.grossCents)}</td><td class="n">${eur(l.vatCents)}</td><td class="n">${eur(l.netCents)}</td><td class="n"><b>${eur(l.shareCents)}</b></td></tr>`).join('')
+    : `<tr><td colspan="7" class="empty">${h(st('No sales this month.'))}</td></tr>`;
+  const changeMonth = statement.month === SHARE_CHANGED_AT.slice(0, 7);
+  const notes = [
+    t(st('Your share is {share}% of the price excluding VAT; BooksAtlas keeps a {commission}% commission.', { share: pct, commission: 100 - pct })),
+    ...(changeMonth ? [t(st('Sales before 23 November earned {earlier}%.', { earlier: Math.round(EARLIER_AUTHOR_SHARE * 100) }))] : []),
+    t(st('BooksAtlas pays the VAT to the tax authorities. Refunded sales earn nothing. BooksAtlas pays the payment fees from its commission, so nothing is deducted from your share. Sales are paid out once they are 30 days old. Buyers are never identified.')),
+  ].join(' ');
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(st('Royalty statement'))} ${esc(label)} | BooksAtlas</title>
+<style>body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;max-width:860px;margin:24px auto;padding:0 16px;background:#fff}h1{font-size:22px;margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}th,td{border-bottom:1px solid #e2e8f0;padding:8px 6px;text-align:left}th{background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#475569}.n{text-align:right;white-space:nowrap}.empty{color:#64748b;text-align:center}.muted{color:#64748b;font-size:12px;line-height:1.5}.total td{font-weight:bold;border-top:2px solid #0f172a}.head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:${statement.final ? '#dcfce7' : '#fef3c7'};font-size:11px;font-weight:bold}.wrap{overflow-x:auto}@media print{.noprint{display:none}}</style></head><body>
+<div class="head"><div><p class="muted">${h(st('BooksAtlas royalty statement'))}</p><h1>${esc(label)}</h1><p>${esc(statement.author || t(st('Author')))}</p><span class="badge">${statement.final ? h(st('Month closed')) : h(st('Month in progress'))}</span></div>
+<div class="muted" style="text-align:right">${[seller.name, ...seller.lines].map((l) => esc(l.replace(/^The Netherlands$/, t(st('The Netherlands'))).replace(/^VAT /, `${t(st('VAT'))} `))).join('<br>')}</div></div>
+<div class="wrap"><table><thead><tr><th>${h(st('Book'))}</th><th class="n">${h(st('Sold'))}</th><th class="n">${h(st('Refunded'))}</th><th class="n">${h(st('Incl. VAT'))}</th><th class="n">${h(st('VAT'))}</th><th class="n">${h(st('Excl. VAT'))}</th><th class="n">${h(st('Your share'))}</th></tr></thead>
+<tbody>${rows}<tr class="total"><td>${h(st('Total'))}</td><td class="n">${statement.totals.units}</td><td class="n">${statement.totals.refunds}</td><td class="n">${eur(statement.totals.grossCents)}</td><td class="n">${eur(statement.totals.vatCents)}</td><td class="n">${eur(statement.totals.netCents)}</td><td class="n">${eur(statement.totals.shareCents)}</td></tr></tbody></table></div>
+<p class="muted">${esc(notes)}</p>
+<p class="noprint muted">${h(st('To keep a PDF copy, use your browser\'s Print and choose "Save as PDF".'))}</p></body></html>`;
 }

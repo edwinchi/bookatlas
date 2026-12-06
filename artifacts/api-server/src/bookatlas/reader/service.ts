@@ -192,6 +192,26 @@ export async function saveSettingsKey(userId: string, key: string, value: unknow
   return settings;
 }
 
+/**
+ * The reader's site language, kept with their settings so e-mails sent later (reading digest, new books from followed
+ * authors) are in that language (step 13, 2026-12-06). Saved only when the site's language cookie is present.
+ */
+export const LANG_KEY = 'lang';
+export type MailLang = 'en' | 'nl' | 'fr';
+export const langIn = (settings: Record<string, unknown> | null | undefined): MailLang => (settings?.[LANG_KEY] === 'nl' || settings?.[LANG_KEY] === 'fr' ? settings[LANG_KEY] as MailLang : 'en');
+/** The language the visitor chose on the site (the ba_lang cookie), or null when they never chose. */
+export const cookieLang = (cookie: string | undefined): MailLang | null => (/(?:^|;\s*)ba_lang=(nl|fr|en)\b/.exec(cookie ?? '')?.[1] as MailLang | undefined) ?? null;
+export async function rememberLang(userId: string, lang: MailLang | null) {
+  if (!lang) return;
+  try {
+    const settings = (await getPreferences(userId))?.settings;
+    if ((settings?.[LANG_KEY] ?? 'en') !== lang) await saveSettingsKey(userId, LANG_KEY, lang);
+  } catch { /* e-mails fall back to English */ }
+}
+export async function langOf(userId: string): Promise<MailLang> {
+  try { return langIn((await getPreferences(userId))?.settings); } catch { return 'en'; }
+}
+
 // ------------------------------------------------------------------------------------------- sessions and stats
 
 export async function recordSession(userId: string, body: Record<string, unknown>) {

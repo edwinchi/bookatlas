@@ -1,4 +1,5 @@
 import { bookatlasDb } from '../db/supabaseClient.js';
+import { localize, st, type ServerLang } from '@workspace/bookatlas-catalog/server-text';
 import { PaymentError } from './purchases.js';
 import { EU_COUNTRIES, SELLER_COUNTRY, crossBorderStatus, vatForLines, type VatScheme } from './vat.js';
 
@@ -220,36 +221,54 @@ export function sellerDetails() {
 }
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const money = (cents: number, currency: string) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: currency.toUpperCase() }).format(cents / 100);
+const LOCALE: Record<ServerLang, string> = { en: 'en-GB', nl: 'nl-NL', fr: 'fr-FR' };
+const money = (cents: number, currency: string, lang: ServerLang = 'nl') => new Intl.NumberFormat(lang === 'en' ? 'en-IE' : LOCALE[lang], { style: 'currency', currency: currency.toUpperCase() }).format(cents / 100);
 const VAT_NOTE: Record<VatScheme, string> = {
-  'nl-domestic': 'Dutch VAT, reduced rate for e-books.',
-  'nl-eu-threshold': 'Dutch VAT applied: the seller is below the EU €10,000 threshold for cross-border electronic services (art. 59c VAT Directive).',
-  'outside-eu': 'No Dutch VAT: the buyer is outside the EU.',
-  'unknown-country-nl': 'Dutch VAT, reduced rate for e-books.',
-  'nl-service': 'Dutch VAT, standard rate for services (audiobook narration).',
+  'nl-domestic': st('Dutch VAT, reduced rate for e-books.'),
+  'nl-eu-threshold': st('Dutch VAT applied: the seller is below the EU €10,000 threshold for cross-border electronic services (art. 59c VAT Directive).'),
+  'outside-eu': st('No Dutch VAT: the buyer is outside the EU.'),
+  'unknown-country-nl': st('Dutch VAT, reduced rate for e-books.'),
+  'nl-service': st('Dutch VAT, standard rate for services (audiobook narration).'),
 };
 
-/** A self-contained, printable invoice page (the buyer saves it as PDF from the browser). */
-export function renderInvoiceHtml(invoice: Invoice) {
+/** How the order was paid, from its payment reference (Stripe pi_…, pawaPay pp_…, CoinGate cg_…). */
+function paidWith(invoice: Invoice) {
+  const ref = invoice.payment_intent_id ?? invoice.checkout_session_id;
+  const short = ref.length > 20 ? `${ref.slice(0, 20)}…` : ref;
+  if (ref.startsWith('pp_')) return st('Paid by mobile money via pawaPay. Payment reference {ref}.', { ref: short });
+  if (ref.startsWith('cg_')) return st('Paid in cryptocurrency via CoinGate. Payment reference {ref}.', { ref: short });
+  return st('Paid by card or local payment method via Stripe. Payment reference {ref}.', { ref: short });
+}
+
+/** The invoice page in the buyer's language (English, Dutch or French; step 13, 2026-12-06). */
+export function renderInvoiceHtml(invoice: Invoice, lang: ServerLang = 'en') {
+  // Texts are written with st() and their values; localize() finds the template and translates the values too.
+  const t = (text: string) => localize(text, lang);
   const seller = sellerDetails();
   const number = invoiceNumber(invoice);
-  const title = seller.complete ? 'Invoice' : 'Receipt';
-  const rate = `${(invoice.vat_rate_bp / 100).toLocaleString('nl-NL')}%`;
-  const date = new Date(invoice.issued_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
-  const rows = invoice.lines.map((l) => `<tr><td>${esc(l.title)}<div class="muted">${invoice.vat_scheme === 'nl-service' ? 'Natural audiobook narration (service)' : 'eBook (EPUB), digital delivery'}</div></td><td class="n">${money(l.net, invoice.currency)}</td><td class="n">${rate}</td><td class="n">${money(l.vat, invoice.currency)}</td><td class="n">${money(l.gross, invoice.currency)}</td></tr>`).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>${title} ${esc(number)} · BooksAtlas</title>
-<style>body{font:14px/1.5 system-ui,sans-serif;color:#0f172a;background:#fff;max-width:760px;margin:32px auto;padding:0 16px}h1{font-size:24px;margin:0}.muted{color:#64748b;font-size:12px}.head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #e2e8f0;vertical-align:top}.n{text-align:right;white-space:nowrap}tfoot td{font-weight:600;border:0}.flag{background:#fef3c7;border:1px solid #fcd34d;padding:8px 12px;border-radius:6px;margin:16px 0}.refund{background:#fee2e2;border-color:#fca5a5}@media print{.noprint{display:none}}</style></head><body>
-<div class="head"><div><h1>${title}</h1><div class="muted">${esc(number)} · ${esc(date)}</div></div>
-<div><strong>${esc(seller.name)}</strong> (BooksAtlas)<br>${seller.address ? esc(seller.address).replace(/\n/g, '<br>') + '<br>' : ''}${seller.kvk ? `KvK ${esc(seller.kvk)}<br>` : ''}${seller.vatId ? `VAT ${esc(seller.vatId)}<br>` : ''}${seller.email ? esc(seller.email) : ''}</div></div>
-<div><span class="muted">Billed to</span><br>${esc(invoice.buyer_name ?? '')}${invoice.buyer_name ? '<br>' : ''}${esc(invoice.buyer_email ?? '')}<br>${invoice.buyer_country ? `Country: ${esc(invoice.buyer_country)}` : ''}</div>
-${invoice.status === 'refunded' ? `<p class="flag refund">Refunded in full on ${esc(new Date(invoice.refunded_at!).toLocaleDateString('en-GB', { timeZone: 'Europe/Amsterdam' }))}. This ${title.toLowerCase()} is cancelled.</p>` : ''}
-${seller.complete ? '' : '<p class="flag">The seller\'s registration details are being completed; a full VAT invoice is available on request.</p>'}
-<table><thead><tr><th>Item</th><th class="n">Net</th><th class="n">VAT</th><th class="n">VAT amount</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody>
-<tfoot><tr><td>Total</td><td class="n">${money(invoice.amount_net, invoice.currency)}</td><td></td><td class="n">${money(invoice.amount_vat, invoice.currency)}</td><td class="n">${money(invoice.amount_gross, invoice.currency)}</td></tr></tfoot></table>
-<p class="muted">${invoice.withdrawal_waiver_at
-    ? `On ${esc(new Date(invoice.withdrawal_waiver_at).toLocaleString('en-GB', { timeZone: 'Europe/Amsterdam' }))} you asked for immediate access to this digital content and acknowledged that you lose the 14-day right of withdrawal once it opens (Directive 2011/83/EU, art. 16(m)). Faulty or not-as-described books are refunded (Directive 2019/770). Refunds can be requested for 14 days under our Refund Policy.`
-    : 'You may withdraw from this purchase within 14 days without giving a reason (Directive 2011/83/EU, art. 9); request a refund under Orders &amp; invoices.'}</p>
-<p class="muted">${esc(VAT_NOTE[invoice.vat_scheme])} Paid by card or local payment method via Stripe. Stripe checkout ${esc(invoice.checkout_session_id.slice(0, 16))}….</p>
-<p class="noprint muted">To keep a PDF copy, use your browser's Print and choose "Save as PDF".</p></body></html>`;
+  const invoiceTitle = seller.complete ? t(st('Invoice')) : t(st('Receipt'));
+  const rate = `${(invoice.vat_rate_bp / 100).toLocaleString(LOCALE[lang])}${lang === 'fr' ? ' ' : ''}%`;
+  const day = (iso: string) => new Date(iso).toLocaleDateString(LOCALE[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
+  const moment = (iso: string) => new Date(iso).toLocaleString(LOCALE[lang], { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+  const m = (cents: number) => money(cents, invoice.currency, lang);
+  let country = invoice.buyer_country ?? '';
+  try { if (country) country = new Intl.DisplayNames(LOCALE[lang], { type: 'region' }).of(country) ?? country; } catch { /* the code */ }
+  const kind = (bookId: string) => invoice.vat_scheme === 'nl-service' ? t(st('Natural audiobook narration (service)'))
+    : bookId.endsWith('.audio') ? t(st('Natural audiobook, digital delivery')) : t(st('eBook (EPUB), digital delivery'));
+  const rows = invoice.lines.map((l) => `<tr><td>${esc(l.title)}<div class="muted">${esc(kind(l.bookId))}</div></td><td class="n">${m(l.net)}</td><td class="n">${rate}</td><td class="n">${m(l.vat)}</td><td class="n">${m(l.gross)}</td></tr>`).join('');
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>${esc(invoiceTitle)} ${esc(number)} · BooksAtlas</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;color:#0f172a;background:#fff;max-width:760px;margin:32px auto;padding:0 16px}h1{font-size:24px;margin:0}.muted{color:#64748b;font-size:12px}.head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #e2e8f0;vertical-align:top}.n{text-align:right;white-space:nowrap}tfoot td{font-weight:600;border:0}.flag{background:#fef3c7;border:1px solid #fcd34d;padding:8px 12px;border-radius:6px;margin:16px 0}.refund{background:#fee2e2;border-color:#fca5a5}@media print{.noprint{display:none}}</style></head><body>
+<div class="head"><div><h1>${esc(invoiceTitle)}</h1><div class="muted">${esc(number)} · ${esc(day(invoice.issued_at))}</div></div>
+<div><strong>${esc(seller.name)}</strong> (BooksAtlas)<br>${seller.address ? esc(seller.address.replace(/\nThe Netherlands$/, `\n${t(st('The Netherlands'))}`)).replace(/\n/g, '<br>') + '<br>' : ''}${seller.kvk ? `KvK ${esc(seller.kvk)}<br>` : ''}${seller.vatId ? `${esc(t(st('VAT number {id}', { id: seller.vatId })))}<br>` : ''}${seller.email ? esc(seller.email) : ''}</div></div>
+<div><span class="muted">${esc(t(st('Billed to')))}</span><br>${esc(invoice.buyer_name ?? '')}${invoice.buyer_name ? '<br>' : ''}${esc(invoice.buyer_email ?? '')}<br>${country ? esc(t(st('Country: {country}', { country }))) : ''}</div>
+${invoice.status === 'refunded' ? `<p class="flag refund">${esc(seller.complete ? t(st('Refunded in full on {date}. This invoice is cancelled.', { date: day(invoice.refunded_at!) })) : t(st('Refunded in full on {date}. This receipt is cancelled.', { date: day(invoice.refunded_at!) })))}</p>` : ''}
+${seller.complete ? '' : `<p class="flag">${esc(t(st("The seller's registration details are being completed; a full VAT invoice is available on request.")))}</p>`}
+<div class="wrap"><table><thead><tr><th>${esc(t(st('Item')))}</th><th class="n">${esc(t(st('Excl. VAT')))}</th><th class="n">${esc(t(st('VAT rate')))}</th><th class="n">${esc(t(st('VAT')))}</th><th class="n">${esc(t(st('Total')))}</th></tr></thead><tbody>${rows}</tbody>
+<tfoot><tr><td>${esc(t(st('Total')))}</td><td class="n">${m(invoice.amount_net)}</td><td></td><td class="n">${m(invoice.amount_vat)}</td><td class="n">${m(invoice.amount_gross)}</td></tr></tfoot></table></div>
+<p class="muted">${esc(invoice.withdrawal_waiver_at
+    ? t(st('On {date} you asked for immediate access to this digital content and acknowledged that you lose the 14-day right of withdrawal once it opens (Directive 2011/83/EU, art. 16(m)). Faulty or not-as-described books are refunded (Directive 2019/770). Refunds can be requested for 14 days under our Refund Policy.', { date: moment(invoice.withdrawal_waiver_at) }))
+    : t(st('You may withdraw from this purchase within 14 days without giving a reason (Directive 2011/83/EU, art. 9); request a refund under Orders & invoices.')))}</p>
+<p class="muted">${esc(t(VAT_NOTE[invoice.vat_scheme]))} ${esc(localize(paidWith(invoice), lang))}</p>
+<p class="noprint muted">${esc(t(st('To keep a PDF copy, use your browser\'s Print and choose "Save as PDF".')))}</p></body></html>`;
 }

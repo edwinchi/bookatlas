@@ -2,8 +2,9 @@ import { timingSafeEqual } from 'node:crypto';
 import express, { type Express, type Request, type Response } from 'express';
 import { logger } from '../../lib/logger.js';
 import type { CatalogStore } from '../catalog/store.js';
+import { st, translator } from '@workspace/bookatlas-catalog/server-text';
 import {
-  ReaderError, addAnnotation, annotationsOf, deleteAnnotation, getPreferences, getProgress, readingStats, recordSession,
+  ReaderError, cookieLang, rememberLang, type MailLang, addAnnotation, annotationsOf, deleteAnnotation, getPreferences, getProgress, readingStats, recordSession,
   saveProgress, savePreferences, saveSettingsKey, searchAnnotations, updateAnnotation,
 } from './service.js';
 import { readableContent } from '../ebookPrep/service.js';
@@ -169,13 +170,22 @@ export function mountReader(app: Express, catalog: CatalogStore, generate?: Gene
   app.put('/api/reader/classes/:id/books', json, guarded(async (req, res) => { res.json(await setClassBooks(signedIn(req), classId(req), body(req), titleOf)); }));
   // Phase 5: reading e-mails (weekly summary, streak reminder), opt-in, with a signed one-click unsubscribe link.
   app.get('/api/reader/digest', guarded(async (req, res) => { res.json({ ...(await getDigest(signedIn(req).id)), available: digestEmailConfigured() }); }));
-  app.put('/api/reader/digest', json, guarded(async (req, res) => { res.json({ ...(await setDigest(signedIn(req), body(req))), available: digestEmailConfigured() }); }));
+  app.put('/api/reader/digest', json, guarded(async (req, res) => {
+    const who = signedIn(req);
+    const result = await setDigest(who, body(req));
+    // The e-mails go out later, in the language the reader uses on the site now (step 13).
+    await rememberLang(who.id, cookieLang(req.headers.cookie));
+    res.json({ ...result, available: digestEmailConfigured() });
+  }));
   const stopDigest = guarded(async (req, res) => {
     const ok = await unsubscribeDigest(req.query.token);
     res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'POST') { res.status(ok ? 200 : 400).json({ unsubscribed: ok }); return; }
-    const page = (title: string, text: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · BooksAtlas</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#0f172a;max-width:520px;margin:15vh auto;padding:0 16px}a{color:#4f46e5}</style></head><body><h1>${title}</h1><p>${text}</p><p><a href="/reading-intelligence#progress">Reading settings</a> · <a href="/">BooksAtlas</a></p></body></html>`;
-    res.status(ok ? 200 : 400).type('html').send(ok ? page('Unsubscribed', 'You will no longer get reading e-mails from BooksAtlas. You can switch them on again under Read smarter.') : page('Link not valid', 'This link is not valid. You can switch reading e-mails off under Read smarter → Your reading.'));
+    // The link carries the language of the e-mail (step 13); otherwise the site's cookie.
+    const lang = ['nl', 'fr', 'en'].includes(String(req.query.lang)) ? String(req.query.lang) as MailLang : cookieLang(req.headers.cookie) ?? 'en';
+    const t = translator(lang);
+    const page = (title: string, text: string) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · BooksAtlas</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#0f172a;max-width:520px;margin:15vh auto;padding:0 16px}a{color:#4f46e5}</style></head><body><h1>${title}</h1><p>${text}</p><p><a href="/reading-intelligence#progress">${t(st('Reading settings'))}</a> · <a href="/">BooksAtlas</a></p></body></html>`;
+    res.status(ok ? 200 : 400).type('html').send(ok ? page(t(st('Unsubscribed')), t(st('You will no longer get reading e-mails from BooksAtlas. You can switch them on again under Read smarter.'))) : page(t(st('Link not valid')), t(st('This link is not valid. You can switch reading e-mails off under Read smarter → Your reading.'))));
   });
   app.get('/api/reader/digest/unsubscribe', stopDigest);
   app.post('/api/reader/digest/unsubscribe', stopDigest);

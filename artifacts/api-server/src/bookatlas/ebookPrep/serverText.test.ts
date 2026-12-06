@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { PAPERS } from '@workspace/bookatlas-catalog/publishing';
 import { localize, serverDictionary, translator } from '@workspace/bookatlas-catalog/server-text';
 import { AUTHOR_ERRORS, PRINT_PROBLEMS } from './serverTextKeys.js';
+import { NARRATION_ERRORS, PAYMENT_ERRORS } from '../payments/errorTexts.js';
+import { AUDIO_PRICE_ERROR } from '../narration/service.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export function markedKeys(code: string) {
@@ -18,7 +20,9 @@ export function markedKeys(code: string) {
 }
 const keys = new Set([
   ...['rules.ts', 'readiness.ts'].flatMap((f) => markedKeys(readFileSync(join(here, f), 'utf8'))),
-  ...['confirmation.ts', 'checkout.ts'].flatMap((f) => markedKeys(readFileSync(join(here, '..', 'payments', f), 'utf8'))),
+  ...PAYMENT_ERRORS, ...NARRATION_ERRORS, AUDIO_PRICE_ERROR,
+  ...[['reader', 'digest.ts'], ['reader', 'routes.ts'], ['follows', 'service.ts'], ['follows', 'routes.ts']].flatMap(([dir, f]) => markedKeys(readFileSync(join(here, '..', dir!, f!), 'utf8'))),
+  ...['confirmation.ts', 'checkout.ts', 'invoices.ts', 'authorSales.ts'].flatMap((f) => markedKeys(readFileSync(join(here, '..', 'payments', f), 'utf8'))),
   ...PAPERS.map((p) => p.label), ...PRINT_PROBLEMS, ...AUTHOR_ERRORS,
 ]);
 const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');

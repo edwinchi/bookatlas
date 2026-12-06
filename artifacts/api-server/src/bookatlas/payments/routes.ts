@@ -1,5 +1,5 @@
 import express, { type Express, type Request, type Response } from 'express';
-import { langFromCookie } from '@workspace/bookatlas-catalog/server-text';
+import { langFromCookie, localize } from '@workspace/bookatlas-catalog/server-text';
 import type { Book } from '@workspace/bookatlas-catalog/types';
 import { logger } from '../../lib/logger.js';
 import { backfillInvoices, checkoutStatus, createCheckout, handleWebhook, paymentsConfigured, refundPayment, setEmailAppUrl } from './checkout.js';
@@ -15,9 +15,10 @@ function guarded(handler: (req: Request, res: Response) => Promise<void>) {
     try {
       await handler(req, res);
     } catch (error) {
-      if (error instanceof PaymentError) { res.status(error.status).json({ error: error.message, ...((error as PaymentError & { fields?: unknown }).fields ? { fields: (error as PaymentError & { fields?: unknown }).fields } : {}) }); return; }
+      // Readers and authors see the message in their language (step 13); admin-only messages stay English.
+      if (error instanceof PaymentError) { res.status(error.status).json({ error: localize(error.message, langFromCookie(req.headers.cookie)), ...((error as PaymentError & { fields?: unknown }).fields ? { fields: (error as PaymentError & { fields?: unknown }).fields } : {}) }); return; }
       logger.error({ err: error }, 'Payment request failed');
-      res.status(503).json({ error: 'Payments are temporarily unavailable. You have not been charged; please retry.' });
+      res.status(503).json({ error: localize('Payments are temporarily unavailable. You have not been charged; please retry.', langFromCookie(req.headers.cookie)) });
     }
   };
 }
@@ -115,7 +116,7 @@ export function mountPayments(app: Express, findBook: (id: string) => Promise<Bo
   app.get('/api/invoices/:seq', guarded(async (req, res) => {
     const invoice = await invoiceForUser(req.bookatlasIdentity!.id, seqParam(req.params.seq));
     res.setHeader('Cache-Control', 'private, no-store');
-    res.type('html').send(renderInvoiceHtml(invoice));
+    res.type('html').send(renderInvoiceHtml(invoice, langFromCookie(req.headers.cookie)));
   }));
   app.post('/api/invoices/:seq/refund-request', json, guarded(async (req, res) => {
     await requestRefund(req.bookatlasIdentity!.id, seqParam(req.params.seq), req.body?.reason);
@@ -167,7 +168,7 @@ export function mountPayments(app: Express, findBook: (id: string) => Promise<Bo
     res.setHeader('Cache-Control', 'private, no-store');
     if (req.query.format === 'json') { res.json(st); return; }
     const seller = sellerDetails();
-    res.type('html').send(renderRoyaltyStatement(st, { name: seller.name, lines: [...seller.address.split('\n'), `VAT ${seller.vatId} · KvK ${seller.kvk}`] }));
+    res.type('html').send(renderRoyaltyStatement(st, { name: seller.name, lines: [...seller.address.split('\n'), `VAT ${seller.vatId} · KvK ${seller.kvk}`] }, langFromCookie(req.headers.cookie)));
   }));
   app.get('/api/author/payout', guarded(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');

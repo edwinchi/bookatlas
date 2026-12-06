@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import express, { type Express, type Request, type Response } from 'express';
 import { waitUntil } from '@vercel/functions';
 import type { Book } from '@workspace/bookatlas-catalog/types';
+import { langFromCookie, localize } from '@workspace/bookatlas-catalog/server-text';
 import { logger } from '../../lib/logger.js';
 import { byteRange, sendAudio } from '../../lib/sendAudio.js';
 import { derivedKey } from '../../lib/serverSecret.js';
@@ -24,9 +25,10 @@ const validKey = (given: unknown) => {
 function guarded(handler: (req: Request, res: Response) => Promise<void>) {
   return async (req: Request, res: Response) => {
     try { await handler(req, res); } catch (error) {
-      if (error instanceof NarrationError || error instanceof PaymentError || error instanceof PrepError) { res.status(error.status).json({ error: error.message }); return; }
+      // Authors see the message in their language (step 13); worker and admin messages have no translation and stay English.
+      if (error instanceof NarrationError || error instanceof PaymentError || error instanceof PrepError) { res.status(error.status).json({ error: localize(error.message, langFromCookie(req.headers.cookie)) }); return; }
       logger.error({ err: error }, 'Narration request failed');
-      res.status(503).json({ error: 'Narration is temporarily unavailable. Please retry.' });
+      res.status(503).json({ error: localize('Narration is temporarily unavailable. Please retry.', langFromCookie(req.headers.cookie)) });
     }
   };
 }

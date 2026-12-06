@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Book } from '@workspace/bookatlas-catalog/types';
 import type { Identity } from '../../auth/policy.js';
 import { logger } from '../../lib/logger.js';
+import { st, translator } from '@workspace/bookatlas-catalog/server-text';
+import { langOf, type MailLang } from '../reader/service.js';
 import { bookatlasDb } from '../db/supabaseClient.js';
 
 /**
@@ -76,21 +78,23 @@ export function readUnfollowToken(token: string): { userId: string; slug: string
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 export const emailConfigured = () => !!process.env.RESEND_API_KEY?.trim() && !!process.env.EMAIL_FROM?.trim();
 
-export function newBookEmail(book: Book, f: Follow, appUrl: string) {
+/** The e-mail to one follower, in the follower's language (step 13). */
+export function newBookEmail(book: Book, f: Follow, appUrl: string, lang: MailLang = 'en') {
+  const t = translator(lang);
   const link = `${appUrl}/books/${encodeURIComponent(book.id)}`;
-  const unsubscribe = `${appUrl}/api/follows/unsubscribe?token=${encodeURIComponent(unfollowToken(f.user_id, f.author_slug))}`;
+  const unsubscribe = `${appUrl}/api/follows/unsubscribe?token=${encodeURIComponent(unfollowToken(f.user_id, f.author_slug))}${lang === 'en' ? '' : `&lang=${lang}`}`;
   const blurb = book.synopsis.replace(/\s+/g, ' ').trim().slice(0, 400);
   return {
     to: [f.email],
-    subject: `New from ${book.author}: ${book.title}`,
-    html: `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#0f172a;max-width:560px;margin:auto;padding:16px">
-<p style="color:#64748b;font-size:12px">You follow ${esc(book.author)} on BooksAtlas.</p>
+    subject: t(st('New from {author}: {title}'), { author: book.author, title: book.title }),
+    html: `<!doctype html><html lang="${lang}"><body style="font-family:Arial,sans-serif;color:#0f172a;max-width:560px;margin:auto;padding:16px">
+<p style="color:#64748b;font-size:12px">${esc(t(st('You follow {author} on BooksAtlas.'), { author: book.author }))}</p>
 <h1 style="font-size:20px;margin:8px 0">${esc(book.title)}</h1>
 ${book.subtitle ? `<p style="margin:0 0 12px;color:#334155"><em>${esc(book.subtitle)}</em></p>` : ''}
-${book.coverImage ? `<p><a href="${link}"><img src="${esc(book.coverImage.startsWith('/') ? appUrl + book.coverImage.replace(/\.jpg$/, '-w360.jpg') : book.coverImage)}" alt="Cover of ${esc(book.title)}" width="180" style="border-radius:8px"></a></p>` : ''}
+${book.coverImage ? `<p><a href="${link}"><img src="${esc(book.coverImage.startsWith('/') ? appUrl + book.coverImage.replace(/\.jpg$/, '-w360.jpg') : book.coverImage)}" alt="${esc(t(st('Cover of {title}'), { title: book.title }))}" width="180" style="border-radius:8px"></a></p>` : ''}
 <p style="line-height:1.5">${esc(blurb)}${book.synopsis.length > 400 ? '…' : ''}</p>
-<p><a href="${link}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">Read a free preview</a></p>
-<p style="color:#94a3b8;font-size:11px;margin-top:24px">BooksAtlas · Atlantean Globals Services, Zwolle, the Netherlands. <a href="${unsubscribe}" style="color:#94a3b8">Stop e-mails about ${esc(book.author)}</a>.</p>
+<p><a href="${link}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">${esc(t(st('Read a free preview')))}</a></p>
+<p style="color:#94a3b8;font-size:11px;margin-top:24px">${esc(t(st('BooksAtlas · Atlantean Globals Services, Zwolle, the Netherlands.')))} <a href="${unsubscribe}" style="color:#94a3b8">${esc(t(st('Stop e-mails about {author}'), { author: book.author }))}</a>.</p>
 </body></html>`,
     headers: { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
   };
@@ -106,7 +110,9 @@ export async function announceToFollowers(book: Book, slug: string, appUrl: stri
   }
   let sent = 0;
   for (let i = 0; i < followers.length; i += 100) {
-    const batch = followers.slice(i, i + 100).map((f) => ({ from: process.env.EMAIL_FROM!.trim(), ...newBookEmail(book, f, appUrl) }));
+    const group = followers.slice(i, i + 100);
+    const langs = await Promise.all(group.map((f) => langOf(f.user_id)));
+    const batch = group.map((f, j) => ({ from: process.env.EMAIL_FROM!.trim(), ...newBookEmail(book, f, appUrl, langs[j]) }));
     const res = await fetch('https://api.resend.com/emails/batch', {
       method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(batch),
     }).catch((err) => { logger.warn({ err, event: 'follows.email_failed' }, 'New-book e-mail batch failed'); return null; });

@@ -15,6 +15,9 @@ import { createNarrationCheckout, refundPayment, setNarrationPaidHandler } from 
 import { pcm16ToMp3, pcmSeconds, toPcm16 } from './mp3.js';
 import { MAX_AUDIO_PRICE, MIN_AUDIO_PRICE, forgetAudioAccess, narratedFields } from './edition.js';
 import { isLocalNarration, localVoiceLabel } from './localVoices.js';
+
+/** Shown to the author (translated by the routes); fixed text so it has a Dutch and French. fees.test.ts keeps the floor. */
+export const AUDIO_PRICE_ERROR = `Enter 0 to include the audiobook with the eBook, or a price from €${MIN_AUDIO_PRICE.toFixed(2)} to €${MAX_AUDIO_PRICE}.`;
 import {
   NARRATION_VOICES, inPreview, narrationEstimate, narrationPrice, planSegments, segmentText, wordCount,
   type Chapter, type NarrationVoice, type Segment,
@@ -281,7 +284,7 @@ export async function setAudioPrice(who: Identity, bookId: string, input: unknow
   if (!catalogAccess) throw new NarrationError('The store is temporarily unavailable. Please retry.', 503);
   const price = Math.round(Number(input) * 100) / 100;
   if (input === null || input === '' || !Number.isFinite(price) || (price !== 0 && (price < MIN_AUDIO_PRICE || price > MAX_AUDIO_PRICE))) {
-    throw new NarrationError(`Enter 0 to include the audiobook with the eBook, or a price between €${MIN_AUDIO_PRICE} and €${MAX_AUDIO_PRICE}.`, 422);
+    throw new NarrationError(AUDIO_PRICE_ERROR, 422);
   }
   const book = await catalogAccess.get(bookId);
   if (!book) throw new NarrationError('The published book could not be found.', 404);

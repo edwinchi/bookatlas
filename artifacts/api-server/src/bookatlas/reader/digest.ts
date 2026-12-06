@@ -4,7 +4,8 @@ import { bookatlasDb } from '../db/supabaseClient.js';
 import { logger } from '../../lib/logger.js';
 import { DEFAULT_DAILY_GOAL } from './achievements.js';
 import { readFamily, summarize } from './family.js';
-import { ReaderError, getPreferences, readerMemory, readingStats, saveSettingsKey } from './service.js';
+import { st, translator, type Translate } from '@workspace/bookatlas-catalog/server-text';
+import { ReaderError, getPreferences, langIn, readerMemory, readingStats, saveSettingsKey, type MailLang } from './service.js';
 
 /**
  * Reading goals and streak e-mails (Reading Intelligence phase 5, owner request 2026-11-25). Both are opt-in and
@@ -68,40 +69,49 @@ export async function unsubscribeDigest(token: unknown) {
 // ------------------------------------------------------------------------------------------- the e-mails
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const page = (body: string, unsubscribe: string) => `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#0f172a;max-width:560px;margin:auto;padding:16px">
+/** The e-mails in the reader's language (step 13): English keys marked with st(), Dutch and French in server-nl/fr.ts. */
+const page = (body: string, unsubscribe: string, lang: MailLang) => {
+  const t = translator(lang);
+  return `<!doctype html><html lang="${lang}"><body style="font-family:Arial,sans-serif;color:#0f172a;max-width:560px;margin:auto;padding:16px">
 ${body}
-<p style="color:#94a3b8;font-size:11px;margin-top:24px">You asked for reading e-mails on BooksAtlas · Atlantean Globals Services, Zwolle, the Netherlands. <a href="${unsubscribe}" style="color:#94a3b8">Stop these e-mails</a>.</p>
+<p style="color:#94a3b8;font-size:11px;margin-top:24px">${esc(t(st('You asked for reading e-mails on BooksAtlas · Atlantean Globals Services, Zwolle, the Netherlands.')))} <a href="${unsubscribe}" style="color:#94a3b8">${esc(t(st('Stop these e-mails')))}</a>.</p>
 </body></html>`;
-const button = (href: string, label: string) => `<p><a href="${href}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">${label}</a></p>`;
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+};
+const button = (href: string, label: string) => `<p><a href="${href}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">${esc(label)}</a></p>`;
+const days = (t: Translate, n: number) => (n === 1 ? t(st('{n} day'), { n }) : t(st('{n} days'), { n }));
+const hello = (t: Translate, name: string) => esc(name ? t(st('Hi {name},'), { name }) : t(st('Hi,')));
+const withLang = (url: string, lang: MailLang) => (lang === 'en' ? url : `${url}&lang=${lang}`);
 
 export interface WeekSummary {
   minutes: number; daysRead: number; goalMinutes: number | null; goalDays: number; streak: number; bestStreak: number; booksFinished: number;
   family: { name: string; minutes: number; streak: number }[];
 }
 
-export function weeklyEmail(d: DigestSettings, w: WeekSummary, appUrl: string, unsubscribe: string) {
-  const hi = d.name ? `Hi ${esc(d.name)},` : 'Hi,';
-  const goal = w.goalMinutes ? `<li>Your goal of ${w.goalMinutes} minutes a day: reached on ${plural(w.goalDays, 'day')}</li>` : '';
-  const fam = w.family.length ? `<h2 style="font-size:16px;margin:20px 0 6px">Your family</h2><ul style="padding-left:18px;line-height:1.6">${w.family.map((f) => `<li>${esc(f.name)}: ${f.minutes} minutes${f.streak > 1 ? `, ${f.streak}-day streak` : ''}</li>`).join('')}</ul>` : '';
-  const lead = w.minutes ? `You read for <strong>${w.minutes} minutes</strong> this week, on ${plural(w.daysRead, 'day')}.` : 'You did not read on BooksAtlas this week. A few pages tonight is a good start.';
+export function weeklyEmail(d: DigestSettings, w: WeekSummary, appUrl: string, unsubscribe: string, lang: MailLang = 'en') {
+  const t = translator(lang);
+  const stop = withLang(unsubscribe, lang);
+  const goal = w.goalMinutes ? `<li>${esc(t(st('Your goal of {minutes} minutes a day: reached on {days}'), { minutes: w.goalMinutes, days: days(t, w.goalDays) }))}</li>` : '';
+  const fam = w.family.length ? `<h2 style="font-size:16px;margin:20px 0 6px">${esc(t(st('Your family')))}</h2><ul style="padding-left:18px;line-height:1.6">${w.family.map((f) => `<li>${esc(f.streak > 1 ? t(st('{name}: {minutes} minutes, {streak}-day streak'), { name: f.name, minutes: f.minutes, streak: f.streak }) : t(st('{name}: {minutes} minutes'), { name: f.name, minutes: f.minutes }))}</li>`).join('')}</ul>` : '';
+  const lead = w.minutes ? t(st('You read for <strong>{minutes} minutes</strong> this week, on {days}.'), { minutes: w.minutes, days: esc(days(t, w.daysRead)) }) : esc(t(st('You did not read on BooksAtlas this week. A few pages tonight is a good start.')));
   return {
     to: [d.email],
-    subject: w.minutes ? `Your reading week: ${w.minutes} minutes${w.streak > 1 ? `, ${w.streak}-day streak` : ''}` : 'Your reading week on BooksAtlas',
-    html: page(`<p>${hi}</p><p style="font-size:16px;line-height:1.5">${lead}</p>
-<ul style="padding-left:18px;line-height:1.6">${goal}<li>Streak: ${plural(w.streak, 'day')} (best ${plural(w.bestStreak, 'day')})</li><li>Books finished so far: ${w.booksFinished}</li></ul>${fam}
-${button(`${appUrl}/reading-intelligence#progress`, 'See your reading')}`, unsubscribe),
-    headers: { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    subject: w.minutes ? (w.streak > 1 ? t(st('Your reading week: {minutes} minutes, {streak}-day streak'), { minutes: w.minutes, streak: w.streak }) : t(st('Your reading week: {minutes} minutes'), { minutes: w.minutes })) : t(st('Your reading week on BooksAtlas')),
+    html: page(`<p>${hello(t, d.name)}</p><p style="font-size:16px;line-height:1.5">${lead}</p>
+<ul style="padding-left:18px;line-height:1.6">${goal}<li>${esc(t(st('Streak: {days} (best {best})'), { days: days(t, w.streak), best: days(t, w.bestStreak) }))}</li><li>${esc(t(st('Books finished so far: {n}'), { n: w.booksFinished }))}</li></ul>${fam}
+${button(`${appUrl}/reading-intelligence#progress`, t(st('See your reading')))}`, stop, lang),
+    headers: { 'List-Unsubscribe': `<${stop}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
   };
 }
 
-export function streakEmail(d: DigestSettings, streak: number, appUrl: string, unsubscribe: string) {
+export function streakEmail(d: DigestSettings, streak: number, appUrl: string, unsubscribe: string, lang: MailLang = 'en') {
+  const t = translator(lang);
+  const stop = withLang(unsubscribe, lang);
   return {
     to: [d.email],
-    subject: `Keep your ${streak}-day reading streak`,
-    html: page(`<p>${d.name ? `Hi ${esc(d.name)},` : 'Hi,'}</p><p style="font-size:16px;line-height:1.5">You have read <strong>${streak} days in a row</strong>. Read for a few minutes before midnight (UTC) and it keeps going.</p>
-${button(`${appUrl}/`, 'Open your books')}`, unsubscribe),
-    headers: { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    subject: t(st('Keep your {streak}-day reading streak'), { streak }),
+    html: page(`<p>${hello(t, d.name)}</p><p style="font-size:16px;line-height:1.5">${t(st('You have read <strong>{streak} days in a row</strong>. Read for a few minutes before midnight (UTC) and it keeps going.'), { streak })}</p>
+${button(`${appUrl}/`, t(st('Open your books')))}`, stop, lang),
+    headers: { 'List-Unsubscribe': `<${stop}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
   };
 }
 
@@ -159,10 +169,10 @@ export async function runDigest(appUrl: string, send: Send, now = new Date()) {
           goalMinutes: goal, goalDays: goal ? week.filter((x) => x.minutes >= goal).length : 0,
           streak: stats.streakDays, bestStreak: stats.bestStreakDays, booksFinished: stats.booksFinished,
           family: fam.profiles.map((p) => { const x = summarize(fam.stats[p.id], now); return { name: p.name, minutes: x.weekMinutes, streak: x.streak }; }),
-        }, appUrl, unsubscribe),
+        }, appUrl, unsubscribe, langIn(s.settings)),
       });
     }
-    if (wantStreak && stats.streakDays >= 2 && stats.todayMinutes === 0) out.push({ userId: s.userId, key: 'lastStreak', email: streakEmail(d, stats.streakDays, appUrl, unsubscribe) });
+    if (wantStreak && stats.streakDays >= 2 && stats.todayMinutes === 0) out.push({ userId: s.userId, key: 'lastStreak', email: streakEmail(d, stats.streakDays, appUrl, unsubscribe, langIn(s.settings)) });
   }
   if (!out.length) return { weekly: 0, streak: 0, sent: 0 };
   const sent = await send(out.map((o) => o.email));
