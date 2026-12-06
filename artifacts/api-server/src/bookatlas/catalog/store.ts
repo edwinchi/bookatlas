@@ -104,36 +104,43 @@ export function postgresCatalog(db: NonNullable<typeof bookatlasDb>): CatalogSto
   return {
     async search(query) {
       const { page, limit } = pageOf(query);
-      let qb = db.from('books').select('id', { count: 'planned' });
-      const tsq = toTsQuery(query.q);
-      if (tsq) qb = qb.textSearch('search', tsq, { config: 'simple' });
-      if (query.genre) qb = qb.contains('genres', [query.genre]);
-      if (query.genresAny?.length) qb = qb.overlaps('genres', query.genresAny);
-      if (query.format === 'ebook') qb = qb.in('format', ['ebook', 'bundle']);
-      if (query.format === 'audiobook') qb = qb.in('format', ['audiobook', 'bundle']);
-      if (query.hasAudio) qb = qb.eq('has_audio', true);
-      if (query.plusOnly) qb = qb.eq('is_plus', true);
-      if (query.editorPick) qb = qb.eq('is_editor_pick', true);
-      if (query.language) qb = qb.eq('language', query.language);
-      if (query.price === 'free') qb = qb.eq('price', 0);
-      if (query.price === 'under5') qb = qb.lte('price', 4.99);
-      if (query.price === 'under10') qb = qb.lte('price', 9.99);
-      if (query.price === 'deals') qb = qb.or('is_deal.eq.true,price.lte.4.99');
-      if (query.minRating) qb = qb.gte('rating', query.minRating);
-      const sort = query.sort ?? 'featured';
-      if (sort === 'rating') qb = qb.order('rating', { ascending: false });
-      else if (sort === 'priceAsc') qb = qb.order('price', { ascending: true });
-      else if (sort === 'priceDesc') qb = qb.order('price', { ascending: false });
-      else if (sort === 'newest') qb = qb.order('published_at', { ascending: false, nullsFirst: false });
-      else if (sort === 'bestseller') qb = qb.order('is_bestseller', { ascending: false });
-      else qb = qb.order('is_editor_pick', { ascending: false });
-      qb = qb.order('popularity', { ascending: false }).order('id', { ascending: true });
+      const build = (counted: boolean) => {
+        let qb = counted ? db.from('books').select('id', { count: 'planned' }) : db.from('books').select('id');
+        const tsq = toTsQuery(query.q);
+        if (tsq) qb = qb.textSearch('search', tsq, { config: 'simple' });
+        if (query.genre) qb = qb.contains('genres', [query.genre]);
+        if (query.genresAny?.length) qb = qb.overlaps('genres', query.genresAny);
+        if (query.format === 'ebook') qb = qb.in('format', ['ebook', 'bundle']);
+        if (query.format === 'audiobook') qb = qb.in('format', ['audiobook', 'bundle']);
+        if (query.hasAudio) qb = qb.eq('has_audio', true);
+        if (query.plusOnly) qb = qb.eq('is_plus', true);
+        if (query.editorPick) qb = qb.eq('is_editor_pick', true);
+        if (query.language) qb = qb.eq('language', query.language);
+        if (query.price === 'free') qb = qb.eq('price', 0);
+        if (query.price === 'under5') qb = qb.lte('price', 4.99);
+        if (query.price === 'under10') qb = qb.lte('price', 9.99);
+        if (query.price === 'deals') qb = qb.or('is_deal.eq.true,price.lte.4.99');
+        if (query.minRating) qb = qb.gte('rating', query.minRating);
+        const sort = query.sort ?? 'featured';
+        if (sort === 'rating') qb = qb.order('rating', { ascending: false });
+        else if (sort === 'priceAsc') qb = qb.order('price', { ascending: true });
+        else if (sort === 'priceDesc') qb = qb.order('price', { ascending: false });
+        else if (sort === 'newest') qb = qb.order('published_at', { ascending: false, nullsFirst: false });
+        else if (sort === 'bestseller') qb = qb.order('is_bestseller', { ascending: false });
+        else qb = qb.order('is_editor_pick', { ascending: false });
+        return qb.order('popularity', { ascending: false }).order('id', { ascending: true });
+      };
       const from = (page - 1) * limit;
+      const qb = build(true);
       // One extra id tells us exactly whether another page exists.
       // A rare passing error from the database's own sign-in check ("JWT issued at future", a clock difference of a
       // second) is tried once more before the shopper sees an error (seen in the production logs, 2026-11-28).
       let result = await qb.range(from, from + limit);
       if (result.error && isPassingDbError(result.error)) { await new Promise((r) => setTimeout(r, 400)); result = await qb.range(from, from + limit); }
+      // The planned count is the planner's estimate; PostgREST refuses a page that starts past it (PGRST103, HTTP 416)
+      // even when the rows exist: 30 books estimated at 24 broke page 2 of the store (step 15, 2026-12-06). Ask again
+      // without the estimate; the extra id still tells whether another page exists.
+      if (result.error && (result.error.code === 'PGRST103' || /range not satisfiable/i.test(result.error.message ?? ''))) result = await build(false).range(from, from + limit);
       const { data, count, error } = result;
       if (error) { logger.error({ err: error }, '[catalog] search failed'); throw new CatalogError('The catalogue is temporarily unavailable.'); }
       const ids = (data as { id: string }[]).map((r) => r.id);
