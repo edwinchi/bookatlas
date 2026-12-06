@@ -47,6 +47,7 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   // Crypto (CoinGate): the callback proves itself with the order's token and is re-checked with CoinGate's API.
   if (normalized === '/api/crypto/callback' && method === 'POST') return 'self-service';
   if (normalized === '/api/mobile-money/callback' && method === 'POST') return 'self-service';
+  if (normalized === '/api/mobile-money/payout-callback' && method === 'POST') return 'self-service';
   if (normalized === '/api/mobile-money/quote' && method === 'GET') return 'self-service';
   if (normalized === '/api/mobile-money/orders' && method === 'POST') return 'reader';
   if (/^\/api\/mobile-money\/orders\/[^/]+$/.test(normalized) && method === 'GET') return 'reader';
@@ -56,6 +57,7 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   // Author hub (cycle 6): CSV export, royalty statements, payout details.
   if ((normalized === '/api/author/sales.csv' || /^\/api\/author\/statements\/[^/]+$/.test(normalized)) && method === 'GET') return 'reader';
   if (normalized === '/api/author/payout' && ['GET', 'PUT'].includes(method)) return 'reader';
+  if (normalized === '/api/author/payouts' && method === 'GET') return 'reader';
   // BooksAtlas Reader sync (cycle 7): progress, highlights, bookmarks, notes, settings, sessions and stats.
   if (method === 'GET' && (/^\/api\/reader\/state\/[^/]+$/.test(normalized) || ['/api/reader/annotations', '/api/reader/preferences', '/api/reader/stats'].includes(normalized))) return 'reader';
   if (method === 'PUT' && (/^\/api\/reader\/progress\/[^/]+$/.test(normalized) || normalized === '/api/reader/preferences')) return 'reader';

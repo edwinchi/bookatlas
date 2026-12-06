@@ -6,8 +6,8 @@ import { audioId } from '../narration/edition.js';
 
 /**
  * Author sales dashboard (cycle 3, 2026-11-14). An author sees the sales of the books they published:
- * units, refunds, revenue with and without VAT and their share of the net eBook price (excluding VAT). Payment fees
- * are not deducted yet, so the share is labelled an estimate. Buyers are never identified to authors; only the
+ * units, refunds, revenue with and without VAT and their share of the net eBook price (excluding VAT). BooksAtlas
+ * pays the payment fees from its commission (owner decision 2026-12-05). Buyers are never identified to authors; only the
  * country is shown.
  */
 /**
@@ -23,7 +23,7 @@ export const shareRate = (at: string) => (at >= SHARE_CHANGED_AT ? AUTHOR_SHARE 
 /** The author's share of a sale's net amount, in cents. */
 export const authorShareOf = (netCents: number, at: string) => Math.round(netCents * shareRate(at));
 /** How the share is explained on the dashboard and statements. */
-export const SHARE_NOTE = 'Your share is 81% of the price excluding VAT (BooksAtlas commission 19%); sales before 23 November 2026 earned 67%. Payment fees are not deducted yet, so this is an estimate until payouts start.';
+export const SHARE_NOTE = 'Your share is 81% of the price excluding VAT (BooksAtlas commission 19%); sales before 23 November 2026 earned 67%. BooksAtlas pays the payment fees from its commission, so nothing is deducted from your share.';
 const MONTHS = 12;
 
 type Sale = { at: string; bookId: string; title: string; country: string | null; gross: number; vat: number; net: number; refunded: boolean };
@@ -159,6 +159,6 @@ export function renderRoyaltyStatement(st: Awaited<ReturnType<typeof royaltyStat
 <div class="muted" style="text-align:right">${[seller.name, ...seller.lines].map(esc).join('<br>')}</div></div>
 <div class="wrap"><table><thead><tr><th>Book</th><th class="n">Sold</th><th class="n">Refunded</th><th class="n">Incl. VAT</th><th class="n">VAT</th><th class="n">Excl. VAT</th><th class="n">Your share</th></tr></thead>
 <tbody>${rows}<tr class="total"><td>Total</td><td class="n">${st.totals.units}</td><td class="n">${st.totals.refunds}</td><td class="n">${eur(st.totals.grossCents)}</td><td class="n">${eur(st.totals.vatCents)}</td><td class="n">${eur(st.totals.netCents)}</td><td class="n">${eur(st.totals.shareCents)}</td></tr></tbody></table></div>
-<p class="muted">Your share is ${pct}% of the price excluding VAT; BooksAtlas keeps a ${100 - pct}% commission.${st.month < SHARE_CHANGED_AT.slice(0, 7) ? '' : st.month === SHARE_CHANGED_AT.slice(0, 7) ? ` Sales before ${SHARE_CHANGED_AT.slice(8, 10)} November earned ${Math.round(EARLIER_AUTHOR_SHARE * 100)}%.` : ''} BooksAtlas pays the VAT to the tax authorities. Refunded sales earn nothing. Payment fees are not deducted yet, so amounts are estimates until payouts start. Buyers are never identified.</p>
+<p class="muted">Your share is ${pct}% of the price excluding VAT; BooksAtlas keeps a ${100 - pct}% commission.${st.month < SHARE_CHANGED_AT.slice(0, 7) ? '' : st.month === SHARE_CHANGED_AT.slice(0, 7) ? ` Sales before ${SHARE_CHANGED_AT.slice(8, 10)} November earned ${Math.round(EARLIER_AUTHOR_SHARE * 100)}%.` : ''} BooksAtlas pays the VAT to the tax authorities. Refunded sales earn nothing. BooksAtlas pays the payment fees from its commission, so nothing is deducted from your share. Sales are paid out once they are 30 days old. Buyers are never identified.</p>
 <p class="noprint muted">To keep a PDF copy, use your browser's Print and choose "Save as PDF".</p></body></html>`;
 }

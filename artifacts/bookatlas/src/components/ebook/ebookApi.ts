@@ -97,11 +97,28 @@ export class EbookApiError extends Error {
 }
 
 /** Calls the eBook API with the signed-in account's token; files move in parts of `partBytes`. */
+export type PayoutMethod = 'bank' | 'mobile_money';
 export type PayoutView = { configured: false } | {
-  configured: true; accountHolder: string; iban: string; bic: string | null; address: string; country: string;
-  taxId: string | null; vatId: string | null; business: boolean; updatedAt: string;
+  configured: true; method: PayoutMethod; accountHolder: string; iban: string | null; bic: string | null; mobileCountry: string | null; phone: string | null;
+  address: string; country: string; taxId: string | null; vatId: string | null; business: boolean; updatedAt: string;
 };
-export interface PayoutInput { accountHolder: string; iban: string; bic?: string; address: string; country: string; taxId?: string; vatId?: string; business: boolean }
+export interface PayoutInput {
+  method: PayoutMethod; accountHolder: string; iban: string; bic?: string; mobileCountry?: string; phone?: string;
+  address: string; country: string; taxId?: string; vatId?: string; business: boolean;
+}
+/** Step 12: what the author can be paid, what is still in the 30-day refund window, and past payouts. */
+export interface PayoutBalance {
+  currency: 'EUR'; availableCents: number; heldCents: number; paidCents: number; inProgressCents: number; minimumCents: number; holdDays: number;
+  nextReleaseAt: string | null;
+  payouts: { id: string; at: string; amountCents: number; method: PayoutMethod; destination: string; currency: string; localAmount: string | null; status: 'pending' | 'sent' | 'paid' | 'failed' }[];
+}
+/** The owner's payout screen (admin, English). */
+export interface PayoutOverview {
+  minimumCents: number; holdDays: number; mobileMoney: boolean; sepaDebtor: boolean; openBankBatches: string[];
+  authors: { userId: string; accountHolder: string; method: PayoutMethod; destination: string; country: string; availableCents: number; heldCents: number; paidCents: number; inProgressCents: number; due: boolean }[];
+  recent: { id: string; user_id: string; amount_cents: number; method: PayoutMethod; destination: string; account_holder: string; currency: string; local_amount: string | null; status: string; batch_id: string | null; failure: string | null; created_at: string }[];
+}
+export interface PayoutRun { batchId: string | null; bank: { count: number; totalCents: number }; mobileMoney: { id: string; amountCents: number; localAmount: string | null; currency: string; status: string; failure: string | null }[] }
 
 export type AnnotationKind = 'highlight' | 'bookmark' | 'note';
 export interface Annotation {
@@ -292,6 +309,12 @@ export function useEbookApi() {
     proofread: (body: { submissionId: string; chapterIndex: number }) => json<{ chapterIndex: number; title: string; issues: { original: string; suggestion: string; kind: string; reason: string }[]; checkedChars: number; totalChars: number; remaining: number }>('/api/reader/ai/proofread', 'POST', body),
     flashcardsFromPassage: (body: { bookId: string; text: string }) => json<{ chapterIndex: number; cards: { question: string; answer: string }[]; remaining: number }>('/api/reader/ai/flashcards', 'POST', body),
     savePayout: (body: PayoutInput) => json<PayoutView>('/api/author/payout', 'PUT', body),
+    payoutBalance: () => json<PayoutBalance>('/api/author/payouts'),
+    payoutOverview: () => json<PayoutOverview>('/api/manager/payouts'),
+    runPayouts: () => json<PayoutRun>('/api/manager/payouts/run', 'POST', {}),
+    sepaFile: async (batchId: string) => (await request(`/api/manager/payouts/batches/${encodeURIComponent(batchId)}/sepa.xml`)).blob(),
+    markBatchPaid: (batchId: string) => json<{ paid: number }>(`/api/manager/payouts/batches/${encodeURIComponent(batchId)}/paid`, 'POST', {}),
+    markPayoutFailed: (id: string, reason: string) => json<unknown>(`/api/manager/payouts/${id}/failed`, 'POST', { reason }),
     // Follow authors (cycle 5c).
     followState: (slug: string) => json<{ following: boolean }>(`/api/follows/${slug}/mine`),
     follow: (slug: string) => json<{ following: boolean }>(`/api/follows/${slug}`, 'POST', {}),

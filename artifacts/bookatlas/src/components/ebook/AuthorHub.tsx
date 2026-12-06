@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { BookCopy, Download, ExternalLink, FileSpreadsheet, Landmark, Link2, Loader2, ReceiptText, ShieldCheck } from 'lucide-react';
+import { BookCopy, Download, ExternalLink, FileSpreadsheet, Landmark, Link2, Loader2, ReceiptText, ShieldCheck, Smartphone } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
-import { EbookApiError, saveBlob, type PayoutInput, type PayoutView, type Submission, type useEbookApi } from './ebookApi';
+import * as RadioGroup from '@radix-ui/react-radio-group';
+import { EbookApiError, saveBlob, type PayoutBalance, type PayoutInput, type PayoutView, type Submission, type useEbookApi } from './ebookApi';
 import { authorPath } from '../AuthorProfileModal';
 import { rich, useT } from '../../i18n';
 import { tk } from '../../i18n/core';
@@ -17,6 +18,20 @@ const COUNTRIES: [string, string][] = [
   ['RO', tk('Romania')], ['HU', tk('Hungary')], ['SK', tk('Slovakia')], ['SI', tk('Slovenia')], ['HR', tk('Croatia')], ['BG', tk('Bulgaria')], ['LT', tk('Lithuania')], ['LV', tk('Latvia')],
   ['EE', tk('Estonia')], ['CY', tk('Cyprus')], ['MT', tk('Malta')], ['GB', tk('United Kingdom')], ['CH', tk('Switzerland')], ['NO', tk('Norway')], ['CM', tk('Cameroon')], ['NG', tk('Nigeria')],
   ['GH', tk('Ghana')], ['KE', tk('Kenya')], ['ZA', tk('South Africa')], ['US', tk('United States')], ['CA', tk('Canada')],
+];
+
+/** Countries where BooksAtlas can pay a mobile money wallet through pawaPay (as the server's MOBILE_MONEY_COUNTRIES). */
+const MOBILE_MONEY_CODES = ['BJ', 'BF', 'CM', 'CF', 'CG', 'CD', 'CI', 'ET', 'GA', 'GH', 'KE', 'LS', 'MW', 'MZ', 'NG', 'RW', 'SN', 'SL', 'TZ', 'UG', 'ZM', 'ZW'];
+
+/** The server's payout messages, shown in the author's language (listed here so the translation check covers them). */
+export const PAYOUT_MESSAGES = [
+  tk('Enter the name on the bank account.'), tk('Enter a valid IBAN (check the digits).'),
+  tk('BooksAtlas pays by SEPA transfer, which reaches banks in Europe only. Choose mobile money, or contact us.'),
+  tk('A BIC has 8 or 11 letters and digits.'), tk('Enter the name on the mobile money account.'), tk('Choose the country of your mobile money account.'),
+  tk('Enter the phone number with its country code, e.g. +254 712 345 678.'),
+  tk('This number is not a mobile money number we can pay. Check it, with its country code.'),
+  tk('This number belongs to another country than the one chosen.'), tk('Enter your address (needed for tax reporting).'),
+  tk('Choose your country of residence.'), tk('A VAT number starts with the country code, e.g. NL123456789B01.'),
 ];
 
 const lastMonths = (n: number) => Array.from({ length: n }, (_, i) => {
@@ -41,6 +56,7 @@ export function AuthorHub({ api, submissions, onShowBooks }: { api: ReturnType<t
   const [month, setMonth] = useState(lastMonths(1)[0]!.value);
   const [payout, setPayout] = useState<PayoutView | null>(null);
   const [editing, setEditing] = useState(false);
+  const [balance, setBalance] = useState<PayoutBalance | null>(null);
 
   const mine = submissions ?? [];
   const published = mine.filter((s) => s.status === 'published');
@@ -48,7 +64,7 @@ export function AuthorHub({ api, submissions, onShowBooks }: { api: ReturnType<t
   const drafts = mine.filter((s) => ['uploading', 'needs_author', 'rejected'].includes(s.status));
   const authorNames = [...new Set(published.map((s) => s.intake.author).filter(Boolean))];
 
-  useEffect(() => { api.payout().then(setPayout).catch(() => setPayout({ configured: false })); }, []);
+  useEffect(() => { api.payout().then(setPayout).catch(() => setPayout({ configured: false })); api.payoutBalance().then(setBalance).catch(() => setBalance(null)); }, []);
   useEffect(() => {
     const open = (e: Event) => {
       const id = String((e as CustomEvent<string>).detail) as AuthorHubTile;
@@ -139,12 +155,14 @@ export function AuthorHub({ api, submissions, onShowBooks }: { api: ReturnType<t
         <li id="author-hub-payout">
           <div data-active={active === 'payout'} className={tile}>
             <Landmark className="h-5 w-5 text-violet-600" aria-hidden />
-            <span className="text-sm font-bold text-slate-900">{t('Payout setup')}</span>
+            <span className="text-sm font-bold text-slate-900">{t('Payouts')}</span>
             <span className="text-xs text-slate-600">
-              {payout === null ? t('Loading…') : payout.configured
-                ? rich(t('Paid to <0>{iban}</0> ({holder})', { iban: payout.iban ?? '', holder: payout.accountHolder ?? '' }), [(c) => <span className="font-mono">{c}</span>])
-                : t('Add the bank account (IBAN) your share is paid to.')}
+              {payout === null ? t('Loading…') : !payout.configured ? t('Add the bank account (IBAN) or mobile money number your share is paid to.')
+                : payout.method === 'mobile_money'
+                  ? rich(t('Paid by mobile money to <0>{phone}</0> ({holder})', { phone: payout.phone ?? '', holder: payout.accountHolder }), [(c) => <span className="font-mono">{c}</span>])
+                  : rich(t('Paid to <0>{iban}</0> ({holder})', { iban: payout.iban ?? '', holder: payout.accountHolder }), [(c) => <span className="font-mono">{c}</span>])}
             </span>
+            {balance && <PayoutSummary balance={balance} />}
             <button type="button" onClick={() => { setActive('payout'); setEditing(true); }}
               className="mt-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-violet-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-violet-500 cursor-pointer">
               {payout?.configured ? t('Change payout details') : t('Set up payouts')}
@@ -152,23 +170,55 @@ export function AuthorHub({ api, submissions, onShowBooks }: { api: ReturnType<t
           </div>
         </li>
       </ul>
-      <PayoutDialog open={editing} current={payout} onClose={() => setEditing(false)} onSave={async (body) => { const saved = await api.savePayout(body); setPayout(saved); setEditing(false); }} />
+      <PayoutDialog open={editing} current={payout} onClose={() => setEditing(false)} onSave={async (body) => { const saved = await api.savePayout(body); setPayout(saved); setEditing(false); api.payoutBalance().then(setBalance).catch(() => undefined); }} />
     </section>
   );
 }
 
+/** The author's balance: ready to pay, still in the refund window, and the last payouts. */
+function PayoutSummary({ balance }: { balance: PayoutBalance }) {
+  const { t, formatPrice, formatDate } = useT();
+  const euro = (cents: number) => formatPrice(cents / 100);
+  const status = { pending: t('Being transferred'), sent: t('On its way'), paid: t('Paid'), failed: t('Not delivered; back in your balance') };
+  return (
+    <div className="space-y-1.5 rounded-xl bg-violet-50/70 p-2.5 text-xs text-slate-700">
+      <p className="flex justify-between gap-2"><span>{t('Ready to be paid')}</span><b className="tabular-nums text-slate-900">{euro(Math.max(0, balance.availableCents))}</b></p>
+      {balance.heldCents > 0 && <p className="flex justify-between gap-2"><span>{t('In the {days}-day refund window', { days: balance.holdDays })}</span><span className="tabular-nums">{euro(balance.heldCents)}</span></p>}
+      {balance.inProgressCents > 0 && <p className="flex justify-between gap-2"><span>{t('On its way to you')}</span><span className="tabular-nums">{euro(balance.inProgressCents)}</span></p>}
+      {balance.availableCents < 0 && <p className="text-amber-800">{t('A refund after your last payout ({amount}) comes off your next payout.', { amount: euro(-balance.availableCents) })}</p>}
+      <p className="text-[11px] leading-relaxed text-slate-500">{t('Paid every month once you have {min} or more. Sales are paid once they are {days} days old, so refunds never have to be taken back.', { min: euro(balance.minimumCents), days: balance.holdDays })}</p>
+      {balance.payouts.length > 0 && (
+        <ul className="space-y-1 border-t border-violet-100 pt-1.5">
+          {balance.payouts.slice(0, 4).map((p) => (
+            <li key={p.id} className="flex flex-wrap justify-between gap-x-2 text-[11px]">
+              <span>{formatDate(p.at, { day: 'numeric', month: 'short', year: 'numeric' })} · {status[p.status]}</span>
+              <span className="tabular-nums font-semibold">{euro(p.amountCents)}{p.localAmount && p.currency !== 'EUR' ? ` (${Number(p.localAmount).toLocaleString()} ${p.currency})` : ''}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function PayoutDialog({ open, current, onClose, onSave }: { open: boolean; current: PayoutView | null; onClose: () => void; onSave: (body: PayoutInput) => Promise<void> }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const known = current?.configured ? current : null;
-  const [form, setForm] = useState<PayoutInput>({ accountHolder: '', iban: '', bic: '', address: '', country: 'NL', taxId: '', vatId: '', business: false });
+  const empty: PayoutInput = { method: 'bank', accountHolder: '', iban: '', bic: '', mobileCountry: '', phone: '', address: '', country: 'NL', taxId: '', vatId: '', business: false };
+  const [form, setForm] = useState<PayoutInput>(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
     setErrors({});
-    // The IBAN and tax ID are never sent back unmasked, so they are typed again on change.
-    setForm({ accountHolder: known?.accountHolder ?? '', iban: '', bic: known?.bic ?? '', address: known?.address ?? '', country: known?.country ?? 'NL', taxId: '', vatId: known?.vatId ?? '', business: known?.business ?? false });
+    // The IBAN, phone number and tax ID are never sent back unmasked, so they are typed again on change.
+    setForm({ ...empty, method: known?.method ?? 'bank', accountHolder: known?.accountHolder ?? '', bic: known?.bic ?? '', mobileCountry: known?.mobileCountry ?? '', address: known?.address ?? '', country: known?.country ?? 'NL', vatId: known?.vatId ?? '', business: known?.business ?? false });
   }, [open]);
+  const mobileCountries = React.useMemo(() => {
+    let names: Intl.DisplayNames | null = null;
+    try { names = new Intl.DisplayNames(lang === 'en' ? 'en' : lang, { type: 'region' }); } catch { names = null; }
+    return MOBILE_MONEY_CODES.map((c) => [c, names?.of(c) ?? c] as const).sort((a, b) => a[1].localeCompare(b[1], lang));
+  }, [lang]);
   const set = (k: keyof PayoutInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value }));
   const submit = async (e: React.FormEvent) => {
@@ -182,37 +232,62 @@ function PayoutDialog({ open, current, onClose, onSave }: { open: boolean; curre
     <label className="block space-y-1 text-xs font-semibold text-slate-700">
       <span>{label}</span>
       <input value={String(form[k] ?? '')} onChange={set(k)} aria-invalid={!!errors[k]} className={input} {...extra} />
-      {errors[k] && <span className="block font-normal text-rose-700">{errors[k]}</span>}
+      {errors[k] && <span className="block font-normal text-rose-700">{t(errors[k]!)}</span>}
     </label>
   );
+  const mobile = form.method === 'mobile_money';
+  const option = 'flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-2.5 text-left text-xs data-[state=checked]:border-violet-400 data-[state=checked]:bg-violet-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500';
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto rounded-2xl">
         <form onSubmit={(e) => void submit(e)} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="font-serif">{t('Payout details')}</DialogTitle>
-            <DialogDescription>{t("Your share is paid by SEPA bank transfer. EU law (DAC7) requires BooksAtlas to report sellers' name, address, tax ID and earnings to the Dutch tax authority once a year.")}</DialogDescription>
+            <DialogDescription>{t("Your share is paid every month by bank transfer (Europe) or to your mobile money wallet (Africa). BooksAtlas pays the transfer costs. EU law (DAC7) requires BooksAtlas to report sellers' name, address, tax ID and earnings to the Dutch tax authority once a year.")}</DialogDescription>
           </DialogHeader>
-          {field('accountHolder', t('Name on the bank account'), { autoComplete: 'name', required: true })}
-          {field('iban', known ? t('IBAN (now {iban}; type it again to save)', { iban: known.iban ?? '' }) : 'IBAN', { autoComplete: 'off', inputMode: 'text', placeholder: 'NL91 ABNA 0417 1643 00', required: true, spellCheck: false })}
-          <div className="grid gap-3 sm:grid-cols-2">
+          <RadioGroup.Root value={form.method} onValueChange={(v) => setForm((f) => ({ ...f, method: v as PayoutInput['method'] }))} aria-label={t('How you are paid')} className="grid gap-2 sm:grid-cols-2">
+            <RadioGroup.Item value="bank" className={option}>
+              <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" aria-hidden />
+              <span><b className="block text-slate-900">{t('Bank account (IBAN)')}</b><span className="text-slate-600">{t('SEPA transfer, for banks in Europe.')}</span></span>
+            </RadioGroup.Item>
+            <RadioGroup.Item value="mobile_money" className={option}>
+              <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+              <span><b className="block text-slate-900">{t('Mobile money')}</b><span className="text-slate-600">{t('M-Pesa, MTN MoMo, Orange Money, Airtel Money and more, in 22 African countries.')}</span></span>
+            </RadioGroup.Item>
+          </RadioGroup.Root>
+          {mobile ? <>
+            {field('accountHolder', t('Name on the mobile money account'), { autoComplete: 'name', required: true })}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1 text-xs font-semibold text-slate-700">
+                <span>{t('Country of the account')}</span>
+                <SelectBox value={form.mobileCountry ?? ''} onChange={set('mobileCountry')} className={input} placeholder={t('Choose your country')} aria-invalid={!!errors.mobileCountry}>
+                  {mobileCountries.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+                </SelectBox>
+                {errors.mobileCountry && <span className="block font-normal text-rose-700">{t(errors.mobileCountry)}</span>}
+              </label>
+              {field('phone', known?.phone ? t('Phone number (now {phone}; type it again to save)', { phone: known.phone }) : t('Phone number with country code'), { autoComplete: 'tel', inputMode: 'tel', placeholder: '+254 712 345 678', required: true })}
+            </div>
+            <p className="text-[11px] text-slate-500">{t('Paid in your local currency at the day’s exchange rate. Make sure the number is registered for mobile money in your name.')}</p>
+          </> : <>
+            {field('accountHolder', t('Name on the bank account'), { autoComplete: 'name', required: true })}
+            {field('iban', known?.iban ? t('IBAN (now {iban}; type it again to save)', { iban: known.iban }) : 'IBAN', { autoComplete: 'off', inputMode: 'text', placeholder: 'NL91 ABNA 0417 1643 00', required: true, spellCheck: false })}
             {field('bic', t('BIC (optional)'), { placeholder: 'ABNANL2A', spellCheck: false })}
-            <label className="block space-y-1 text-xs font-semibold text-slate-700">
-              <span>{t('Country of residence')}</span>
-              <SelectBox value={form.country} onChange={set('country')} className={input}>{COUNTRIES.map(([c, n]) => <option key={c} value={c}>{t(n)}</option>)}</SelectBox>
-            </label>
-          </div>
+          </>}
+          <label className="block space-y-1 text-xs font-semibold text-slate-700">
+            <span>{t('Country of residence')}</span>
+            <SelectBox value={form.country} onChange={set('country')} className={input}>{COUNTRIES.map(([c, n]) => <option key={c} value={c}>{t(n)}</option>)}</SelectBox>
+          </label>
           <label className="block space-y-1 text-xs font-semibold text-slate-700">
             <span>{t('Address')}</span>
             <textarea value={form.address} onChange={set('address')} rows={2} aria-invalid={!!errors.address} className={input} placeholder={t('Street and number, postcode, city')} required />
-            {errors.address && <span className="block font-normal text-rose-700">{errors.address}</span>}
+            {errors.address && <span className="block font-normal text-rose-700">{t(errors.address)}</span>}
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             {field('taxId', known?.taxId ? t('Tax ID (BSN/TIN, now {taxId})', { taxId: known.taxId }) : t('Tax ID (BSN/TIN, optional for now)'), { autoComplete: 'off', spellCheck: false })}
             {field('vatId', t('VAT number (businesses)'), { placeholder: 'NL123456789B01', spellCheck: false })}
           </div>
           <label className="flex items-center gap-2 text-xs text-slate-700"><CheckBox checked={form.business} onChange={(e) => setForm((f) => ({ ...f, business: e.target.checked }))} className="h-4 w-4 accent-indigo-600" />{t('I publish as a business')}</label>
-          {errors.form && <p role="alert" className="text-xs font-semibold text-rose-700">{errors.form}</p>}
+          {errors.form && <p role="alert" className="text-xs font-semibold text-rose-700">{t(errors.form)}</p>}
           <p className="flex items-start gap-1.5 text-[11px] text-slate-500"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden />{t('Stored encrypted at rest with our database host and only used for payouts and tax reporting; you see it masked.')}</p>
           <DialogFooter className="gap-2 sm:gap-2">
             <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">{t('Cancel')}</button>

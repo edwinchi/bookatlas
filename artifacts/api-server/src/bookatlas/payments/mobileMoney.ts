@@ -59,6 +59,10 @@ export interface PawaPayClient {
   refund(body: { refundId: string; depositId: string }): Promise<{ status: string; message?: string }>;
   /** Units of `currency` per euro. */
   rate(currency: string): Promise<number>;
+  /** Author payouts (step 12): the wallet's provider and clean number for a phone number with country code. */
+  predictProvider?(phoneNumber: string): Promise<{ country: string; provider: string; phoneNumber: string } | null>;
+  payout?(body: Record<string, unknown>): Promise<{ status: string; failureReason?: { failureCode?: string; failureMessage?: string } }>;
+  payoutStatus?(id: string): Promise<{ status: string; failureReason?: { failureCode?: string; failureMessage?: string } } | null>;
 }
 let clientOverride: PawaPayClient | null = null;
 export function setPawaPayClient(c: PawaPayClient | null) { clientOverride = c; }
@@ -79,6 +83,9 @@ async function marketRate(currency: string): Promise<number> {
   if (!r || !(r > 0)) throw new PaymentError('Mobile money is not available in this currency yet.', 503);
   return r;
 }
+
+/** The pawaPay client (real or the test double), for author payouts. */
+export const pawaPay = (): PawaPayClient => client();
 
 function client(): PawaPayClient {
   if (clientOverride) return clientOverride;
@@ -114,6 +121,21 @@ function client(): PawaPayClient {
       return { status: String(r.status ?? ''), message: r.rejectionReason?.rejectionMessage ?? r.failureReason?.failureMessage };
     },
     rate: marketRate,
+    predictProvider: async (phoneNumber) => {
+      try {
+        const r = await call('/v2/predict-provider', { method: 'POST', body: JSON.stringify({ phoneNumber }) });
+        return r.provider && r.phoneNumber ? { country: String(r.country ?? ''), provider: String(r.provider), phoneNumber: String(r.phoneNumber) } : null;
+      } catch { return null; }
+    },
+    payout: async (body) => {
+      const r = await call('/v2/payouts', { method: 'POST', body: JSON.stringify(body) });
+      return { status: String(r.status ?? ''), failureReason: r.failureReason };
+    },
+    payoutStatus: async (id) => {
+      const r = await call(`/v2/payouts/${id}`);
+      if (r.status === 'NOT_FOUND') return { status: 'NOT_FOUND' };
+      return r.status === 'FOUND' && r.data ? { status: String(r.data.status), failureReason: r.data.failureReason } : null;
+    },
   };
 }
 

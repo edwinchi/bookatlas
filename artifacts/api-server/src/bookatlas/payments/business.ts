@@ -4,6 +4,7 @@ import { listNarrations } from '../narration/service.js';
 import { AUTHOR_SHARE, authorShareOf } from './authorSales.js';
 import { memoryInvoices, type Invoice } from './invoices.js';
 import { PaymentError } from './purchases.js';
+import { paidOutByUser } from './payouts.js';
 
 /**
  * The owner's business view (cycle 5, 2026-11-15): revenue, orders, refunds, the commission (19%; 33% before 2026-11-23), narration
@@ -69,7 +70,7 @@ export async function businessSummary(users: { total: number; newThisMonth: numb
     };
   });
 
-  // Owed to authors: their share of non-refunded sales (81%; 67% before 2026-11-23), all time (payouts are not yet recorded in the app).
+  // Owed to authors: their share of non-refunded sales (81%; 67% before 2026-11-23), all time, less what has been paid out (step 12).
   const authors = new Map<string, { ownerId: string; author: string; email: string; units: number; owedCents: number }>();
   const books = new Map<string, { bookId: string; title: string; author: string; units: number; netCents: number }>();
   for (const inv of invoices) {
@@ -84,6 +85,9 @@ export async function businessSummary(users: { total: number; newThisMonth: numb
       a.units += 1; a.owedCents += authorShareOf(l.net, inv.issued_at); authors.set(owner.ownerId, a);
     }
   }
+
+  const paidOut = await paidOutByUser();
+  for (const a of authors.values()) a.owedCents -= paidOut.get(a.ownerId) ?? 0;
 
   const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - i), 1)).toISOString().slice(0, 7));
   const monthly = months.map((month) => {
@@ -104,6 +108,6 @@ export async function businessSummary(users: { total: number; newThisMonth: numb
     topBooks: [...books.values()].sort((a, b) => b.netCents - a.netCents).slice(0, 10),
     authorsOwed: [...authors.values()].sort((a, b) => b.owedCents - a.owedCents),
     countries,
-    notes: 'Stripe fees are estimated (1.5% + €0.25 per order); Gemini costs are converted from US dollars. Author payouts are not yet recorded in BooksAtlas, so "owed" is everything earned so far.',
+    notes: 'Stripe fees are estimated (1.5% + €0.25 per order); Gemini costs are converted from US dollars. "Owed" is everything authors earned, less payouts made or under way; the Payouts panel shows what can be paid now (sales older than 30 days).',
   };
 }

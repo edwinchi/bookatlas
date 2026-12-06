@@ -1,4 +1,5 @@
 import { BusinessDashboard } from '../components/ebook/BusinessDashboard';
+import { PayoutsPanel } from '../components/ebook/PayoutsPanel';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useAccount } from './AuthContext';
@@ -121,6 +122,7 @@ function AdminPortal({ adminLang, onAdminLangChange }: { adminLang: Lang; onAdmi
     <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8">
       {error && <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900"><span>{error}</span><button type="button" onClick={() => setError('')} className="min-h-11 px-3 font-semibold underline">{t('Dismiss')}</button></div>}
       <BusinessDashboard />
+      <PayoutsPanel />
       {loading ? <p className="p-8 text-center text-white" role="status">{t('Loading administration workspace…')}</p> :
         <ManagerPortal books={books} onAddBook={addBook} onUpdateBook={updateBook} onDeleteBook={deleteBook} onPreviewBook={setPreviewBook} onReturnToStore={() => navigate('/')} />}
     </main>

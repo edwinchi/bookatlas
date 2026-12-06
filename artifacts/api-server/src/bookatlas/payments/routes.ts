@@ -7,7 +7,7 @@ import { PaymentError, purchasedBookIds } from './purchases.js';
 import { createCryptoCheckout, cryptoConfigured, cryptoOrderStatus, handleCryptoCallback, isCryptoPayment, refundCryptoPayment } from './crypto.js';
 import { MOBILE_MONEY_COUNTRIES, createMobileMoneyCheckout, handleMobileMoneyCallback, isMobileMoneyPayment, mobileMoneyConfigured, mobileMoneyOrderStatus, mobileMoneyQuote, refundMobileMoneyPayment } from './mobileMoney.js';
 import { authorSales, authorSalesCsv, renderRoyaltyStatement, royaltyStatement } from './authorSales.js';
-import { getPayout, publicPayout, savePayout } from './payouts.js';
+import { getPayout, handlePayoutCallback, markBatchPaid, markPayoutFailed, payoutBalance, payoutOverview, publicPayout, runPayouts, savePayout, sepaFile } from './payouts.js';
 import { memoryInvoices, REFUND_WINDOW_DAYS, invoiceBySeq, invoiceForUser, invoiceNumber, invoicesOf, recordRefundDecision, refundRequests, refundState, refundableUntil, renderInvoiceHtml, requestRefund, sellerDetails, vatSummary, type Invoice } from './invoices.js';
 
 function guarded(handler: (req: Request, res: Response) => Promise<void>) {
@@ -175,6 +175,38 @@ export function mountPayments(app: Express, findBook: (id: string) => Promise<Bo
   }));
   app.put('/api/author/payout', json, guarded(async (req, res) => {
     res.json(await savePayout(author(req).id, (req.body ?? {}) as Record<string, unknown>));
+  }));
+  // Payouts (step 12): the author's balance and payout history; the owner's payout runs.
+  app.get('/api/author/payouts', guarded(async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json(await payoutBalance(author(req).id, memoryInvoices));
+  }));
+  app.get('/api/manager/payouts', guarded(async (req, res) => {
+    requireAdmin(req);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json(await payoutOverview(memoryInvoices));
+  }));
+  app.post('/api/manager/payouts/run', json, guarded(async (req, res) => {
+    requireAdmin(req);
+    res.json(await runPayouts(memoryInvoices));
+  }));
+  app.get('/api/manager/payouts/batches/:batch/sepa.xml', guarded(async (req, res) => {
+    requireAdmin(req);
+    const file = await sepaFile(String(req.params.batch), sellerDetails().name);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
+    res.type('application/xml; charset=utf-8').send(file.xml);
+  }));
+  app.post('/api/manager/payouts/batches/:batch/paid', json, guarded(async (req, res) => {
+    requireAdmin(req);
+    res.json(await markBatchPaid(String(req.params.batch)));
+  }));
+  app.post('/api/manager/payouts/:id/failed', json, guarded(async (req, res) => {
+    requireAdmin(req);
+    res.json(await markPayoutFailed(String(req.params.id), (req.body as { reason?: unknown } | undefined)?.reason));
+  }));
+  app.post('/api/mobile-money/payout-callback', json, guarded(async (req, res) => {
+    res.json(await handlePayoutCallback(req.body));
   }));
   app.get('/api/manager/vat-summary', guarded(async (req, res) => {
     requireAdmin(req);

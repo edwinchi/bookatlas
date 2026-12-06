@@ -83,11 +83,12 @@ export function SelectBox({
 }: SelectBoxProps) {
   const groups = React.useMemo(() => collect(children), [children]);
   const all = groups.flatMap((g) => g.options);
-  // A native select shows its first option when no value matches; do the same.
+  // A native select shows its first option when no value matches; do the same, unless a placeholder is given:
+  // then the placeholder shows ("" is Radix's empty value), so nothing looks chosen that is not (found 2026-12-06).
   const fallback = all[0]?.value;
   const controlled = value !== undefined;
   const current = controlled ? toRadix(value) : undefined;
-  const shown = controlled && current !== undefined && !all.some((o) => toRadix(o.value) === current) ? toRadix(fallback) : current;
+  const shown = controlled && current !== undefined && !all.some((o) => toRadix(o.value) === current) ? (placeholder ? '' : toRadix(fallback)) : current;
   return (
     <SelectPrimitive.Root
       value={controlled ? shown : undefined}
