@@ -2,7 +2,7 @@
 // published headline rates of other platforms for the same eBook. Amounts are in euros; the store price includes
 // VAT and every share is taken of the price excluding VAT, as the platforms do.
 import { narrationPriceCents } from './narration';
-import { AUTHOR_SHARE, PLANS } from '../landing/earnings';
+import { AUTHOR_SHARE } from '../landing/earnings';
 import { formatNumber, formatPrice, t, tk } from '../../i18n/core';
 
 export { narrationPriceCents };
@@ -45,7 +45,6 @@ export function ebookComparison(price: number, vatPercent: number, fileMb = 2): 
   const smash = price >= 2.99 ? 0.75 : 0.4;
   const rows: PlatformRow[] = [
     { id: 'booksatlas', name: 'BooksAtlas', perSale: cents(net * AUTHOR_SHARE), rate: pct(AUTHOR_SHARE), note: t('No setup fee, no delivery fee; payment fees are paid by BooksAtlas. Free, or from €1.99. Sold worldwide, including every country in Africa.'), ours: true },
-    { id: 'booksatlas-pro', name: 'BooksAtlas Author Pro', perSale: cents(net * (1 - PLANS.pro.commission)), rate: pct(1 - PLANS.pro.commission), note: t('{fee} a month; pays more from a handful of sales a month.', { fee: formatNumber(PLANS.pro.monthlyFee, { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 }) }), ours: true },
     { id: 'lulu', name: 'Lulu Bookstore', perSale: cents(net * 0.9), rate: pct(0.9), note: t("Lulu's headline eBook share on its own bookstore; through retailers it pays from what the retailer pays it."), source: 'https://www.lulu.com/sell/sell-on-lulu' },
     { id: 'smashwords', name: 'Smashwords store (Draft2Digital)', perSale: cents(net * smash), rate: pct(smash), note: t('From 2026: 75% at 2.99 and up, 40% below.'), source: 'https://draft2digital.com/blog/royalty-rates/' },
     { id: 'apple', name: 'Apple Books', perSale: cents(net * 0.7), rate: pct(0.7), note: t('Headline rate for direct authors.'), source: 'https://authors.apple.com' },

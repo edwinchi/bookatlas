@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { ArrowLeft, ArrowRight, BookMarked, BookOpen, Check, Headphones, Upload, Loader2, Sparkles, Undo2 } from 'lucide-react';
-import { AUTHOR_SHARE, PLANS } from '../landing/earnings';
+import { AUTHOR_SHARE } from '../landing/earnings';
 import { LANGUAGES, validateIntake, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
 import { PrintCalculator } from './PrintCalculator';
 import { ManuscriptPicker, ProgressBar } from './ManuscriptPicker';
 import type { ConvertedManuscript } from './convert/convert';
 import type { ManuscriptExcerpt } from './convert/excerpt';
 import { LaunchPanel } from './LaunchPanel';
-import { rich, useT } from '../../i18n';
+import { useT } from '../../i18n';
 import { tk } from '../../i18n/core';
 
 import { CheckBox, SelectBox } from '../ui/select-box';
@@ -465,9 +465,6 @@ export const SubmissionForm: React.FC<{
                 <p className="text-[11px] font-bold uppercase tracking-widest text-amber-200">{t('You earn per sale')}</p>
                 <p className="mt-1 font-serif text-3xl font-bold">{intake.price > 0 ? perSale(intake.price, AUTHOR_SHARE) : formatPrice(0)}</p>
                 <p className="mt-1 text-xs text-indigo-100">{t('81% of the price excluding VAT (9% in the Netherlands). No setup fee, no delivery fee.')}</p>
-                {intake.price > 0 && (
-                  <p className="mt-3 border-t border-white/15 pt-3 text-xs text-indigo-100">{rich(t('With Author Pro ({price} a month) you keep 91%: <0>{earnings}</0> per sale.', { price: formatPrice(9.99), earnings: perSale(intake.price, 1 - PLANS.pro.commission) }), [(c) => <b className="text-white">{c}</b>])}</p>
-                )}
               </aside>
             </div>
           </fieldset>

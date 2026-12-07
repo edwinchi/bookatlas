@@ -1,7 +1,7 @@
 import { coverProps } from '../../utils/coverImage';
 import React, { useRef } from 'react';
 import {
-  Accessibility, ArrowRight, ArrowUpRight, BadgeEuro, BookOpenCheck, Building2, Calculator, Crown, Globe2, GraduationCap,
+  Accessibility, ArrowRight, ArrowUpRight, BadgeEuro, BookOpenCheck, Building2, Globe2, GraduationCap,
   AudioLines, Headphones, KeyRound, Library, Link2, Palette, PenTool, Ruler, ShieldCheck, Sparkles,
 } from 'lucide-react';
 import { Book } from '../../types';
@@ -74,15 +74,6 @@ const SERVICES = [
     body: tk('Sell your eBook on BooksAtlas to readers worldwide, including every country in Africa. No upfront cost.'),
     cta: tk('Sell your eBook'),
     href: enquiryHref('ebook'),
-  },
-  {
-    icon: Crown,
-    name: tk('Author Pro'),
-    price: { eur: 9.99 } as Price,
-    unit: tk('a month'),
-    body: tk('Keep 91% of every eBook sale instead of 81%. Worth it from a handful of sales a month.'),
-    cta: tk('Estimate my earnings'),
-    target: 'earnings',
   },
 ];
 
@@ -215,8 +206,8 @@ export const PublishingLanding: React.FC<PublishingLandingProps> = ({ books, onO
           title={t('Everything between the last page and the first sale')}
           intro={t('Fixed prices, no setup fees. Paperbacks print through Amazon KDP or Lulu; your eBook sells here.')}
         />
-        <div className="mx-auto mt-8 sm:mt-12 grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {SERVICES.map(({ icon: Icon, name, price, unit, body, cta, href, target, featured }, i) => {
+        <div className="mx-auto mt-8 sm:mt-12 grid max-w-6xl gap-6 md:grid-cols-3">
+          {SERVICES.map(({ icon: Icon, name, price, unit, body, cta, href, featured }, i) => {
             const cls = `${primaryButton} w-full ${featured ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-indigo-600 text-white hover:bg-indigo-500'}`;
             return (
               <Reveal key={name} delay={i * 80}>
@@ -232,9 +223,7 @@ export const PublishingLanding: React.FC<PublishingLandingProps> = ({ books, onO
                   </p>
                   <p className={`mt-3 flex-1 text-sm leading-relaxed ${featured ? 'text-slate-300' : 'text-slate-600'}`}>{t(body)}</p>
                   <div className="mt-6">
-                    {target
-                      ? <button type="button" onClick={() => onNavigateSection(target)} className={cls}><Calculator className="h-4 w-4" /> {t(cta)}</button>
-                      : <a href={href} className={cls}>{t(cta)}</a>}
+                    <a href={href} className={cls}>{t(cta)}</a>
                   </div>
                 </article>
               </Reveal>
@@ -330,7 +319,7 @@ export const PublishingLanding: React.FC<PublishingLandingProps> = ({ books, onO
 
       {/* Earnings */}
       <section id="earnings" aria-labelledby="landing-earnings" className="scroll-mt-36 lg:scroll-mt-44 bg-white px-4 py-14 sm:py-20 sm:px-6">
-        <SectionHeading id="landing-earnings" eyebrow={t('Earnings')} title={t('What could your eBook earn?')} intro={t('Move the sliders to compare Standard and Author Pro for your price and sales.')} />
+        <SectionHeading id="landing-earnings" eyebrow={t('Earnings')} title={t('What could your eBook earn?')} intro={t('Move the sliders to see what you keep at your price and sales.')} />
         <Reveal className="mx-auto mt-8 sm:mt-12 max-w-5xl"><EarningsEstimator /></Reveal>
       </section>
 

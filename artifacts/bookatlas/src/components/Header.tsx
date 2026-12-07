@@ -273,7 +273,7 @@ export const Header: React.FC<HeaderProps> = ({
                 { label: t('Create and self-publish'), description: t('From manuscript to bookshelf in four steps'), icon: PenTool, onSelect: () => onNavigateSection('how-it-works') },
                 { label: t('eBook publishing'), description: t('Sell worldwide and keep 81%'), icon: Globe2, onSelect: () => onNavigateSection('pricing') },
                 { label: t('Print-ready files'), description: t('For Amazon KDP and Lulu, from €99'), icon: Ruler, onSelect: () => onNavigateSection('pricing') },
-                { label: t('Pricing and royalties'), description: t('Compare Standard and Author Pro'), icon: Calculator, onSelect: () => onNavigateSection('earnings') },
+                { label: t('Pricing and royalties'), description: t('See what you keep from every sale'), icon: Calculator, onSelect: () => onNavigateSection('earnings') },
                 { label: t('Upload your eBook'), description: t('EPUB checked and made store-ready'), icon: Upload, onSelect: () => onNavigateSection('publish') },
                 { label: t('Start a book'), description: t('Tell us about your book'), icon: Mail, href: enquiryHref('start') },
               ] },

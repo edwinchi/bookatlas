@@ -7,15 +7,15 @@ test('the calculator charges for narration exactly what the server charges', () 
   for (const words of [0, 10_000, 60_000, 60_001, 70_000, 80_000, 155_000, 280_000]) assert.equal(narrationPriceCents(words), narrationPrice(words), `${words} words`);
 });
 
-test('an €8.99 eBook: BooksAtlas pays 81% of the price excluding VAT, more than every listed platform but Pro', () => {
+test('an €8.99 eBook: BooksAtlas pays 81% of the price excluding VAT, more than every listed platform but Lulu’s own store', () => {
   const rows = ebookComparison(8.99, 9, 2);
   const by = Object.fromEntries(rows.map((r) => [r.id, r]));
   assert.equal(by.booksatlas!.perSale, 6.68, '8.99 / 1.09 × 81%');
-  assert.equal(by['booksatlas-pro']!.perSale, 7.51);
+  assert.equal(by['booksatlas-pro'], undefined, 'Author Pro is not offered');
   assert.equal(by.kdp!.rate, '70%');
   assert.equal(by.kdp!.perSale, 5.61, '70% × (8.2477 − 2 MB × €0.12)');
   assert.equal(by.kobo!.perSale, 5.77);
-  assert.equal(rows[0]!.id, 'booksatlas-pro', 'sorted by earnings');
+  assert.equal(rows[0]!.id, 'lulu', 'sorted by earnings');
   assert.ok(rows.filter((r) => !r.ours).every((r) => r.perSale < by.booksatlas!.perSale || r.id === 'lulu'), 'only Lulu’s 90% headline beats Standard');
 });
 

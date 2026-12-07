@@ -68,7 +68,6 @@
   "Copy the email address": "E-mailadres kopiëren",
   "Sending…": "Verzenden…",
   "Send": "Verzenden",
-  "{fee} a month; pays more from a handful of sales a month.": "{fee} per maand; levert al meer op vanaf een handvol verkopen per maand.",
   "Lulu's headline eBook share on its own bookstore; through retailers it pays from what the retailer pays it.": "Het standaardaandeel voor e-books in Lulu’s eigen winkel; via andere winkels betaalt Lulu uit wat die winkel aan Lulu betaalt.",
   "From 2026: 75% at 2.99 and up, 40% below.": "Vanaf 2026: 75% vanaf 2,99, daaronder 40%.",
   "Headline rate for direct authors.": "Standaardtarief voor auteurs die rechtstreeks publiceren.",
@@ -104,10 +103,6 @@
   "Your price, VAT included (€)": "Uw prijs, incl. btw (€)",
   "Where most readers live": "Waar de meeste lezers wonen",
   "Copies sold a month": "Verkochte exemplaren per maand",
-  "Your plan": "Uw abonnement",
-  "Keep {share}% · {fee} a month": "{share}% voor u · {fee} per maand",
-  "Keep {share}% · no monthly fee": "{share}% voor u · geen maandbedrag",
-  "At this price, Author Pro pays more from {copies} copies a month.": "Bij deze prijs levert Author Pro meer op vanaf {copies} exemplaren per maand.",
   "Natural-voice audiobook": "Luisterboek met natuurlijke stem",
   "We narrate your eBook in a natural studio voice and sell the audiobook next to it. You pay once for the narration; every sale then earns you 81%.": "Wij laten uw e-book voorlezen met een natuurlijke studiostem en verkopen het luisterboek ernaast. U betaalt eenmalig voor de audioversie; daarna levert elke verkoop u 81% op.",
   "Words in your book": "Aantal woorden in uw boek",
@@ -153,8 +148,6 @@
   "File size": "Bestandsgrootte",
   "eBook file size in MB": "Bestandsgrootte van het e-book in MB",
   "calculator::Summary": "Overzicht",
-  "per sale on {plan}: {rate} of the price excluding VAT": "per verkoop met {plan}: {rate} van de prijs excl. btw",
-  "a month from {copies} copies, after the {fee} fee": "per maand bij {copies} exemplaren, na aftrek van {fee} abonnementskosten",
   "a month from {copies} copies": "per maand bij {copies} exemplaren",
   "narration, paid once (VAT included)": "audioversie, eenmalig betaald (incl. btw)",
   "per audiobook sale: 81% of the price excluding VAT": "per verkocht luisterboek: 81% van de prijs excl. btw",
@@ -173,7 +166,6 @@
   "Publish your eBook, then add the audiobook": "Uw e-book publiceren, daarna het luisterboek toevoegen",
   "Publish your eBook": "Uw e-book publiceren",
   "Standard": "Standaard",
-  "Author Pro": "Author Pro",
   "Your session has expired. Sign in again.": "Uw sessie is verlopen. Log opnieuw in.",
   "This account is not allowed to access this resource.": "Dit account heeft geen toegang tot deze inhoud.",
   "Narration could not be loaded.": "De audio kon niet worden geladen.",
@@ -242,5 +234,6 @@
   "White paper, black ink": "Wit papier, zwarte inkt",
   "Cream paper, black ink": "Crèmekleurig papier, zwarte inkt",
   "White paper, premium colour": "Wit papier, premium kleurendruk",
-  "No setup fee, no delivery fee; payment fees are paid by BooksAtlas. Free, or from €1.99. Sold worldwide, including every country in Africa.": "Geen instapkosten, geen leveringskosten; de betaalkosten betaalt BooksAtlas. Gratis, of vanaf € 1,99. Wereldwijd verkocht, ook in elk land van Afrika."
+  "No setup fee, no delivery fee; payment fees are paid by BooksAtlas. Free, or from €1.99. Sold worldwide, including every country in Africa.": "Geen instapkosten, geen leveringskosten; de betaalkosten betaalt BooksAtlas. Gratis, of vanaf € 1,99. Wereldwijd verkocht, ook in elk land van Afrika.",
+  "per sale: {rate} of the price excluding VAT": "per verkoop: {rate} van de prijs exclusief btw"
 }

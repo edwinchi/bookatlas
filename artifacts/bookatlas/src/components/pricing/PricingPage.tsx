@@ -4,7 +4,7 @@ import * as ToggleGroup from '@radix-ui/react-toggle-group';
 import * as Slider from '@radix-ui/react-slider';
 import { ArrowLeft, ArrowRight, BookMarked, BookOpen, Calculator, Check, ExternalLink, Headphones, Info, Library, Mail } from 'lucide-react';
 import { PAPERS, TRIM_SIZES, inchesToMm, printCoverSpec, type PaperId, type TrimSizeId } from '@workspace/bookatlas-catalog/publishing';
-import { PLANS, monthlyEarnings, proPaysMoreFrom, type PlanId } from '../landing/earnings';
+import { monthlyEarnings } from '../landing/earnings';
 import { enquiryHref } from '../StartBookDialog';
 import { OPERATOR } from '../LegalDocument';
 import { PRINT_PACKAGES, RATES_CHECKED_ON, audiobookPlan, ebookComparison, excludingVat, printEarnings } from './pricing';
@@ -69,7 +69,6 @@ export default function PricingPage() {
   // eBook
   const [price, setPrice] = useState(8.99);
   const [copies, setCopies] = useState(25);
-  const [plan, setPlan] = useState<PlanId>('standard');
   const [fileMb, setFileMb] = useState(2);
   // Audiobook
   const [words, setWords] = useState(70_000);
@@ -84,9 +83,8 @@ export default function PricingPage() {
   const binding = product === 'hardcover' ? 'hardcover' : 'paperback';
   // The notes are written in the current language, so the rows are worked out again when it changes.
   const rows = useMemo(() => ebookComparison(price, vatPercent, fileMb), [price, vatPercent, fileMb, lang]);
-  const ours = rows.find((r) => r.id === (plan === 'pro' ? 'booksatlas-pro' : 'booksatlas'))!;
-  const month = monthlyEarnings(excludingVat(price, vatPercent), copies, plan);
-  const proFrom = proPaysMoreFrom(excludingVat(price, vatPercent));
+  const ours = rows.find((r) => r.id === 'booksatlas')!;
+  const month = monthlyEarnings(excludingVat(price, vatPercent), copies);
   const audio = audiobookPlan(words, audioPrice, vatPercent);
   const spec = printCoverSpec(trimSize, paper, Math.max(24, pages || 24), binding);
   const print = printEarnings(printPrice, vatPercent, Number(printCost) || 0);
@@ -147,20 +145,6 @@ export default function PricingPage() {
                     <Slider.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-slate-200"><Slider.Range className="absolute h-full rounded-full bg-indigo-600" /></Slider.Track>
                     <Slider.Thumb aria-label={t('Copies sold a month')} className="block h-5 w-5 rounded-full bg-white shadow ring-2 ring-indigo-600 focus-visible:outline-none focus-visible:ring-4" />
                   </Slider.Root>
-                </div>
-                <div>
-                  <span className={label}>{t('Your plan')}</span>
-                  <ToggleGroup.Root type="single" value={plan} onValueChange={(v) => v && setPlan(v as PlanId)} aria-label={t('Your plan')} className="mt-1 grid grid-cols-2 gap-2">
-                    {(['standard', 'pro'] as const).map((id) => (
-                      <ToggleGroup.Item key={id} value={id} className="rounded-xl border border-slate-300 px-3 py-2.5 text-left outline-none data-[state=on]:border-indigo-600 data-[state=on]:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">
-                        <span className="block text-sm font-bold text-slate-900">{t(PLANS[id].label)}</span>
-                        <span className="block text-[11px] text-slate-600">{PLANS[id].monthlyFee
-                          ? t('Keep {share}% · {fee} a month', { share: Math.round((1 - PLANS[id].commission) * 100), fee: euro(PLANS[id].monthlyFee) })
-                          : t('Keep {share}% · no monthly fee', { share: Math.round((1 - PLANS[id].commission) * 100) })}</span>
-                      </ToggleGroup.Item>
-                    ))}
-                  </ToggleGroup.Root>
-                  {proFrom !== null && <p className="mt-2 text-xs text-slate-600">{t('At this price, Author Pro pays more from {copies} copies a month.', { copies: proFrom })}</p>}
                 </div>
               </Section>
             )}
@@ -267,11 +251,9 @@ export default function PricingPage() {
               <p className="text-[11px] font-bold uppercase tracking-widest text-amber-200">{t(PRODUCTS.find((p) => p.id === product)!.label)}</p>
               {product === 'ebook' && (
                 <div className="mt-3 space-y-4">
-                  <Money value={euro(ours.perSale)} caption={t('per sale on {plan}: {rate} of the price excluding VAT', { plan: t(PLANS[plan].label), rate: ours.rate })} />
+                  <Money value={euro(ours.perSale)} caption={t('per sale: {rate} of the price excluding VAT', { rate: ours.rate })} />
                   <div className="border-t border-white/15 pt-4">
-                    <Money value={euro(month.net)} caption={PLANS[plan].monthlyFee
-                      ? t('a month from {copies} copies, after the {fee} fee', { copies, fee: euro(PLANS[plan].monthlyFee) })
-                      : t('a month from {copies} copies', { copies })} />
+                    <Money value={euro(month.net)} caption={t('a month from {copies} copies', { copies })} />
                   </div>
                 </div>
               )}

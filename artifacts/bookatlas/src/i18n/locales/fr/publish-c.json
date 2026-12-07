@@ -68,7 +68,6 @@
   "Copy the email address": "Copier l’adresse e-mail",
   "Sending…": "Envoi…",
   "Send": "Envoyer",
-  "{fee} a month; pays more from a handful of sales a month.": "{fee} par mois ; rapporte davantage dès quelques ventes par mois.",
   "Lulu's headline eBook share on its own bookstore; through retailers it pays from what the retailer pays it.": "Part annoncée par Lulu pour les eBooks vendus dans sa propre librairie ; via d’autres revendeurs, Lulu reverse une part de ce que le revendeur lui paie.",
   "From 2026: 75% at 2.99 and up, 40% below.": "Depuis 2026 : 75 % à partir de 2,99, 40 % en dessous.",
   "Headline rate for direct authors.": "Taux annoncé pour les auteurs qui publient en direct.",
@@ -104,10 +103,6 @@
   "Your price, VAT included (€)": "Votre prix, TTC (€)",
   "Where most readers live": "Pays de la plupart des lecteurs",
   "Copies sold a month": "Exemplaires vendus par mois",
-  "Your plan": "Votre formule",
-  "Keep {share}% · {fee} a month": "Vous gardez {share} % · {fee} par mois",
-  "Keep {share}% · no monthly fee": "Vous gardez {share} % · sans frais mensuels",
-  "At this price, Author Pro pays more from {copies} copies a month.": "À ce prix, Author Pro rapporte davantage dès {copies} exemplaires par mois.",
   "Natural-voice audiobook": "Livre audio en voix naturelle",
   "We narrate your eBook in a natural studio voice and sell the audiobook next to it. You pay once for the narration; every sale then earns you 81%.": "Nous mettons votre eBook en voix avec une voix de studio naturelle et vendons le livre audio à côté. Vous payez une seule fois la mise en voix ; chaque vente vous rapporte ensuite 81 %.",
   "Words in your book": "Nombre de mots de votre livre",
@@ -153,8 +148,6 @@
   "File size": "Taille du fichier",
   "eBook file size in MB": "Taille du fichier de l’eBook en Mo",
   "calculator::Summary": "Récapitulatif",
-  "per sale on {plan}: {rate} of the price excluding VAT": "par vente avec {plan} : {rate} du prix HT",
-  "a month from {copies} copies, after the {fee} fee": "par mois pour {copies} exemplaires, après déduction des {fee} de frais",
   "a month from {copies} copies": "par mois pour {copies} exemplaires",
   "narration, paid once (VAT included)": "mise en voix, payée une fois (TTC)",
   "per audiobook sale: 81% of the price excluding VAT": "par vente de livre audio : 81 % du prix HT",
@@ -173,7 +166,6 @@
   "Publish your eBook, then add the audiobook": "Publier votre eBook, puis ajouter le livre audio",
   "Publish your eBook": "Publier votre eBook",
   "Standard": "Standard",
-  "Author Pro": "Author Pro",
   "Your session has expired. Sign in again.": "Votre session a expiré. Reconnectez-vous.",
   "This account is not allowed to access this resource.": "Ce compte n’est pas autorisé à accéder à ce contenu.",
   "Narration could not be loaded.": "Impossible de charger l’audio.",
@@ -242,5 +234,6 @@
   "White paper, black ink": "Papier blanc, encre noire",
   "Cream paper, black ink": "Papier crème, encre noire",
   "White paper, premium colour": "Papier blanc, couleur premium",
-  "No setup fee, no delivery fee; payment fees are paid by BooksAtlas. Free, or from €1.99. Sold worldwide, including every country in Africa.": "Aucuns frais de mise en place ni de livraison ; les frais de paiement sont à la charge de BooksAtlas. Gratuit, ou à partir de 1,99 €. Vendu dans le monde entier, y compris dans tous les pays d’Afrique."
+  "No setup fee, no delivery fee; payment fees are paid by BooksAtlas. Free, or from €1.99. Sold worldwide, including every country in Africa.": "Aucuns frais de mise en place ni de livraison ; les frais de paiement sont à la charge de BooksAtlas. Gratuit, ou à partir de 1,99 €. Vendu dans le monde entier, y compris dans tous les pays d’Afrique.",
+  "per sale: {rate} of the price excluding VAT": "par vente : {rate} du prix HT"
 }

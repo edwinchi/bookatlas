@@ -158,7 +158,6 @@
   "Sell worldwide and keep 81%": "Vendez dans le monde entier et conservez 81 %",
   "For Amazon KDP and Lulu, from €99": "Pour Amazon KDP et Lulu, à partir de 99 €",
   "Pricing and royalties": "Tarifs et revenus",
-  "Compare Standard and Author Pro": "Comparer Standard et Author Pro",
   "Upload your eBook": "Importer un eBook",
   "EPUB checked and made store-ready": "EPUB vérifié et prêt pour la vente",
   "Start a book": "Commencer mon livre",
@@ -277,5 +276,6 @@
   "Reload preference": "Recharger la préférence",
   "{count} waiting": "{count} en attente",
   "Close": "Fermer",
-  "menu::Author hub": "Espace auteur"
+  "menu::Author hub": "Espace auteur",
+  "See what you keep from every sale": "Voyez ce que vous gagnez sur chaque vente"
 }
