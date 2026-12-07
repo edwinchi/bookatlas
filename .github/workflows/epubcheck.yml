@@ -32,7 +32,7 @@ jobs:
           node-version: '22'
       - name: Cache EPUBCheck
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/epubcheck
           key: epubcheck-${{ env.EPUBCHECK_VERSION }}
