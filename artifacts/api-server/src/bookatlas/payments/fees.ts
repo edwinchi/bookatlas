@@ -27,6 +27,13 @@ export const PAYMENT_FEES = {
 
 export type PaymentMethodFee = keyof typeof PAYMENT_FEES;
 
+/**
+ * A Wise payout in USD or CAD (2026-12-07), paid by BooksAtlas: a cautious upper estimate of Wise's EUR conversion
+ * fee (about 0.45–0.6% plus a fixed €0.40–0.55 at the time of writing). It is why Wise payouts start at €25:
+ * fees.test.ts checks that a €25 payout costs less than the commission earned on the sales behind it.
+ */
+export const WISE_PAYOUT_FEE: Fee = { percent: 0.65, fixedCents: 60 };
+
 /** BooksAtlas's commission on the price excluding VAT. */
 export const PLATFORM_SHARE = 0.19;
 

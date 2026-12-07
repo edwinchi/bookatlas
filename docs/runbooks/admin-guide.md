@@ -224,6 +224,15 @@ These settings live in Vercel → bookatlas → Settings → Environment Variabl
 | `STRIPE_*`, `CLERK_*`, `SUPABASE_*` | Payments, sign-in and the database. |
 | `APP_URL`, `SESSION_SECRET`, `UNSUBSCRIBE_TOKEN_SECRET` | The site address and signing secrets. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending e-mail: reading e-mails, new-book e-mails to followers, enquiry notices. Without them nothing is sent. |
+| `PAYOUT_DEBTOR_IBAN`, `PAYOUT_DEBTOR_BIC` | The BooksAtlas account the SEPA payout file pays from. |
+| `PAWAPAY_API_TOKEN` | Mobile money: African readers paying, and payouts to African authors. |
+| `WISE_API_TOKEN`, `WISE_PROFILE_ID` | Payouts to authors with a bank account in the United States or Canada (USD, CAD). `WISE_ENV=sandbox` uses Wise's test environment. |
+
+**Wise payouts (US and Canada):**
+- In Wise, create a personal API token (Settings → API tokens, full access) for the business profile; its profile id is in the Wise URL or the API (`GET /v2/profiles`).
+- A payout run creates the transfers in Wise. European rules (PSD2) do not let an API token pay them, so open Wise, check the waiting transfers and pay them from the euro balance.
+- The admin payout panel counts them as paid once Wise reports them sent; a transfer you cancel in Wise returns to the author's balance.
+- Wise payouts start at €25 (other payouts at €10), so the Wise fee, paid by BooksAtlas, never costs more than the commission earned.
 
 **Database changes:** some releases come with a SQL migration in `artifacts/api-server/src/bookatlas/db/`.
 - Run it in the Supabase SQL editor before deploying that release.

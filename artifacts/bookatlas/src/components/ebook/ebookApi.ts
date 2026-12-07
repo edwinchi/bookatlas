@@ -97,13 +97,19 @@ export class EbookApiError extends Error {
 }
 
 /** Calls the eBook API with the signed-in account's token; files move in parts of `partBytes`. */
-export type PayoutMethod = 'bank' | 'mobile_money';
+export type PayoutMethod = 'bank' | 'mobile_money' | 'wise';
+/** A US or Canadian bank account, paid through Wise (account number masked). */
+export interface WiseAccountView { bankCountry: 'US' | 'CA'; account: string; accountType: 'CHECKING' | 'SAVINGS'; street: string; city: string; state: string; postCode: string }
 export type PayoutView = { configured: false } | {
   configured: true; method: PayoutMethod; accountHolder: string; iban: string | null; bic: string | null; mobileCountry: string | null; phone: string | null;
+  wise?: WiseAccountView | null;
   address: string; country: string; taxId: string | null; vatId: string | null; business: boolean; updatedAt: string;
 };
 export interface PayoutInput {
   method: PayoutMethod; accountHolder: string; iban: string; bic?: string; mobileCountry?: string; phone?: string;
+  /** Wise (US and Canada). */
+  bankCountry?: 'US' | 'CA' | ''; routingNumber?: string; institutionNumber?: string; transitNumber?: string; accountNumber?: string;
+  accountType?: 'CHECKING' | 'SAVINGS'; street?: string; city?: string; state?: string; postCode?: string;
   address: string; country: string; taxId?: string; vatId?: string; business: boolean;
 }
 /** Step 12: what the author can be paid, what is still in the 30-day refund window, and past payouts. */
@@ -114,11 +120,14 @@ export interface PayoutBalance {
 }
 /** The owner's payout screen (admin, English). */
 export interface PayoutOverview {
-  minimumCents: number; holdDays: number; mobileMoney: boolean; sepaDebtor: boolean; openBankBatches: string[];
-  authors: { userId: string; accountHolder: string; method: PayoutMethod; destination: string; country: string; availableCents: number; heldCents: number; paidCents: number; inProgressCents: number; due: boolean }[];
-  recent: { id: string; user_id: string; amount_cents: number; method: PayoutMethod; destination: string; account_holder: string; currency: string; local_amount: string | null; status: string; batch_id: string | null; failure: string | null; created_at: string }[];
+  minimumCents: number; wiseMinimumCents: number; holdDays: number; mobileMoney: boolean; wise: boolean; sepaDebtor: boolean; openBankBatches: string[];
+  /** Wise transfers waiting for the owner to approve and pay them in Wise. */
+  wiseAwaitingApproval: { count: number; totalCents: number };
+  authors: { userId: string; accountHolder: string; method: PayoutMethod; destination: string; country: string; availableCents: number; heldCents: number; paidCents: number; inProgressCents: number; minimumCents: number; due: boolean }[];
+  recent: { id: string; user_id: string; amount_cents: number; method: PayoutMethod; destination: string; account_holder: string; currency: string; local_amount: string | null; status: string; batch_id: string | null; failure: string | null; provider_ref?: string | null; created_at: string }[];
 }
-export interface PayoutRun { batchId: string | null; bank: { count: number; totalCents: number }; mobileMoney: { id: string; amountCents: number; localAmount: string | null; currency: string; status: string; failure: string | null }[] }
+type RunLine = { id: string; amountCents: number; localAmount: string | null; currency: string; status: string; failure: string | null };
+export interface PayoutRun { batchId: string | null; bank: { count: number; totalCents: number }; mobileMoney: RunLine[]; wise: RunLine[] }
 
 export type AnnotationKind = 'highlight' | 'bookmark' | 'note';
 export interface Annotation {

@@ -16,8 +16,9 @@ test('every allowed persistence table is BooksAtlas-prefixed', () => {
 test('setup SQL changes only prefixed tables and inserts no demo records', () => {
   const sql = readFileSync('artifacts/api-server/src/bookatlas/db/schema.sql', 'utf8').replace(/--[^\n]*/g, '');
   const changed = [...sql.matchAll(/(?:create table if not exists|alter table)\s+([\w.]+)/gi)];
-  // 63 since mobile money orders (pawaPay, 2026-12-04); 69 since author payouts (mobile money details and the payout ledger, 2026-12-06).
-  assert.equal(changed.length, 69);
+  // 63 since mobile money orders (pawaPay, 2026-12-04); 69 since author payouts (mobile money details and the payout ledger, 2026-12-06);
+  // 71 since Wise payouts (2026-12-07).
+  assert.equal(changed.length, 71);
   assert.ok(changed.every(match => match[1].startsWith('public.bookatlas_')));
   assert.doesNotMatch(sql, /\b(?:drop|truncate)\b|\binsert\s+into\b/i);
   assert.match(sql, /^begin;/m);

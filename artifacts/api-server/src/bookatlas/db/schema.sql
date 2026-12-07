@@ -360,16 +360,18 @@ create table if not exists public.bookatlas_author_payouts (
 );
 
 -- Author payouts (step 12, 2026-12-06): mobile money wallets as a payout method, and the payout ledger.
-alter table public.bookatlas_author_payouts add column if not exists method text not null default 'bank' check (method in ('bank', 'mobile_money'));
+alter table public.bookatlas_author_payouts add column if not exists method text not null default 'bank' check (method in ('bank', 'mobile_money', 'wise'));
 -- Mobile money rows keep iban as '' (the column stays not null).
 alter table public.bookatlas_author_payouts add column if not exists mm_country text check (mm_country ~ '^[A-Z]{2}$');
 alter table public.bookatlas_author_payouts add column if not exists mm_phone text check (mm_phone ~ '^[0-9]{9,15}$');
 alter table public.bookatlas_author_payouts add column if not exists mm_provider text;
+-- Wise payouts (US and Canadian bank accounts, 2026-12-07): the account, address and Wise recipient id.
+alter table public.bookatlas_author_payouts add column if not exists wise jsonb;
 create table if not exists public.bookatlas_payouts (
   id uuid primary key,
   user_id text not null,
   amount_cents integer not null check (amount_cents > 0),
-  method text not null check (method in ('bank', 'mobile_money')),
+  method text not null check (method in ('bank', 'mobile_money', 'wise')),
   destination text not null,
   account_holder text not null,
   iban text,
@@ -382,6 +384,8 @@ create table if not exists public.bookatlas_payouts (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Wise payouts: the Wise transfer id.
+alter table public.bookatlas_payouts add column if not exists provider_ref text;
 create index if not exists bookatlas_payouts_user_idx on public.bookatlas_payouts (user_id, created_at desc);
 create index if not exists bookatlas_payouts_status_idx on public.bookatlas_payouts (status, batch_id);
 

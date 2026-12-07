@@ -115,3 +115,66 @@ test('a bank payout that comes back returns to the balance', async () => {
   await markPayoutFailed(p!.id, 'Account closed');
   assert.equal((await payoutBalance('user_bounce', memoryInvoices, later)).availableCents, 1484);
 });
+
+test('Wise: a US or Canadian bank account is checked, paid from €25 in USD or CAD, and counts as paid when Wise has sent it', async () => {
+  const { setWiseClient } = await import('./wise.js');
+  const calls: { kind: string; body: Record<string, unknown> }[] = [];
+  const transfers = new Map<string, string>();
+  setWiseClient({
+    createRecipient: async (body) => { calls.push({ kind: 'recipient', body }); return { id: 70001 + calls.length }; },
+    quote: async (body) => { calls.push({ kind: 'quote', body }); return { id: `q-${calls.length}`, rate: body.targetCurrency === 'USD' ? 1.0834 : 1.4712 }; },
+    createTransfer: async (body) => { calls.push({ kind: 'transfer', body }); const id = String(90000 + transfers.size); transfers.set(id, 'incoming_payment_waiting'); return { id: Number(id), status: 'incoming_payment_waiting' }; },
+    transfer: async (id) => (transfers.has(id) ? { id: Number(id), status: transfers.get(id)! } : null),
+  });
+  const us = { method: 'wise', accountHolder: 'Maya Johnson', bankCountry: 'US', accountType: 'CHECKING', street: '100 Main Street', city: 'Atlanta', state: 'GA', postCode: '30303', country: 'US', business: false };
+  await assert.rejects(savePayout('user_maya', { ...us, routingNumber: '026009594', accountNumber: '12345678' }), /routing number/, 'a wrong ABA check digit');
+  await assert.rejects(savePayout('user_maya', { ...us, routingNumber: '026009593', accountNumber: '12345678', state: 'ZZ' }), /state/);
+  await assert.rejects(savePayout('user_maya', { ...us, routingNumber: '026009593', accountNumber: '12345678', postCode: '3030' }), /ZIP/);
+  const saved = await savePayout('user_maya', { ...us, routingNumber: '026 009 593', accountNumber: '1234 5678' });
+  assert.deepEqual(saved.configured && saved.wise, { bankCountry: 'US', account: '•••• 5678', accountType: 'CHECKING', street: '100 Main Street', city: 'Atlanta', state: 'GA', postCode: '30303' });
+  assert.equal(saved.configured && saved.address, '100 Main Street, Atlanta, GA 30303');
+  await assert.rejects(savePayout('user_luc', { method: 'wise', accountHolder: 'Luc Tremblay', bankCountry: 'CA', institutionNumber: '01', transitNumber: '12345', accountNumber: '1234567', street: '1 rue Sainte-Catherine', city: 'Montréal', state: 'QC', postCode: 'H2X 1Z4' }), /institution number/);
+  await savePayout('user_luc', { method: 'wise', accountHolder: 'Luc Tremblay', bankCountry: 'CA', institutionNumber: '001', transitNumber: '12345', accountNumber: '1234567', accountType: 'SAVINGS', street: '1 rue Sainte-Catherine', city: 'Montréal', state: 'QC', postCode: 'h2x1z4' });
+
+  // Maya: eight €4.99 sales in the US (no VAT): 8 × 81% of €4.99 = €32.32. Luc: four, €16.16, under the €25 Wise minimum.
+  await authorWithSales('user_maya', 'atlas-ebook-e0e0e0e0', Array.from({ length: 8 }, () => ({ country: 'US', gross: 499 })));
+  await authorWithSales('user_luc', 'atlas-ebook-f0f0f0f0', Array.from({ length: 4 }, () => ({ country: 'CA', gross: 499 })));
+  const before = await payoutOverview(memoryInvoices, later);
+  const row = (id: string) => before.authors.find((a) => a.userId === id)!;
+  assert.deepEqual([row('user_maya').availableCents, row('user_maya').due, row('user_maya').destination], [3232, true, 'United States •••• 5678']);
+  assert.deepEqual([row('user_luc').availableCents, row('user_luc').due, row('user_luc').minimumCents], [1616, false, 2500]);
+  assert.equal((await payoutBalance('user_luc', memoryInvoices, later)).minimumCents, 2500);
+
+  const run = await runPayouts(memoryInvoices, later);
+  assert.equal(run.wise.length, 1);
+  assert.deepEqual(run.wise[0]!.currency, 'USD');
+  assert.equal(run.wise[0]!.localAmount, '35.01', '€32.32 at 1.0834, rounded down; Wise’s fee comes on top, paid by BooksAtlas');
+  const recipient = calls.find((c) => c.kind === 'recipient')!.body as { type: string; details: Record<string, unknown> };
+  assert.equal(recipient.type, 'aba');
+  assert.deepEqual([recipient.details.abartn, recipient.details.accountNumber, recipient.details.legalType], ['026009593', '12345678', 'PRIVATE']);
+  assert.deepEqual(recipient.details.address, { country: 'US', state: 'GA', city: 'Atlanta', postCode: '30303', firstLine: '100 Main Street' });
+  const quotes = calls.filter((c) => c.kind === 'quote').map((c) => c.body);
+  assert.deepEqual([quotes[0]!.sourceAmount, quotes[1]!.targetAmount, quotes[1]!.targetAccount], [32.32, 35.01, 70002]);
+  const transfer = calls.find((c) => c.kind === 'transfer')!.body;
+  assert.equal(transfer.customerTransactionId, run.wise[0]!.id, 'the payout id: Wise never makes the same transfer twice');
+
+  // Waiting for the owner to approve it in Wise: on its way, not paid, and not paid again by a second run.
+  const waiting = await payoutOverview(memoryInvoices, later);
+  assert.deepEqual(waiting.wiseAwaitingApproval, { count: 1, totalCents: 3232 });
+  assert.equal((await runPayouts(memoryInvoices, later)).wise.length, 0);
+  await assert.rejects(markPayoutFailed(run.wise[0]!.id, 'x'), /Wise decides/);
+  transfers.set('90000', 'outgoing_payment_sent');
+  await payoutOverview(memoryInvoices, later);
+  const maya = await payoutBalance('user_maya', memoryInvoices, later);
+  assert.deepEqual([maya.paidCents, maya.availableCents, maya.payouts[0]!.status, maya.payouts[0]!.localAmount], [3232, 0, 'paid', '35.01']);
+
+  // Three more sales take Luc past €25 (7 × €4.04 = €28.28): paid in CAD to his Canadian account. The owner cancels it in Wise: back in his balance.
+  await authorWithSales('user_luc', 'atlas-ebook-f0f0f0f0', [{ country: 'CA', gross: 499 }, { country: 'CA', gross: 499 }, { country: 'CA', gross: 499 }]);
+  const second = await runPayouts(memoryInvoices, later);
+  assert.deepEqual([second.wise[0]!.currency, second.wise[0]!.amountCents], ['CAD', 2828]);
+  assert.equal((calls.filter((c) => c.kind === 'recipient').at(-1)!.body as { type: string }).type, 'canadian');
+  transfers.set('90001', 'cancelled');
+  await payoutOverview(memoryInvoices, later);
+  assert.equal((await payoutBalance('user_luc', memoryInvoices, later)).availableCents, 2828);
+  setWiseClient(null);
+});

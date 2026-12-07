@@ -40,3 +40,17 @@ test('the upload form accepts free books and prices from the floor, and refuses 
   assert.equal(priceError(0.99), 'Enter 0 for a free book, or a price from €1.99 to €500.');
   assert.equal(priceError(1.98), 'Enter 0 for a free book, or a price from €1.99 to €500.');
 });
+
+test('a Wise payout costs less than the commission behind it from €25, even if every sale was a €1.99 book on a card from outside Europe', async () => {
+  const { WISE_PAYOUT_FEE, feeCents, platformMargin } = await import('./fees.js');
+  const { MIN_WISE_PAYOUT_CENTS } = await import('@workspace/bookatlas-catalog/payouts');
+  const { MIN_PAYOUT_CENTS } = await import('./payouts.js');
+  // The worst case: €1.99 sales to buyers outside the EU (no VAT), each paid by an international card.
+  const perSale = { share: Math.floor(199 * 0.81), margin: platformMargin(199, 0, 'cardInternational').marginCents };
+  const profit = (minimumCents: number) => {
+    const sales = Math.ceil(minimumCents / perSale.share);
+    return sales * perSale.margin - feeCents(sales * perSale.share, WISE_PAYOUT_FEE);
+  };
+  assert.ok(profit(MIN_WISE_PAYOUT_CENTS) > 0, `€25 Wise payout: ${profit(MIN_WISE_PAYOUT_CENTS)} cents left`);
+  assert.ok(profit(MIN_PAYOUT_CENTS) < 0, 'at the €10 bank minimum a Wise payout could cost more than it earned');
+});

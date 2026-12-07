@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { BookCopy, Download, ExternalLink, FileSpreadsheet, Landmark, Link2, Loader2, ReceiptText, ShieldCheck, Smartphone } from 'lucide-react';
+import { BookCopy, Download, ExternalLink, FileSpreadsheet, Globe2, Landmark, Link2, Loader2, ReceiptText, ShieldCheck, Smartphone } from 'lucide-react';
+import { regionsOf } from '@workspace/bookatlas-catalog/payouts';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import * as RadioGroup from '@radix-ui/react-radio-group';
 import { EbookApiError, saveBlob, type PayoutBalance, type PayoutInput, type PayoutView, type Submission, type useEbookApi } from './ebookApi';
@@ -26,12 +27,16 @@ const MOBILE_MONEY_CODES = ['BJ', 'BF', 'CM', 'CF', 'CG', 'CD', 'CI', 'ET', 'GA'
 /** The server's payout messages, shown in the author's language (listed here so the translation check covers them). */
 export const PAYOUT_MESSAGES = [
   tk('Enter the name on the bank account.'), tk('Enter a valid IBAN (check the digits).'),
-  tk('BooksAtlas pays by SEPA transfer, which reaches banks in Europe only. Choose mobile money, or contact us.'),
+  tk('BooksAtlas pays by SEPA transfer, which reaches banks in Europe only. Choose a US or Canadian bank account, mobile money, or contact us.'),
   tk('A BIC has 8 or 11 letters and digits.'), tk('Enter the name on the mobile money account.'), tk('Choose the country of your mobile money account.'),
   tk('Enter the phone number with its country code, e.g. +254 712 345 678.'),
   tk('This number is not a mobile money number we can pay. Check it, with its country code.'),
   tk('This number belongs to another country than the one chosen.'), tk('Enter your address (needed for tax reporting).'),
   tk('Choose your country of residence.'), tk('A VAT number starts with the country code, e.g. NL123456789B01.'),
+  tk('Choose the country of your bank: the United States or Canada.'), tk('Enter the 9-digit routing number (ABA) of your bank.'),
+  tk('The institution number has 3 digits.'), tk('The transit number has 5 digits.'), tk('Enter the account number (4 to 17 digits).'),
+  tk('Enter the account number (7 to 12 digits).'), tk('Enter the street and number of your address.'), tk('Enter your city.'),
+  tk('Choose your state.'), tk('Choose your province or territory.'), tk('Enter the ZIP code, e.g. 10001.'), tk('Enter the postal code, e.g. M5V 2T6.'),
 ];
 
 const lastMonths = (n: number) => Array.from({ length: n }, (_, i) => {
@@ -160,7 +165,9 @@ export function AuthorHub({ api, submissions, onShowBooks }: { api: ReturnType<t
               {payout === null ? t('Loading…') : !payout.configured ? t('Add the bank account (IBAN) or mobile money number your share is paid to.')
                 : payout.method === 'mobile_money'
                   ? rich(t('Paid by mobile money to <0>{phone}</0> ({holder})', { phone: payout.phone ?? '', holder: payout.accountHolder }), [(c) => <span className="font-mono">{c}</span>])
-                  : rich(t('Paid to <0>{iban}</0> ({holder})', { iban: payout.iban ?? '', holder: payout.accountHolder }), [(c) => <span className="font-mono">{c}</span>])}
+                  : payout.method === 'wise'
+                    ? rich(t('Paid through Wise to <0>{account}</0> in {country} ({holder})', { account: payout.wise?.account ?? '', country: payout.wise?.bankCountry === 'CA' ? t('Canada') : t('United States'), holder: payout.accountHolder }), [(c) => <span className="font-mono">{c}</span>])
+                    : rich(t('Paid to <0>{iban}</0> ({holder})', { iban: payout.iban ?? '', holder: payout.accountHolder }), [(c) => <span className="font-mono">{c}</span>])}
             </span>
             {balance && <PayoutSummary balance={balance} />}
             <button type="button" onClick={() => { setActive('payout'); setEditing(true); }}
@@ -202,17 +209,21 @@ function PayoutSummary({ balance }: { balance: PayoutBalance }) {
 }
 
 function PayoutDialog({ open, current, onClose, onSave }: { open: boolean; current: PayoutView | null; onClose: () => void; onSave: (body: PayoutInput) => Promise<void> }) {
-  const { t, lang } = useT();
+  const { t, lang, formatPrice } = useT();
   const known = current?.configured ? current : null;
-  const empty: PayoutInput = { method: 'bank', accountHolder: '', iban: '', bic: '', mobileCountry: '', phone: '', address: '', country: 'NL', taxId: '', vatId: '', business: false };
+  const empty: PayoutInput = { method: 'bank', accountHolder: '', iban: '', bic: '', mobileCountry: '', phone: '', bankCountry: '', routingNumber: '', institutionNumber: '', transitNumber: '', accountNumber: '', accountType: 'CHECKING', street: '', city: '', state: '', postCode: '', address: '', country: 'NL', taxId: '', vatId: '', business: false };
   const [form, setForm] = useState<PayoutInput>(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
     setErrors({});
-    // The IBAN, phone number and tax ID are never sent back unmasked, so they are typed again on change.
-    setForm({ ...empty, method: known?.method ?? 'bank', accountHolder: known?.accountHolder ?? '', bic: known?.bic ?? '', mobileCountry: known?.mobileCountry ?? '', address: known?.address ?? '', country: known?.country ?? 'NL', vatId: known?.vatId ?? '', business: known?.business ?? false });
+    // The IBAN, account number, phone number and tax ID are never sent back unmasked, so they are typed again on change.
+    const w = known?.wise;
+    setForm({
+      ...empty, method: known?.method ?? 'bank', accountHolder: known?.accountHolder ?? '', bic: known?.bic ?? '', mobileCountry: known?.mobileCountry ?? '', address: known?.address ?? '', country: known?.country ?? 'NL', vatId: known?.vatId ?? '', business: known?.business ?? false,
+      ...(w ? { bankCountry: w.bankCountry, accountType: w.accountType, street: w.street, city: w.city, state: w.state, postCode: w.postCode } : {}),
+    });
   }, [open]);
   const mobileCountries = React.useMemo(() => {
     let names: Intl.DisplayNames | null = null;
@@ -236,6 +247,8 @@ function PayoutDialog({ open, current, onClose, onSave }: { open: boolean; curre
     </label>
   );
   const mobile = form.method === 'mobile_money';
+  const viaWise = form.method === 'wise';
+  const usBank = form.bankCountry !== 'CA';
   const option = 'flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-2.5 text-left text-xs data-[state=checked]:border-violet-400 data-[state=checked]:bg-violet-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500';
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -243,9 +256,9 @@ function PayoutDialog({ open, current, onClose, onSave }: { open: boolean; curre
         <form onSubmit={(e) => void submit(e)} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="font-serif">{t('Payout details')}</DialogTitle>
-            <DialogDescription>{t("Your share is paid every month by bank transfer (Europe) or to your mobile money wallet (Africa). BooksAtlas pays the transfer costs. EU law (DAC7) requires BooksAtlas to report sellers' name, address, tax ID and earnings to the Dutch tax authority once a year.")}</DialogDescription>
+            <DialogDescription>{t("Your share is paid every month by bank transfer (Europe, the United States and Canada) or to your mobile money wallet (Africa). BooksAtlas pays the transfer costs. EU law (DAC7) requires BooksAtlas to report sellers' name, address, tax ID and earnings to the Dutch tax authority once a year.")}</DialogDescription>
           </DialogHeader>
-          <RadioGroup.Root value={form.method} onValueChange={(v) => setForm((f) => ({ ...f, method: v as PayoutInput['method'] }))} aria-label={t('How you are paid')} className="grid gap-2 sm:grid-cols-2">
+          <RadioGroup.Root value={form.method} onValueChange={(v) => setForm((f) => ({ ...f, method: v as PayoutInput['method'] }))} aria-label={t('How you are paid')} className="grid gap-2 sm:grid-cols-3">
             <RadioGroup.Item value="bank" className={option}>
               <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" aria-hidden />
               <span><b className="block text-slate-900">{t('Bank account (IBAN)')}</b><span className="text-slate-600">{t('SEPA transfer, for banks in Europe.')}</span></span>
@@ -253,6 +266,10 @@ function PayoutDialog({ open, current, onClose, onSave }: { open: boolean; curre
             <RadioGroup.Item value="mobile_money" className={option}>
               <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
               <span><b className="block text-slate-900">{t('Mobile money')}</b><span className="text-slate-600">{t('M-Pesa, MTN MoMo, Orange Money, Airtel Money and more, in 22 African countries.')}</span></span>
+            </RadioGroup.Item>
+            <RadioGroup.Item value="wise" className={option}>
+              <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" aria-hidden />
+              <span><b className="block text-slate-900">{t('US or Canadian bank')}</b><span className="text-slate-600">{t('Paid in US or Canadian dollars through Wise.')}</span></span>
             </RadioGroup.Item>
           </RadioGroup.Root>
           {mobile ? <>
@@ -268,6 +285,45 @@ function PayoutDialog({ open, current, onClose, onSave }: { open: boolean; curre
               {field('phone', known?.phone ? t('Phone number (now {phone}; type it again to save)', { phone: known.phone }) : t('Phone number with country code'), { autoComplete: 'tel', inputMode: 'tel', placeholder: '+254 712 345 678', required: true })}
             </div>
             <p className="text-[11px] text-slate-500">{t('Paid in your local currency at the day’s exchange rate. Make sure the number is registered for mobile money in your name.')}</p>
+          </> : viaWise ? <>
+            {field('accountHolder', t('Name on the bank account'), { autoComplete: 'name', required: true })}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1 text-xs font-semibold text-slate-700">
+                <span>{t('Country of the bank')}</span>
+                <SelectBox value={form.bankCountry ?? ''} onChange={(e) => setForm((f) => ({ ...f, bankCountry: e.target.value as 'US' | 'CA', state: '', country: e.target.value }))} className={input} placeholder={t('Choose the country')} aria-invalid={!!errors.bankCountry}>
+                  <option value="US">{t('United States')}</option>
+                  <option value="CA">{t('Canada')}</option>
+                </SelectBox>
+                {errors.bankCountry && <span className="block font-normal text-rose-700">{t(errors.bankCountry)}</span>}
+              </label>
+              <label className="block space-y-1 text-xs font-semibold text-slate-700">
+                <span>{t('Account type')}</span>
+                <SelectBox value={form.accountType ?? 'CHECKING'} onChange={set('accountType')} className={input}>
+                  <option value="CHECKING">{usBank ? t('Checking') : t('Chequing')}</option>
+                  <option value="SAVINGS">{t('Savings')}</option>
+                </SelectBox>
+              </label>
+            </div>
+            {usBank
+              ? field('routingNumber', t('Routing number (ABA, 9 digits)'), { autoComplete: 'off', inputMode: 'numeric', placeholder: '026009593', required: true })
+              : <div className="grid gap-3 sm:grid-cols-2">
+                  {field('institutionNumber', t('Institution number (3 digits)'), { autoComplete: 'off', inputMode: 'numeric', placeholder: '001', required: true })}
+                  {field('transitNumber', t('Transit number (5 digits)'), { autoComplete: 'off', inputMode: 'numeric', placeholder: '12345', required: true })}
+                </div>}
+            {field('accountNumber', known?.wise ? t('Account number (now {account}; type it again to save)', { account: known.wise.account }) : t('Account number'), { autoComplete: 'off', inputMode: 'numeric', required: true })}
+            {field('street', t('Street and number'), { autoComplete: 'address-line1', required: true })}
+            <div className="grid gap-3 sm:grid-cols-3">
+              {field('city', t('City'), { autoComplete: 'address-level2', required: true })}
+              <label className="block space-y-1 text-xs font-semibold text-slate-700">
+                <span>{usBank ? t('State') : t('Province or territory')}</span>
+                <SelectBox value={form.state ?? ''} onChange={set('state')} className={input} placeholder={t('Choose')} aria-invalid={!!errors.state}>
+                  {regionsOf(usBank ? 'US' : 'CA').map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+                </SelectBox>
+                {errors.state && <span className="block font-normal text-rose-700">{t(errors.state)}</span>}
+              </label>
+              {field('postCode', usBank ? t('ZIP code') : t('Postal code'), { autoComplete: 'postal-code', placeholder: usBank ? '30303' : 'M5V 2T6', required: true })}
+            </div>
+            <p className="text-[11px] text-slate-500">{t('Paid in your currency at Wise’s exchange rate of the day; BooksAtlas pays the Wise fee. Payouts through Wise start at {min}.', { min: formatPrice(25) })}</p>
           </> : <>
             {field('accountHolder', t('Name on the bank account'), { autoComplete: 'name', required: true })}
             {field('iban', known?.iban ? t('IBAN (now {iban}; type it again to save)', { iban: known.iban }) : 'IBAN', { autoComplete: 'off', inputMode: 'text', placeholder: 'NL91 ABNA 0417 1643 00', required: true, spellCheck: false })}
@@ -277,11 +333,11 @@ function PayoutDialog({ open, current, onClose, onSave }: { open: boolean; curre
             <span>{t('Country of residence')}</span>
             <SelectBox value={form.country} onChange={set('country')} className={input}>{COUNTRIES.map(([c, n]) => <option key={c} value={c}>{t(n)}</option>)}</SelectBox>
           </label>
-          <label className="block space-y-1 text-xs font-semibold text-slate-700">
+          {!viaWise && <label className="block space-y-1 text-xs font-semibold text-slate-700">
             <span>{t('Address')}</span>
             <textarea value={form.address} onChange={set('address')} rows={2} aria-invalid={!!errors.address} className={input} placeholder={t('Street and number, postcode, city')} required />
             {errors.address && <span className="block font-normal text-rose-700">{t(errors.address)}</span>}
-          </label>
+          </label>}
           <div className="grid gap-3 sm:grid-cols-2">
             {field('taxId', known?.taxId ? t('Tax ID (BSN/TIN, now {taxId})', { taxId: known.taxId }) : t('Tax ID (BSN/TIN, optional for now)'), { autoComplete: 'off', spellCheck: false })}
             {field('vatId', t('VAT number (businesses)'), { placeholder: 'NL123456789B01', spellCheck: false })}

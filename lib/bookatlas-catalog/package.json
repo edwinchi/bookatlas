@@ -9,6 +9,7 @@
     "./voices": "./src/voices.ts",
     "./publishing": "./src/publishing/requirements.ts",
     "./query": "./src/catalogQuery.ts",
-    "./server-text": "./src/i18n/serverText.ts"
+    "./server-text": "./src/i18n/serverText.ts",
+    "./payouts": "./src/payouts.ts"
   }
 }
