@@ -10,7 +10,7 @@ export const PAGES = [
   {
     path: '/pricing', file: 'pricing',
     title: 'Pricing calculator: what you earn | BooksAtlas',
-    description: 'Work out what each format costs and what every sale earns. Authors keep 81% of every eBook and audiobook sale on BooksAtlas, or 91% with Author Pro.',
+    description: 'Work out what each format costs and what every sale earns. Authors keep 81% of every eBook and audiobook sale on BooksAtlas, with no monthly fee.',
   },
   {
     path: '/reading-intelligence', file: 'reading-intelligence',

@@ -255,8 +255,10 @@ test('the publishing landing leads the front page and its estimator responds', a
   const copies = page.getByLabel('Copies sold a month');
   await copies.scrollIntoViewIfNeeded();
   await copies.fill('5');
-  assert.match(await page.locator('#earnings').innerText(), /Best for you/i);
-  assert.match(await page.getByText(/Author Pro pays more from \d+ copies/).innerText(), /from 13 copies/);
+  const earnings = await page.locator('#earnings').innerText();
+  assert.match(earnings, /You keep 81% of every sale/);
+  assert.match(earnings, /€32\.36/, '5 copies at €7.99, less 19% commission');
+  assert.doesNotMatch(earnings, /Author Pro|91%/);
   await page.getByRole('button', { name: 'Browse the bookstore' }).click();
   await page.waitForFunction(() => Math.abs(document.getElementById('bookstore').getBoundingClientRect().top) < 200, null, { timeout: 5_000 });
 });
