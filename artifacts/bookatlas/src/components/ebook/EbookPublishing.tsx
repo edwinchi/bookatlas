@@ -7,6 +7,7 @@ import { EbookApiError, saveBlob, useEbookApi, type FeedbackOverview, type Submi
 import { AuthorSalesDashboard } from './AuthorSalesDashboard';
 import { AuthorInsights } from './AuthorInsights';
 import { ServicesOverview } from './ServicesOverview';
+import { PublishingGuides } from './PublishingGuides';
 import { AuthorHub } from './AuthorHub';
 import { NarrationPanel } from './NarrationPanel';
 import { NarrationQueue } from './NarrationQueue';
@@ -175,6 +176,8 @@ export const EbookPublishing: React.FC = () => {
       </header>
 
       {!mode && <AuthorHub api={api} submissions={submissions} onShowBooks={() => document.getElementById('your-ebooks')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
+
+      {!mode && <PublishingGuides />}
 
       {!mode && <ServicesOverview />}
 
