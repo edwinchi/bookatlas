@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { supabase } from '../db/supabaseClient.js';
+import { logger } from '../../lib/logger';
 import { PrepError } from './archive.js';
 
 /** Vercel caps request and response bodies at 4.5 MB, so files travel and rest in parts. */
@@ -29,7 +30,19 @@ let bucketReady: Promise<void> | null = null;
 function ensureBucket() {
   bucketReady ??= (async () => {
     const existing = await supabase!.storage.getBucket(BUCKET);
-    if (existing.data) return;
+    if (existing.data) {
+      // Security review 2026-12-09: manuscripts and paid books live here. A bucket switched to public (for instance in
+      // the Supabase dashboard) would let anyone download them by URL, so it is made private again before any use.
+      if (existing.data.public) {
+        const fixed = await supabase!.storage.updateBucket(BUCKET, { public: false });
+        if (fixed.error) {
+          bucketReady = null;
+          throw new PrepError('Private book storage could not be secured.', 503);
+        }
+        logger.warn({ bucket: BUCKET }, '[storage] book bucket was public; made private again');
+      }
+      return;
+    }
     const created = await supabase!.storage.createBucket(BUCKET, { public: false });
     if (created.error && !/already exists/i.test(created.error.message)) {
       bucketReady = null;
