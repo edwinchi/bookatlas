@@ -7,6 +7,7 @@ import { authorSaleRows, authorShareOf } from './authorSales.js';
 import { MOBILE_MONEY_COUNTRIES, mobileMoneyConfigured, pawaPay } from './mobileMoney.js';
 import { MIN_WISE_PAYOUT_CENTS, WISE_CURRENCY, regionsOf, validAba, validPostCode, type WiseCountry } from '@workspace/bookatlas-catalog/payouts';
 import { payoutStatusOfWise, wise, wiseConfigured, WiseRefusal } from './wise.js';
+import { isSealed, payoutEncryptionConfigured, seal, sealJson, unseal, unsealJson } from './fieldCrypto.js';
 
 /**
  * Author payouts (cycle 6 details; step 12 payouts, 2026-12-06).
@@ -94,11 +95,32 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\
 /** Rows saved before mobile money existed have no method: they are bank accounts. */
 const normalise = (p: PayoutDetails | null): PayoutDetails | null => (p ? { ...p, iban: p.iban || null, method: p.method ?? 'bank', mm_country: p.mm_country ?? null, mm_phone: p.mm_phone ?? null, mm_provider: p.mm_provider ?? null, wise: p.wise ?? null } : null);
 
+/** The stored form of payout details: the account numbers, tax id and phone number are sealed (fieldCrypto.ts). */
+const sealedRow = (row: PayoutDetails) => ({
+  ...row, iban: (seal(row.iban ?? '') as string) ?? '', tax_id: seal(row.tax_id), mm_phone: seal(row.mm_phone), wise: sealJson(row.wise),
+});
+const openedRow = (row: PayoutDetails): PayoutDetails => ({
+  ...row, iban: unseal(row.iban) as string | null, tax_id: unseal(row.tax_id) as string | null,
+  mm_phone: unseal(row.mm_phone) as string | null, wise: unsealJson<WiseDetails>(row.wise),
+});
+const hasPlainSecrets = (row: PayoutDetails) => [row.iban, row.tax_id, row.mm_phone].some((v) => !!v && !isSealed(v)) || (!!row.wise && !isSealed(row.wise));
+/** Rows saved before encryption are sealed when they are first read with the key configured. */
+function sealLater(rows: PayoutDetails[]) {
+  if (!db() || !payoutEncryptionConfigured()) return;
+  const plain = rows.filter(hasPlainSecrets);
+  if (!plain.length) return;
+  void Promise.all(plain.map((row) => db()!.from('author_payouts').upsert(sealedRow(openedRow(row)))))
+    .then((results) => logger.info({ event: 'payouts.sealed', rows: plain.length, failed: results.filter((r) => r.error).length }, 'Payout details encrypted'))
+    .catch((err) => logger.warn({ err, event: 'payouts.seal_failed' }, 'Payout details not encrypted yet'));
+}
+
 export async function getPayout(userId: string): Promise<PayoutDetails | null> {
   if (!db()) return normalise(structuredClone(memory.get(userId) ?? null));
   const r = await db()!.from('author_payouts').select('*').eq('user_id', userId).maybeSingle();
   if (r.error) throw new PaymentError('Payout details could not be read.', 503);
-  return normalise(r.data as PayoutDetails | null);
+  if (!r.data) return null;
+  sealLater([r.data as PayoutDetails]);
+  return normalise(openedRow(r.data as PayoutDetails));
 }
 
 export function publicPayout(p: PayoutDetails | null) {
@@ -185,7 +207,7 @@ export async function savePayout(userId: string, body: Record<string, unknown>) 
   if (!db()) memory.set(userId, row);
   else {
     // The iban column is not null: a mobile money or Wise row stores ''.
-    const r = await db()!.from('author_payouts').upsert({ ...row, iban: row.iban ?? '' });
+    const r = await db()!.from('author_payouts').upsert(sealedRow(row));
     if (r.error) throw new PaymentError('Payout details could not be saved.', 503);
   }
   return publicPayout(row);
@@ -199,9 +221,11 @@ export async function erasePayout(userId: string) {
 
 // ------------------------------------------------------------------------------------------- the payout ledger
 
+const openedPayout = (p: Payout): Payout => ({ ...p, iban: unseal(p.iban) as string | null });
+
 async function savePayoutRow(p: Payout) {
   if (!db()) { memoryPayouts.set(p.id, structuredClone(p)); return; }
-  const r = await db()!.from('payouts').upsert(p);
+  const r = await db()!.from('payouts').upsert({ ...p, iban: seal(p.iban) });
   if (r.error) throw new PaymentError('The payout could not be saved.', 503);
 }
 async function payoutsWhere(filter: { userId?: string; status?: PayoutStatus[]; batchId?: string }): Promise<Payout[]> {
@@ -215,20 +239,21 @@ async function payoutsWhere(filter: { userId?: string; status?: PayoutStatus[]; 
   if (filter.batchId) q = q.eq('batch_id', filter.batchId);
   const r = await q.order('created_at', { ascending: false }).limit(5000);
   if (r.error) throw new PaymentError('Payouts could not be loaded.', 503);
-  return r.data as Payout[];
+  return (r.data as Payout[]).map(openedPayout);
 }
 async function payoutById(id: string) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   if (!db()) return structuredClone(memoryPayouts.get(id) ?? null);
   const r = await db()!.from('payouts').select('*').eq('id', id).maybeSingle();
   if (r.error) throw new PaymentError('The payout could not be read.', 503);
-  return r.data as Payout | null;
+  return r.data ? openedPayout(r.data as Payout) : null;
 }
 async function allPayoutDetails(): Promise<PayoutDetails[]> {
   if (!db()) return [...memory.values()].map((p) => normalise(structuredClone(p))!);
   const r = await db()!.from('author_payouts').select('*').limit(10_000);
   if (r.error) throw new PaymentError('Payout details could not be read.', 503);
-  return (r.data as PayoutDetails[]).map((p) => normalise(p)!);
+  sealLater(r.data as PayoutDetails[]);
+  return (r.data as PayoutDetails[]).map((p) => normalise(openedRow(p))!);
 }
 
 /** What each author has been paid or is being paid (for the owner's business view). */
@@ -395,7 +420,7 @@ async function saveRecipientId(userId: string, recipientId: number) {
   if (!d?.wise) return;
   const wiseDetails = { ...d.wise, recipientId };
   if (!db()) { memory.set(userId, { ...d, wise: wiseDetails }); return; }
-  const r = await db()!.from('author_payouts').update({ wise: wiseDetails }).eq('user_id', userId);
+  const r = await db()!.from('author_payouts').update({ wise: sealJson(wiseDetails) }).eq('user_id', userId);
   if (r.error) logger.warn({ event: 'payouts.wise_recipient_save_failed' }, 'Wise recipient id not saved');
 }
 
