@@ -510,10 +510,11 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     const recommended = new Set((await catalog.getMany(RECOMMENDED_BOOKS.map((b) => b.id))).map((c) => c.id));
     const newRecommendations = RECOMMENDED_BOOKS.filter((b) => !recommended.has(b.id));
     if (newRecommendations.length) {
-      for (const book of newRecommendations) {
+      // Covers are copied side by side (a reading list of 30 would otherwise hold up start-up for a long time).
+      await Promise.all(newRecommendations.map(async (book) => {
         try { book.coverImage = await storeRecommendedCover(book.id, book.coverImage); }
         catch (err) { logger.warn({ err, id: book.id }, '[catalog] Recommended cover not copied; keeping its address'); }
-      }
+      }));
       await catalog.upsert(newRecommendations);
       // Locally the memory catalogue already holds them (its save adds them); never list a book twice.
       for (const book of newRecommendations) if (!liveCatalog.some((b: Book) => b.id === book.id)) liveCatalog.unshift(book);

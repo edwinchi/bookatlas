@@ -52,7 +52,8 @@ import {
   Lock,
   Unlock,
   Globe,
-  Compass
+  Compass,
+  Library
 } from 'lucide-react';
 
 import { SelectBox } from './components/ui/select-box';
@@ -425,9 +426,10 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   const facets = useCatalogFacets();
 
   // Home-page shelves: each a small query answered by the API.
-  const shelves = useShelves(['hero', 'african', 'consciousness', 'amsterdam', 'plus', 'scifi', 'audio', 'thriller']);
+  const shelves = useShelves(['hero', 'african', 'consciousness', 'recommended', 'amsterdam', 'plus', 'scifi', 'audio', 'thriller']);
   const africanLitPicks = shelves.african ?? [];
   const consciousnessPicks = shelves.consciousness ?? [];
+  const recommendedPicks = shelves.recommended ?? [];
   const amsterdamPicks = shelves.amsterdam ?? [];
   const plusPicks = shelves.plus ?? [];
   const sciFiPicks = shelves.scifi ?? [];
@@ -1047,6 +1049,22 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                   wishlistIds={wishlist.map((w) => w.id)}
                   currencySymbol={currencySymbol}
                 />
+
+                {/* Recommended reading (owner request 2026-12-10): books in copyright that BooksAtlas recommends and links to; it does not sell them. */}
+                {recommendedPicks.length > 0 && <HorizontalProductCarousel
+                  title={t('Recommended reading')}
+                  subtitle={t('Classic books on Gnosticism, early Christianity and the Western esoteric tradition, chosen by BooksAtlas and sold by other shops')}
+                  badge={t('Recommended')}
+                  icon={<Library className="w-5 h-5 text-emerald-700" />}
+                  books={recommendedPicks}
+                  onOpenDetail={(b) => setSelectedBookForDetail(b)}
+                  onReadSample={handleReadSample}
+                  onAddToCart={handleAddToCart}
+                  onToggleWishlist={handleToggleWishlist}
+                  onPlayAudioSample={playAudioSample}
+                  wishlistIds={wishlist.map((w) => w.id)}
+                  currencySymbol={currencySymbol}
+                />}
 
                 {/* Carousel 3: Atlantean Curated Picks & Trending in the Netherlands */}
                 <HorizontalProductCarousel

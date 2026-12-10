@@ -115,6 +115,7 @@ export function postgresCatalog(db: NonNullable<typeof bookatlasDb>): CatalogSto
         if (query.hasAudio) qb = qb.eq('has_audio', true);
         if (query.plusOnly) qb = qb.eq('is_plus', true);
         if (query.editorPick) qb = qb.eq('is_editor_pick', true);
+        if (query.recommendedOnly) qb = qb.like('id', 'rec-%');
         if (query.language) qb = qb.eq('language', query.language);
         if (query.price === 'free') qb = qb.eq('price', 0);
         if (query.price === 'under5') qb = qb.lte('price', 4.99);

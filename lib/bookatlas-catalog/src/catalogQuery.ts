@@ -23,6 +23,8 @@ export interface CatalogQuery {
   /** Audio available (audiobook, bundle, or an eBook with an audio edition). */
   hasAudio?: boolean;
   editorPick?: boolean;
+  /** Only books BooksAtlas recommends but does not sell (ids 'rec-…', 2026-12-10). */
+  recommendedOnly?: boolean;
   sort?: CatalogSort;
   page?: number;
   limit?: number;
@@ -106,6 +108,7 @@ export function matchesQuery(book: Book, query: CatalogQuery, searchText = searc
   if (query.hasAudio && !hasAudio(book)) return false;
   if (query.plusOnly && !book.isBookatlasPlus) return false;
   if (query.editorPick && !book.isEditorPick) return false;
+  if (query.recommendedOnly && !book.id.startsWith('rec-')) return false;
   if (query.language && book.language !== query.language) return false;
   if (query.price === 'free' && book.price > 0) return false;
   if (query.price === 'under5' && book.price > 4.99) return false;
@@ -150,5 +153,6 @@ export const SHELVES = {
   audio: { hasAudio: true, limit: 12 },
   thriller: { genresAny: ['Mystery & Suspense', 'Thriller & Crime'], limit: 12 },
   newest: { sort: 'newest', limit: 12 },
+  recommended: { recommendedOnly: true, limit: 36 },
 } satisfies Record<string, CatalogQuery>;
 export type ShelfId = keyof typeof SHELVES;
