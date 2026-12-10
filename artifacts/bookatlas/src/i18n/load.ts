@@ -1,4 +1,6 @@
-import { getLang, hasDictionary, isLang, pickStartLang, setCurrentLang, setDictionary, type Dict, type Lang } from './core';
+import { getLang, hasDictionary, isLang, langFromPath, pathForLang, pickStartLang, setCurrentLang, setDictionary, type Dict, type Lang } from './core';
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 /** Each area's Dutch and French file, fetched only when that language is used (they are not in the first download). */
 const files = import.meta.glob<{ default: Dict }>('./locales/*/*.json');
@@ -26,17 +28,22 @@ export async function changeLang(lang: Lang): Promise<void> {
   setCurrentLang(lang);
   showLang(lang);
   try { localStorage.setItem(SAVED, lang); } catch { /* private mode */ }
+  // On a Dutch or French address (/nl/pricing), go to the same page's address in the new language.
+  try {
+    if (langFromPath(location.pathname, BASE) && langFromPath(location.pathname, BASE) !== lang) location.assign(`${pathForLang(location.pathname, lang, BASE)}${location.search}${location.hash}`);
+  } catch { /* no location */ }
 }
 
 /** Before the first paint: start in the right language so the page does not flash English first. */
 export async function startLang(): Promise<void> {
   let saved: string | null = null;
   try { saved = localStorage.getItem(SAVED); } catch { /* private mode */ }
-  const lang = pickStartLang({ search: window.location.search, saved, browser: navigator.languages });
+  const fromPath = langFromPath(window.location.pathname, BASE);
+  const lang = pickStartLang({ search: window.location.search, saved, browser: navigator.languages, path: fromPath ? `/${fromPath}` : undefined });
   if (lang !== 'en') {
     try { await loadLang(lang); } catch { return; }
     setCurrentLang(lang);
-    if (new URLSearchParams(window.location.search).get('lang') === lang) { try { localStorage.setItem(SAVED, lang); } catch { /* private mode */ } }
+    if (fromPath === lang || new URLSearchParams(window.location.search).get('lang') === lang) { try { localStorage.setItem(SAVED, lang); } catch { /* private mode */ } }
   }
   showLang(getLang());
 }

@@ -88,9 +88,29 @@ export const formatDate = (d: Date | number | string, opts: Intl.DateTimeFormatO
   return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(LOCALES[lang], opts).format(date) : '';
 };
 
-/** Which language to start in: a ?lang= in the address, else (once released) the saved choice, else the browser's. */
-export function pickStartLang({ search, saved, browser, released = LANGUAGE_CHOICE_RELEASED }: { search: string; saved?: string | null; browser?: readonly string[] }
+/**
+ * Dutch and French addresses for search engines (2026-12-11): /nl and /fr in front of a page's path (/nl/pricing,
+ * /fr). The language in such an address, if any; `base` is the site's base path ('' at the root).
+ */
+export function langFromPath(pathname: string, base = ''): Exclude<Lang, 'en'> | null {
+  const rest = pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
+  const m = /^\/(nl|fr)(?=\/|$)/.exec(rest);
+  return m ? (m[1] as 'nl' | 'fr') : null;
+}
+
+/** The same page in another language: /nl/pricing → /fr/pricing or /pricing; /pricing → /nl/pricing. */
+export function pathForLang(pathname: string, lang: Lang, base = ''): string {
+  const rest = pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
+  const page = rest.replace(/^\/(nl|fr)(?=\/|$)/, '') || '/';
+  if (lang === 'en') return `${base}${page}`;
+  return `${base}/${lang}${page === '/' ? '' : page}`;
+}
+
+/** Which language to start in: a /nl or /fr address, then ?lang=, else (once released) the saved choice, else the browser's. */
+export function pickStartLang({ search, saved, browser, path, released = LANGUAGE_CHOICE_RELEASED }: { search: string; saved?: string | null; browser?: readonly string[]; path?: string }
   & { released?: boolean }): Lang {
+  const fromPath = path ? langFromPath(path) : null;
+  if (fromPath) return fromPath;
   const fromUrl = new URLSearchParams(search).get('lang');
   if (isLang(fromUrl)) return fromUrl;
   if (isLang(saved)) return saved;

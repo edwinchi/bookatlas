@@ -289,7 +289,13 @@ export function mountSeo(app: Express, catalog: CatalogStore, appUrl: string) {
     const file = String(req.params.file);
     try {
       if (file === 'pages.xml') {
-        xml(res, `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...STATIC_PAGES, '/llms.txt', '/llms-full.txt'].map((p) => `  <url><loc>${appUrl}${p}</loc></url>`).join('\n')}\n</urlset>`);
+        // Each public page in English, Dutch and French (/nl, /fr in front), each naming the others (2026-12-11).
+        const langPath = (lang: string, p: string) => (lang === 'en' ? p : `/${lang}${p === '/' ? '' : p}`);
+        const links = (p: string) => ['en', 'nl', 'fr'].map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${appUrl}${langPath(l, p)}"/>`)
+          .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${appUrl}${p}"/>`).join('');
+        const pages = STATIC_PAGES.flatMap((p) => ['en', 'nl', 'fr'].map((l) => `  <url><loc>${appUrl}${langPath(l, p)}</loc>${links(p)}</url>`));
+        const files = ['/llms.txt', '/llms-full.txt'].map((p) => `  <url><loc>${appUrl}${p}</loc></url>`);
+        xml(res, `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...pages, ...files].join('\n')}\n</urlset>`);
         return;
       }
       if (file === 'authors.xml') {

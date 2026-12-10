@@ -20,6 +20,7 @@ import { enquiryHref } from '../components/StartBookDialog';
 
 import { CheckBox } from '../components/ui/select-box';
 import { rich, useT } from '../i18n';
+import { langFromPath } from '../i18n/core';
 /** The pricing calculator (owner request 2026-11-23), loaded only when visited. */
 const PricingPage = lazyPage(() => import('../components/pricing/PricingPage').then((m) => m.default));
 /** Reading Intelligence (owner request 2026-11-25): the reading tools and the reader's progress, loaded only when visited. */
@@ -272,5 +273,7 @@ function NotFound() {
 }
 
 export default function AuthApp() {
-  return <WouterRouter base={basePath}><ProviderWithRoutes /></WouterRouter>;
+  // A Dutch or French address (/nl/pricing) shows the same pages under its prefix (2026-12-11).
+  const langPrefix = langFromPath(window.location.pathname, basePath);
+  return <WouterRouter base={langPrefix ? `${basePath}/${langPrefix}` : basePath}><ProviderWithRoutes /></WouterRouter>;
 }

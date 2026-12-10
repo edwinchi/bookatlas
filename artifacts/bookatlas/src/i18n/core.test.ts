@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDate, formatPrice, pickStartLang, setCurrentLang, setDictionary, t, tn, translate } from './core';
+import { formatDate, formatPrice, langFromPath, pathForLang, pickStartLang, setCurrentLang, setDictionary, t, tn, translate } from './core';
 
 test('English is the key; Dutch and French come from the files, with the values filled in', () => {
   setDictionary('nl', { 'Add to cart': 'In winkelwagen', '{count} in your cart': '{count} in uw winkelwagen', 'menu::Close': 'Sluiten' });
@@ -35,4 +35,20 @@ test('start language: the address first, then the saved choice; the browser only
   assert.equal(pickStartLang({ search: '', saved: null, browser: ['nl-BE'], released: false }), 'en');
   assert.equal(pickStartLang({ search: '', saved: null, browser: ['fr-BE', 'en'], released: true }), 'fr');
   assert.equal(pickStartLang({ search: '?lang=de', saved: 'xx', browser: ['de'], released: true }), 'en');
+  // A Dutch or French address (2026-12-11) wins over everything else.
+  assert.equal(pickStartLang({ search: '?lang=fr', saved: 'fr', browser: ['fr'], path: '/nl/pricing' }), 'nl');
+  assert.equal(pickStartLang({ search: '', saved: 'nl', browser: [], path: '/pricing' }), 'nl');
+});
+
+test('Dutch and French addresses: /nl and /fr in front of the page', () => {
+  assert.equal(langFromPath('/nl'), 'nl');
+  assert.equal(langFromPath('/fr/reading-intelligence/young-readers'), 'fr');
+  assert.equal(langFromPath('/nlx'), null);
+  assert.equal(langFromPath('/pricing'), null);
+  assert.equal(langFromPath('/app/nl/pricing', '/app'), 'nl');
+  assert.equal(pathForLang('/nl/pricing', 'fr'), '/fr/pricing');
+  assert.equal(pathForLang('/nl/pricing', 'en'), '/pricing');
+  assert.equal(pathForLang('/fr', 'en'), '/');
+  assert.equal(pathForLang('/', 'nl'), '/nl');
+  assert.equal(pathForLang('/legal', 'fr'), '/fr/legal');
 });

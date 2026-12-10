@@ -77,6 +77,78 @@
       "destination": "/pages/refunds.html"
     },
     {
+      "source": "/nl",
+      "destination": "/pages/nl/home.html"
+    },
+    {
+      "source": "/nl/",
+      "destination": "/pages/nl/home.html"
+    },
+    {
+      "source": "/nl/pricing",
+      "destination": "/pages/nl/pricing.html"
+    },
+    {
+      "source": "/nl/reading-intelligence",
+      "destination": "/pages/nl/reading-intelligence.html"
+    },
+    {
+      "source": "/nl/reading-intelligence/young-readers",
+      "destination": "/pages/nl/young-readers.html"
+    },
+    {
+      "source": "/nl/reading-intelligence/little-ones",
+      "destination": "/pages/nl/little-ones.html"
+    },
+    {
+      "source": "/nl/privacy",
+      "destination": "/pages/nl/privacy.html"
+    },
+    {
+      "source": "/nl/legal",
+      "destination": "/pages/nl/legal.html"
+    },
+    {
+      "source": "/nl/refunds",
+      "destination": "/pages/nl/refunds.html"
+    },
+    {
+      "source": "/fr",
+      "destination": "/pages/fr/home.html"
+    },
+    {
+      "source": "/fr/",
+      "destination": "/pages/fr/home.html"
+    },
+    {
+      "source": "/fr/pricing",
+      "destination": "/pages/fr/pricing.html"
+    },
+    {
+      "source": "/fr/reading-intelligence",
+      "destination": "/pages/fr/reading-intelligence.html"
+    },
+    {
+      "source": "/fr/reading-intelligence/young-readers",
+      "destination": "/pages/fr/young-readers.html"
+    },
+    {
+      "source": "/fr/reading-intelligence/little-ones",
+      "destination": "/pages/fr/little-ones.html"
+    },
+    {
+      "source": "/fr/privacy",
+      "destination": "/pages/fr/privacy.html"
+    },
+    {
+      "source": "/fr/legal",
+      "destination": "/pages/fr/legal.html"
+    },
+    {
+      "source": "/fr/refunds",
+      "destination": "/pages/fr/refunds.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
