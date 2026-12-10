@@ -507,8 +507,23 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       }
     }
     // Recommended books shipped with the code (2026-12-04) are added once if missing.
-    const recommended = new Set((await catalog.getMany(RECOMMENDED_BOOKS.map((b) => b.id))).map((c) => c.id));
+    const storedRecommendations = await catalog.getMany(RECOMMENDED_BOOKS.map((b) => b.id));
+    const recommended = new Set(storedRecommendations.map((c) => c.id));
     const newRecommendations = RECOMMENDED_BOOKS.filter((b) => !recommended.has(b.id));
+    // A changed shop link or ISBN in the code (owner corrections, 2026-12-11) updates the stored book; its stored cover stays.
+    const linkKey = (b: Pick<Book, 'elsewhere' | 'isbn'>) => JSON.stringify([b.elsewhere ?? {}, b.isbn ?? '']);
+    const correctedRecommendations = RECOMMENDED_BOOKS.flatMap((seed) => {
+      const stored = storedRecommendations.find((c) => c.id === seed.id);
+      return stored && linkKey(stored) !== linkKey(seed) ? [{ ...seed, coverImage: stored.coverImage }] : [];
+    });
+    if (correctedRecommendations.length) {
+      await catalog.upsert(correctedRecommendations);
+      for (const book of correctedRecommendations) {
+        const at = liveCatalog.findIndex((b: Book) => b.id === book.id);
+        if (at >= 0) liveCatalog[at] = book;
+      }
+      logger.info({ count: correctedRecommendations.length }, '[catalog] Recommended books corrected');
+    }
     if (newRecommendations.length) {
       // Covers are copied side by side (a reading list of 30 would otherwise hold up start-up for a long time).
       await Promise.all(newRecommendations.map(async (book) => {
