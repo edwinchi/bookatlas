@@ -43,7 +43,7 @@ export function ReadingIntelligenceShowcase({ onOpenBook }: { onOpenBook: () => 
         <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300 ring-1 ring-white/15">
           <Sparkles className="h-3.5 w-3.5" aria-hidden />{t('Read smarter · free with every book')}
         </p>
-        <h2 id="ri-showcase-title" className="mt-4 max-w-3xl font-serif text-3xl font-bold leading-tight sm:text-5xl [hyphens:auto]">{t('Read faster, understand more, and listen to every book')}</h2>
+        <h2 id="ri-showcase-title" className="mt-4 max-w-3xl font-serif text-3xl font-bold leading-tight sm:text-5xl [hyphens:auto] sm:[hyphens:manual]">{t('Read faster, understand more, and listen to every book')}</h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-indigo-100 sm:text-base">
           {t('Tools built into the BooksAtlas reader that grow with you: Fast Read and a speed check, listening with every word lit up, an AI coach for each chapter, reading aids for dyslexia, attention and low vision, and a record of your progress. Nothing to install and nothing extra to pay.')}
         </p>
