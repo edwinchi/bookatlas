@@ -151,8 +151,8 @@ for (const [menu, item, check] of [
   // Language and currency.
   // Prices are in euros, the currency of every checkout (2026-11-28; the symbol-only switch was removed).
   ok('Prices are shown in euros only', !/[$£¥]\d/.test(await page.locator('main').innerText()) && /€\d/.test(await page.locator('main').innerText()));
-  // Dutch and French (2026-11-29): the choice stays hidden until the whole site is translated; ?lang= opens it for testing.
-  ok('Language choice hidden until released', (await page.locator('header').getByLabel('Language').count()) === 0);
+  // Dutch and French (released 2026-12-10): the language choice is in the header for everyone.
+  ok('Language choice shown in the header', (await page.locator('header').getByLabel('Language').count()) > 0);
   {
     const nl = await fresh(undefined, '/?lang=nl');
     ok('?lang=nl sets the page language', (await nl.evaluate(() => document.documentElement.lang)) === 'nl');

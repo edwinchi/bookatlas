@@ -15,10 +15,10 @@ export const NATIVE_NAMES: Record<Lang, string> = { en: 'English', nl: 'Nederlan
 export const LOCALES: Record<Lang, string> = { en: 'en-IE', nl: 'nl-NL', fr: 'fr-FR' };
 
 /**
- * The language choice stays hidden until every area of the site is translated and tested (owner, 2026-11-29).
- * Until then only `?lang=nl` / `?lang=fr` (for testing) switches the language, and nothing else does.
+ * The language choice was kept hidden until every area of the site was translated and tested (owner, 2026-11-29);
+ * released 2026-12-10 after the screenshot pass. Set to false to hide it again: then only `?lang=nl` / `?lang=fr` switches.
  */
-export const LANGUAGE_CHOICE_RELEASED = false;
+export const LANGUAGE_CHOICE_RELEASED = true;
 
 export type Dict = Record<string, string>;
 export type Vars = Record<string, string | number>;

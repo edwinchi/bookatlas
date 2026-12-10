@@ -339,7 +339,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}
             <LanguagePicker />
             {/* Dutch and French menu words are longer: the price note gives them the room below 1536 px (it is also in the menu). */}
-            <span className={`${lang === 'en' ? 'flex' : 'hidden 2xl:flex'} items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700`} title={t('Every price is in euros, VAT included; your card converts it if needed.')}>{t('Prices in € (EUR)')}</span>
+            <span className={`${lang === 'en' ? 'hidden xl:flex' : 'hidden 2xl:flex'} items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700`} title={t('Every price is in euros, VAT included; your card converts it if needed.')}>{t('Prices in € (EUR)')}</span>
           </div>
         </div>
       </div>
