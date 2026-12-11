@@ -365,8 +365,11 @@ test('listening reads sentence by sentence, highlights the paragraph and stops o
     Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
   });
   const page = await context.newPage();
-  await page.goto(base + '/', { waitUntil: 'networkidle' });
-  await page.locator('[title="Read Free Preview in Browser"]').first().click();
+  // A book without a recorded audiobook: books on sale with natural narration play the recording instead of the
+  // device voice (they lead the home page since 2026-12-11).
+  await page.goto(base + '/books/atlas-001', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('dialog').first().waitFor({ timeout: 20_000 });
+  await page.getByRole('dialog').getByRole('button', { name: /free (instant )?(preview|sample)/i }).first().click();
   const toolbar = page.getByRole('button', { name: 'Read aloud' });
   await toolbar.click();
   await page.waitForFunction(() => window.__spoken.length >= 1, null, { timeout: 10_000 });
