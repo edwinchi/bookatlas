@@ -25,6 +25,8 @@ export interface CatalogQuery {
   editorPick?: boolean;
   /** Only books BooksAtlas recommends but does not sell (ids 'rec-…', 2026-12-10). */
   recommendedOnly?: boolean;
+  /** Only books that can be bought now: published with their text, at a price (2026-12-11). */
+  forSale?: boolean;
   sort?: CatalogSort;
   page?: number;
   limit?: number;
@@ -109,6 +111,7 @@ export function matchesQuery(book: Book, query: CatalogQuery, searchText = searc
   if (query.plusOnly && !book.isBookatlasPlus) return false;
   if (query.editorPick && !book.isEditorPick) return false;
   if (query.recommendedOnly && !book.id.startsWith('rec-')) return false;
+  if (query.forSale && !(book.hasReaderContent && book.price > 0)) return false;
   if (query.language && book.language !== query.language) return false;
   if (query.price === 'free' && book.price > 0) return false;
   if (query.price === 'under5' && book.price > 4.99) return false;
@@ -154,5 +157,6 @@ export const SHELVES = {
   thriller: { genresAny: ['Mystery & Suspense', 'Thriller & Crime'], limit: 12 },
   newest: { sort: 'newest', limit: 12 },
   recommended: { recommendedOnly: true, limit: 36 },
+  onSale: { forSale: true, sort: 'newest', limit: 12 },
 } satisfies Record<string, CatalogQuery>;
 export type ShelfId = keyof typeof SHELVES;

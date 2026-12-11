@@ -9,7 +9,7 @@ import { tk } from '../../i18n/core';
 const STATUS: Record<SubmissionStatus, { label: string; tone: string; detail: string }> = {
   uploading: { label: tk('Uploading'), tone: 'bg-slate-100 text-slate-700', detail: tk('The upload did not finish. Choose "Upload again" to send the file again.') },
   preparing: { label: tk('Preparing'), tone: 'bg-indigo-50 text-indigo-700', detail: tk('Fixing and checking your eBook.') },
-  checking: { label: tk('Validating'), tone: 'bg-indigo-50 text-indigo-700', detail: tk('Waiting for the official EPUBCheck validator. Books are checked every 10 minutes; you can leave this page.') },
+  checking: { label: tk('Validating'), tone: 'bg-indigo-50 text-indigo-700', detail: tk('Waiting for the official EPUBCheck validator. This usually takes minutes and never more than two hours; after that the book moves on to Ready for review by itself. You can leave this page.') },
   ready: { label: tk('Ready for review'), tone: 'bg-emerald-50 text-emerald-800', detail: tk('Your eBook passed every check. BooksAtlas reviews it before it goes on sale.') },
   needs_author: { label: tk('Needs your input'), tone: 'bg-amber-50 text-amber-900', detail: tk('A few things need you; everything fixable was fixed automatically.') },
   published: { label: tk('Published'), tone: 'bg-emerald-600 text-white', detail: tk('On sale in the BooksAtlas store. Made corrections? Upload a new version; this one stays on sale until the new one is published.') },

@@ -53,7 +53,8 @@ import {
   Unlock,
   Globe,
   Compass,
-  Library
+  Library,
+  ShoppingBag
 } from 'lucide-react';
 
 import { SelectBox } from './components/ui/select-box';
@@ -426,10 +427,12 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   const facets = useCatalogFacets();
 
   // Home-page shelves: each a small query answered by the API.
-  const shelves = useShelves(['hero', 'african', 'consciousness', 'recommended', 'amsterdam', 'plus', 'scifi', 'audio', 'thriller']);
+  const shelves = useShelves(['hero', 'onSale', 'african', 'consciousness', 'recommended', 'amsterdam', 'plus', 'scifi', 'audio', 'thriller']);
   const africanLitPicks = shelves.african ?? [];
   const consciousnessPicks = shelves.consciousness ?? [];
   const recommendedPicks = shelves.recommended ?? [];
+  // Books that can be bought now lead the home page (2026-12-11): the carousel and their own row.
+  const onSalePicks = shelves.onSale ?? [];
   const amsterdamPicks = shelves.amsterdam ?? [];
   const plusPicks = shelves.plus ?? [];
   const sciFiPicks = shelves.scifi ?? [];
@@ -438,8 +441,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   const featuredSpotlight = useMemo(() => {
     const hero = shelves.hero ?? [];
     // A book that is for sale comes first; a sample title is featured only when there is none.
-    return hero.find(b => !isSampleTitle(b)) || books.find(b => !isSampleTitle(b)) || hero[0] || books[0];
-  }, [shelves.hero, books]);
+    return (shelves.onSale ?? [])[0] || hero.find(b => !isSampleTitle(b)) || books.find(b => !isSampleTitle(b)) || hero[0] || books[0];
+  }, [shelves.hero, shelves.onSale, books]);
 
   // Cart & Wishlist Actions
   const handleAddToCart = (book: Book, format: 'ebook' | 'audiobook' = 'ebook') => {
@@ -938,7 +941,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
             {/* Editorial Hero Carousel (shown on general store view) */}
             {isFrontPage && (
               <HeroCarousel
-                books={books}
+                books={[...onSalePicks, ...books.filter((b) => !onSalePicks.some((s) => s.id === b.id))]}
                 onOpenBookDetail={(b) => setSelectedBookForDetail(b)}
                 onReadSample={handleReadSample}
                 onAddToCart={handleAddToCart}
@@ -1012,6 +1015,21 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                     </button>
                   ))}
                 </div>
+
+                {onSalePicks.length > 0 && <HorizontalProductCarousel
+                  title={t('Now on sale')}
+                  subtitle={t('Read and listen today, on any device, wherever you are.')}
+                  badge={t('Available now')}
+                  icon={<ShoppingBag className="w-5 h-5 text-emerald-700" />}
+                  books={onSalePicks}
+                  onOpenDetail={(b) => setSelectedBookForDetail(b)}
+                  onReadSample={handleReadSample}
+                  onAddToCart={handleAddToCart}
+                  onToggleWishlist={handleToggleWishlist}
+                  onPlayAudioSample={playAudioSample}
+                  wishlistIds={wishlist.map((w) => w.id)}
+                  currencySymbol={currencySymbol}
+                />}
 
                 {/* Carousel 1: African Literature, Afrofuturism & Pan-African Classics */}
                 <HorizontalProductCarousel

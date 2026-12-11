@@ -121,7 +121,7 @@ export const CategoryBrowser: React.FC<{
                             {active && <span className={`absolute inset-y-1 left-0 w-[3px] rounded-full ${tone.bar}`} aria-hidden />}
                             <span className="truncate" title={t(c)}>{t(c)}</span>
                             {counts && n > 0 && (
-                              <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums ${active ? tone.badge : 'bg-slate-100 text-slate-500'}`}>{formatCount(n)}</span>
+                              <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums ${active ? tone.badge : 'bg-slate-100 text-slate-600'}`}>{formatCount(n)}</span>
                             )}
                           </button>
                         </li>

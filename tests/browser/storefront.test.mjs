@@ -313,6 +313,8 @@ test('the book page, the publishing page, How it works and the Start my book for
     const m = mobile ? 'mobile' : 'desktop';
     await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.locator('#how-step-0').scrollIntoViewIfNeeded();
+    // Each section fades in over 0.7 s; contrast is measured once it is fully shown.
+    await page.waitForTimeout(1000);
     await check(page, `${m}: How it works`, 'section:has(#how-step-0)');
     await page.goto(base + '/#start-book', { waitUntil: 'networkidle' });
     await page.getByRole('dialog').waitFor({ timeout: 10_000 });
