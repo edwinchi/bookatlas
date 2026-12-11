@@ -69,3 +69,8 @@ overrides:
   qs: ^6.16.1
   # Security: fast-xml-parser quadratic CPU on unterminated stop-node tags (<=5.11.2, GHSA-474x-hrwr-fgx4).
   fast-xml-parser: ^5.12.0
+  # Security (2026-12-11 audit): cross-spawn Windows command/argument injection (<7.1.1), ws pong memory DoS (<8.23.0),
+  # DOMPurify SAFE_FOR_TEMPLATES bypasses (<3.5.0, via jspdf).
+  cross-spawn: ^7.1.1
+  ws: ^8.23.0
+  dompurify: ^3.5.0
