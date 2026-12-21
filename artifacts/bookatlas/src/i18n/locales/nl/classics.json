@@ -1,0 +1,15 @@
+{
+  "Free classics": "Gratis klassiekers",
+  "Great books that belong to everyone: read them free in the BooksAtlas reader, and listen with your device’s voice": "Grote boeken die van iedereen zijn: lees ze gratis in de BooksAtlas-lezer en luister ernaar met de stem van uw apparaat",
+  "Public-domain books from Project Gutenberg, hosted in the BooksAtlas reader and free to read. Only books whose authors and translators all died in 1955 or earlier are included. They always appear after your own books.": "Boeken uit het publieke domein van Project Gutenberg, in de BooksAtlas-lezer en gratis te lezen. Alleen boeken waarvan alle auteurs en vertalers in 1955 of eerder zijn overleden, worden opgenomen. Ze staan altijd na uw eigen boeken.",
+  "{imported} of {total} books are in the store.": "{imported} van {total} boeken staan in de winkel.",
+  "Importing…": "Bezig met importeren…",
+  "All books imported": "Alle boeken geïmporteerd",
+  "Import {count} books": "{count} boeken importeren",
+  "Stop after these": "Hierna stoppen",
+  "Keep this page open. Each book takes a few seconds.": "Houd deze pagina open. Elk boek duurt een paar seconden.",
+  "Imported now: {count}": "Nu geïmporteerd: {count}",
+  "Not imported: {count}": "Niet geïmporteerd: {count}",
+  "The status could not be loaded.": "De status kon niet worden geladen.",
+  "The import stopped. Start it again to continue.": "Het importeren is gestopt. Start het opnieuw om verder te gaan."
+}

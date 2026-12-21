@@ -6,9 +6,10 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
-import { INITIAL_BOOKS, GENRES, RECOMMENDED_BOOKS, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
+import { INITIAL_BOOKS, GENRES, RECOMMENDED_BOOKS, FREE_CLASSICS, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
 import { lookupBook, recommendationFrom, RecommendationError } from './catalog/recommend.js';
 import { storeRecommendedCover } from './ebookPrep/service.js';
+import { ClassicImportError, classicBook, classicBookId, prepareClassic, storeClassic } from './ebookPrep/classics.js';
 import { isDbConfigured, bookatlasDb } from './db/supabaseClient.js';
 import * as db from './db/repository.js';
 import { generateWithOpenRouter, isOpenRouterConfigured, type AiMessage } from './ai/openrouterClient.js';
@@ -597,6 +598,57 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       logger.error({ err }, '[catalog] Adding a recommended book failed');
       res.status(503).json({ error: 'The book could not be added. Please retry.' });
     }
+  });
+  // Free classics (2026-12-22), administrators only (default policy): how many are in the store, and importing the next
+  // few. Called repeatedly by the admin page until none are left; each call stays well inside the 60 s function limit.
+  const classicIds = FREE_CLASSICS.map((c: (typeof FREE_CLASSICS)[number]) => ({ c, id: classicBookId(c.gutenberg) }));
+  const storedClassicIds = async () => {
+    const found = new Set<string>();
+    for (let i = 0; i < classicIds.length; i += 100) {
+      for (const b of await catalog.getMany(classicIds.slice(i, i + 100).map((x) => x.id))) found.add(b.id);
+    }
+    return found;
+  };
+  app.get('/api/manager/classics', async (_req, res) => {
+    try {
+      const stored = await storedClassicIds();
+      res.json({ total: classicIds.length, imported: stored.size, missing: classicIds.filter((x) => !stored.has(x.id)).map(({ c }) => ({ gutenberg: c.gutenberg, title: c.title })) });
+    } catch (err) {
+      logger.error({ err }, '[classics] status failed');
+      res.status(503).json({ error: 'The catalogue is temporarily unavailable.' });
+    }
+  });
+  app.post('/api/manager/classics/import', async (req, res) => {
+    const skip = new Set<number>((Array.isArray(req.body?.skip) ? req.body.skip : []).map(Number).filter(Number.isInteger));
+    let stored: Set<string>;
+    try { stored = await storedClassicIds(); } catch (err) {
+      logger.error({ err }, '[classics] status failed');
+      res.status(503).json({ error: 'The catalogue is temporarily unavailable.' });
+      return;
+    }
+    const queue = classicIds.filter((x) => !stored.has(x.id) && !skip.has(x.c.gutenberg));
+    const started = Date.now();
+    const imported: { gutenberg: number; title: string }[] = [];
+    const failed: { gutenberg: number; title: string; reason: string }[] = [];
+    for (const { c } of queue) {
+      // Start another book only early in the call: a slow download can take 30 s on its own.
+      if (imported.length + failed.length >= 3 || Date.now() - started > 15_000) break;
+      try {
+        const prepared = await prepareClassic(c);
+        await storeClassic(prepared);
+        const book = classicBook(c, prepared);
+        await catalog.upsert([book]);
+        // At the end of the in-memory list too, behind every other book.
+        const at = liveCatalog.findIndex((b: Book) => b.id === book.id);
+        if (at >= 0) liveCatalog[at] = book; else liveCatalog.push(book);
+        imported.push({ gutenberg: c.gutenberg, title: c.title });
+      } catch (err) {
+        if (!(err instanceof ClassicImportError)) logger.error({ err, gutenberg: c.gutenberg }, '[classics] import failed');
+        failed.push({ gutenberg: c.gutenberg, title: c.title, reason: err instanceof ClassicImportError ? err.message : 'The book could not be prepared. Try again later.' });
+      }
+    }
+    logger.info({ event: 'classics.import', imported: imported.length, failed: failed.length }, 'Free classics imported');
+    res.json({ imported, failed, remaining: queue.length - imported.length - failed.length });
   });
   app.use(express.urlencoded({ extended: true, limit: '50mb' }));
   mountPublishingReadiness(app);

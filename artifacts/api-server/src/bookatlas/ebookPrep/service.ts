@@ -312,7 +312,7 @@ export async function recordCheck(id: string, sha: string, messages: EpubcheckMe
 // --- Admin -------------------------------------------------------------------------------------
 
 const bookId = (submissionId: string) => `atlas-ebook-${submissionId.slice(0, 8)}`;
-const bookKey = (id: string, name: string) => `books/${id}/${name}`;
+export const bookKey = (id: string, name: string) => `books/${id}/${name}`;
 
 export async function publishSubmission(id: string, onPublished: (book: Book, categories: string[]) => void, current?: (bookId: string) => Promise<Book | null>) {
   const row = await loadSubmission(id);

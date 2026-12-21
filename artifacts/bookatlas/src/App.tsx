@@ -427,10 +427,11 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   const facets = useCatalogFacets();
 
   // Home-page shelves: each a small query answered by the API.
-  const shelves = useShelves(['hero', 'onSale', 'african', 'consciousness', 'recommended', 'amsterdam', 'plus', 'scifi', 'audio', 'thriller']);
+  const shelves = useShelves(['hero', 'onSale', 'african', 'consciousness', 'recommended', 'classics', 'amsterdam', 'plus', 'scifi', 'audio', 'thriller']);
   const africanLitPicks = shelves.african ?? [];
   const consciousnessPicks = shelves.consciousness ?? [];
   const recommendedPicks = shelves.recommended ?? [];
+  const classicPicks = shelves.classics ?? [];
   // Books that can be bought now lead the home page (2026-12-11): the carousel and their own row.
   const onSalePicks = shelves.onSale ?? [];
   const amsterdamPicks = shelves.amsterdam ?? [];
@@ -1075,6 +1076,23 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                   badge={t('Recommended')}
                   icon={<Library className="w-5 h-5 text-emerald-700" />}
                   books={recommendedPicks}
+                  onOpenDetail={(b) => setSelectedBookForDetail(b)}
+                  onReadSample={handleReadSample}
+                  onAddToCart={handleAddToCart}
+                  onToggleWishlist={handleToggleWishlist}
+                  onPlayAudioSample={playAudioSample}
+                  wishlistIds={wishlist.map((w) => w.id)}
+                  currencySymbol={currencySymbol}
+                />}
+
+                {/* Free classics (owner request 2026-12-22): public-domain books hosted in the reader, after the owner's own shelves. */}
+                {classicPicks.length > 0 && <HorizontalProductCarousel
+                  title={t('Free classics')}
+                  subtitle={t('Great books that belong to everyone: read them free in the BooksAtlas reader, and listen with your device’s voice')}
+                  badge={t('Free')}
+                  icon={<BookOpen className="w-5 h-5 text-emerald-700" />}
+                  books={classicPicks}
+                  onViewAll={() => handleViewAllCategory('Free Classics')}
                   onOpenDetail={(b) => setSelectedBookForDetail(b)}
                   onReadSample={handleReadSample}
                   onAddToCart={handleAddToCart}

@@ -3,6 +3,7 @@ import { asComingSoon } from './comingSoon';
 import { PALM_WINE_PROPHET } from './palmWineProphet';
 export { COMING_SOON_AUTHOR, asComingSoon, isComingSoon, renameInText } from './comingSoon';
 export { RECOMMENDED_BOOKS, recommendedBook, slugOf, type RecommendationInput } from './recommended';
+export { FREE_CLASSICS, FREE_CLASSICS_GENRE, type FreeClassic } from './freeClassics';
 
 export const AFRICAN_LITERATURE_GENRES = [
   'African Literature & Classics',

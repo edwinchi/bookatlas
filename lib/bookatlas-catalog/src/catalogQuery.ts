@@ -5,6 +5,7 @@
  */
 import type { Book } from './types';
 import { AFRICAN_LITERATURE_GENRES, CONSCIOUSNESS_COMMUNITY_GENRES } from './data/booksData';
+import { FREE_CLASSICS_GENRE } from './data/freeClassics';
 
 export type CatalogSort = 'featured' | 'bestseller' | 'rating' | 'priceAsc' | 'priceDesc' | 'newest';
 export type CatalogFormat = 'all' | 'ebook' | 'audiobook';
@@ -121,7 +122,13 @@ export function matchesQuery(book: Book, query: CatalogQuery, searchText = searc
   return true;
 }
 
-export const popularityOf = (book: Book) => Math.round((book.rating || 0) * Math.log10(10 + (book.reviewCount || 0)) * 1000) / 1000;
+/**
+ * Rating weighted by the number of reviews. Free classics (public-domain books BooksAtlas hosts, owner request
+ * 2026-12-22) always rank below every other book, so the owner's own titles stay first on every shelf and list.
+ */
+export const CLASSICS_RANK_OFFSET = -100;
+export const popularityOf = (book: Book) => Math.round(((book.rating || 0) * Math.log10(10 + (book.reviewCount || 0))
+  + (book.genres?.includes(FREE_CLASSICS_GENRE) ? CLASSICS_RANK_OFFSET : 0)) * 1000) / 1000;
 export const publishedAt = (book: Book) => { const t = Date.parse(book.publishDate); return Number.isFinite(t) ? t : 0; };
 
 export function compareBooks(sort: CatalogSort = 'featured') {
@@ -157,6 +164,7 @@ export const SHELVES = {
   thriller: { genresAny: ['Mystery & Suspense', 'Thriller & Crime'], limit: 12 },
   newest: { sort: 'newest', limit: 12 },
   recommended: { recommendedOnly: true, limit: 36 },
+  classics: { genresAny: [FREE_CLASSICS_GENRE], limit: 24 },
   onSale: { forSale: true, sort: 'newest', limit: 12 },
 } satisfies Record<string, CatalogQuery>;
 export type ShelfId = keyof typeof SHELVES;

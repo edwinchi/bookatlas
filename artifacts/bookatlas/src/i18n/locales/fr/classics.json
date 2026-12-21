@@ -1,0 +1,15 @@
+{
+  "Free classics": "Classiques gratuits",
+  "Great books that belong to everyone: read them free in the BooksAtlas reader, and listen with your device’s voice": "De grands livres qui appartiennent à tous : lisez-les gratuitement dans le lecteur BooksAtlas et écoutez-les avec la voix de votre appareil",
+  "Public-domain books from Project Gutenberg, hosted in the BooksAtlas reader and free to read. Only books whose authors and translators all died in 1955 or earlier are included. They always appear after your own books.": "Des livres du domaine public issus du Project Gutenberg, hébergés dans le lecteur BooksAtlas et gratuits à lire. Seuls les livres dont tous les auteurs et traducteurs sont décédés en 1955 ou avant sont inclus. Ils apparaissent toujours après vos propres livres.",
+  "{imported} of {total} books are in the store.": "{imported} livres sur {total} sont dans la boutique.",
+  "Importing…": "Importation en cours…",
+  "All books imported": "Tous les livres sont importés",
+  "Import {count} books": "Importer {count} livres",
+  "Stop after these": "Arrêter après ceux-ci",
+  "Keep this page open. Each book takes a few seconds.": "Gardez cette page ouverte. Chaque livre prend quelques secondes.",
+  "Imported now: {count}": "Importés maintenant : {count}",
+  "Not imported: {count}": "Non importés : {count}",
+  "The status could not be loaded.": "L’état n’a pas pu être chargé.",
+  "The import stopped. Start it again to continue.": "L’importation s’est arrêtée. Relancez-la pour continuer."
+}

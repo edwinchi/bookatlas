@@ -12,6 +12,7 @@ import { AuthorHub } from './AuthorHub';
 import { NarrationPanel } from './NarrationPanel';
 import { NarrationQueue } from './NarrationQueue';
 import { RecommendBooks } from './RecommendBooks';
+import { FreeClassics } from './FreeClassics';
 import { EditBookTextButton } from './BookTextEditor';
 import { AdminGuide } from './AdminGuide';
 import { EnquiriesInbox } from './EnquiriesInbox';
@@ -217,6 +218,7 @@ export const EbookPublishing: React.FC = () => {
 
           {/* Recommended books (2026-12-04): in the wide column, the form needs the room. */}
           {isAdmin && <RecommendBooks api={api} categories={categories} />}
+          {isAdmin && <FreeClassics api={api} />}
 
           <section id="your-ebooks" className="space-y-4 scroll-mt-40">
             <h2 className="font-serif text-xl font-bold text-slate-900">{isAdmin ? t('All submissions') : t('Your eBooks')}</h2>
