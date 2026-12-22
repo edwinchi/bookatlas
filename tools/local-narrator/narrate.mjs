@@ -311,25 +311,39 @@ async function list() {
 // Owner request 2026-12-22: record published books again under docs/audiobook-manuscript-rules.md, one after another.
 // The current audiobook stays live until the new recording is finished. Run the same command again to continue.
 async function redo() {
-  const books = String(opts.redo).split(',').map((b) => b.trim()).filter(Boolean);
-  if (!books.length || books.some((b) => !/^atlas-ebook-[0-9a-f]{8}$/.test(b))) { console.error('Give the books: --redo atlas-ebook-xxxxxxxx,atlas-ebook-yyyyyyyy'); process.exit(2); }
-  for (const book of books) {
-    if (stopRequested()) { writeStatus({ state: 'paused', books }); console.log('Paused before the next book.'); return; }
+  const valid = (list) => list.length > 0 && list.every((b) => /^atlas-ebook-[0-9a-f]{8}$/.test(b));
+  const given = String(opts.redo).split(',').map((b) => b.trim()).filter(Boolean);
+  if (!valid(given)) { console.error('Give the books: --redo atlas-ebook-xxxxxxxx,atlas-ebook-yyyyyyyy'); process.exit(2); }
+  // Started from the narrator app (--follow-app): the queue in app-settings.json is read again before each book, so
+  // books added or moved in the app while a recording runs are picked up without stopping it.
+  const queue = () => {
+    if (!opts['follow-app']) return given;
+    try { const list = JSON.parse(readFileSync(join(here, 'app-settings.json'), 'utf8')).books; return valid(list ?? []) ? list : given; } catch { return given; }
+  };
+  const finished = new Set();
+  for (let book = queue()[0]; book; book = queue().find((b) => !finished.has(b))) {
+    if (stopRequested()) { writeStatus({ state: 'paused', books: queue() }); console.log('Paused before the next book.'); return; }
     console.log(`\n==== ${book} ${new Date().toISOString()}`);
-    const finished = await narrate(book);
-    if (!finished) return;
+    finished.add(book);
+    let done;
+    try { done = await narrate(book, queue()); } catch (e) {
+      // A book that cannot be recorded (not imported yet, not yours) is skipped; anything else stops the run.
+      if (e.status === 404 || e.status === 422) { console.log(`Skipped ${book}: ${e.message}`); continue; }
+      throw e;
+    }
+    if (!done) return;
   }
-  writeStatus({ state: 'finished', books });
+  writeStatus({ state: 'finished', books: queue() });
   console.log('\nAll books were recorded again.');
 }
 
-async function narrate(redoBook) {
+async function narrate(redoBook, ownerFrom = []) {
   let id = String(opts.narration ?? opts._[0] ?? '');
   if (!redoBook && !/^[0-9a-f-]{36}$/.test(id)) { console.error('Give the narration: --narration <id> (see npm run list).'); process.exit(2); }
   const limit = opts.parts ? Number(opts.parts) : Infinity;
   await voiceModel();
   const claim = redoBook
-    ? await api(`/api/internal/narration/local/redo/${redoBook}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ voice }) })
+    ? await api(`/api/internal/narration/local/redo/${redoBook}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ voice, ownerFrom }) })
     : await api(`/api/internal/narration/local/${id}/claim`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ voice, fromStart: opts['from-start'] === true }) });
   if (redoBook) { id = claim.id; console.log(`${claim.title} (narration ${id})`); }
   let lease = claim.leaseToken;
@@ -340,7 +354,7 @@ async function narrate(redoBook) {
   const started = Date.now();
   let audioSeconds = 0, recorded = 0;
   const book = redoBook ?? null;
-  writeStatus({ state: 'recording', book, narration: id, title: claim.title ?? null, done: next ? next.n : claim.total, total: claim.total, speed: null, books: opts.redo ? String(opts.redo).split(',') : null });
+  writeStatus({ state: 'recording', book, narration: id, title: claim.title ?? null, done: next ? next.n : claim.total, total: claim.total, speed: null, books: opts.redo ? (ownerFrom.length ? ownerFrom : String(opts.redo).split(',')) : null });
   while (next && !stopping && recorded < limit) {
     if (!next.text.trim()) throw new Error(`part ${next.n + 1} has no text: the book changed since this narration was planned. Run again with --from-start.`);
     const t0 = Date.now();
@@ -355,14 +369,14 @@ async function narrate(redoBook) {
     const speed = audioSeconds / ((Date.now() - started) / 1000);
     const left = (r.total - r.done) * (seconds / Math.max(0.01, speed));
     console.log(`Part ${r.done}/${r.total}: ${seconds.toFixed(0)} s of audio in ${((Date.now() - t0) / 1000).toFixed(0)} s · about ${minutes(left)} left at this speed`);
-    writeStatus({ state: 'recording', book, narration: id, title: claim.title ?? null, done: r.done, total: r.total, speed, leftSeconds: Math.round(left), books: opts.redo ? String(opts.redo).split(',') : null });
+    writeStatus({ state: 'recording', book, narration: id, title: claim.title ?? null, done: r.done, total: r.total, speed, leftSeconds: Math.round(left), books: opts.redo ? (ownerFrom.length ? ownerFrom : String(opts.redo).split(',')) : null });
     if (stopRequested()) { stopping = true; console.log('Pause requested in the narrator app.'); }
     if (seconds <= 1.05) console.log(`   (almost no words, recorded as a short pause: ${JSON.stringify(next.text.slice(0, 80))})`);
     next = r.next;
   }
   if (!next) { console.log(`Done: the audiobook is live on BooksAtlas (${minutes(audioSeconds)} recorded this run).`); return true; }
   await api(`/api/internal/narration/local/${id}/release`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ leaseToken: lease }) }).catch(() => undefined);
-  writeStatus({ state: 'paused', book, narration: id, title: claim.title ?? null, done: next.n, total: claim.total, books: opts.redo ? String(opts.redo).split(',') : null });
+  writeStatus({ state: 'paused', book, narration: id, title: claim.title ?? null, done: next.n, total: claim.total, books: opts.redo ? (ownerFrom.length ? ownerFrom : String(opts.redo).split(',')) : null });
   console.log(`Paused after part ${next.n} of ${claim.total}. Run the same command again to continue.`);
   return false;
 }

@@ -129,7 +129,8 @@ export function mountNarration(app: Express, findBook: (id: string) => Promise<B
   // until the new one is finished. Plans a fresh narration (or reuses an open one) and claims it from part 1.
   app.post('/api/internal/narration/local/redo/:bookId', json, guarded(async (req, res) => {
     worker(req);
-    const n = await createRedo(String(req.params.bookId));
+    const ownerFrom = Array.isArray(req.body?.ownerFrom) ? (req.body.ownerFrom as unknown[]).map(String) : [];
+    const n = await createRedo(String(req.params.bookId), ownerFrom);
     // Run again after a pause: continue where it stopped; a new redo starts from part 1.
     res.json({ id: n.id, title: n.title, ...(await claimLocal(n.id, String(req.body?.voice ?? ''), n.done === 0)) });
   }));

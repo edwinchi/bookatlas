@@ -46,3 +46,15 @@ Owner request: replace the audiobooks recorded before the rules with new ones th
 - Spending is not possible: the redo is held by the computer from the start (`local:` lease, which the cloud step skips), and its cloud budget is 0.
 - `npm run narrate -- --redo <bookId>,<bookId>` records the books one after another.
 - The old recordings' files stay in storage. They can be removed later, after the owner approves (a Level 3 deletion).
+
+## 2026-12-22: free classics in the redo queue
+
+- Owner request: record How to Live on 24 Hours a Day and Self-Help right after THE COMING LIGHT, with more short
+  self-improvement classics, for a "Morning habits" audiobook bundle.
+- `createRedo(bookId, ownerFrom)`: a book without a submission is accepted only when the catalogue lists it as a free
+  classic; the narration's owner is taken from the first book in `ownerFrom` that has a submission (the author's own
+  books in the same queue), so it appears in that author's Narration orders. Anything else stays "Book not found."
+- `narrate.mjs --follow-app` (the app passes it) re-reads the queue in app-settings.json before each book and skips a
+  book the server refuses (404/422, such as a classic not imported yet) instead of stopping the run.
+- Selling the bundle is not built: there are no bundles, and a free classic's audiobook can't be priced yet (pricing
+  requires a submission). Level 2 (payments) decision for the owner.

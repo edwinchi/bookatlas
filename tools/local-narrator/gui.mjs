@@ -100,7 +100,7 @@ function start(books, voice) {
   rmSync(STOP, { force: true });
   const out = openSync(LOG, 'a');
   // Detached: closing the app leaves the recording running; the app finds it again through status.json.
-  child = spawn(process.execPath, [join(here, 'narrate.mjs'), '--redo', books.join(','), '--voice', voice], { cwd: here, stdio: ['ignore', out, out], windowsHide: true, detached: true });
+  child = spawn(process.execPath, [join(here, 'narrate.mjs'), '--redo', books.join(','), '--voice', voice, '--follow-app'], { cwd: here, stdio: ['ignore', out, out], windowsHide: true, detached: true });
   child.unref();
   closeSync(out);
 }

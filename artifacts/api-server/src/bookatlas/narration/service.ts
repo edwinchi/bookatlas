@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import { STUDIO_SPEECH_MODEL, narrationDirection } from '@workspace/bookatlas-catalog/voices';
 import type { Book } from '@workspace/bookatlas-catalog/types';
+import { FREE_CLASSICS_GENRE } from '@workspace/bookatlas-catalog';
 import type { Identity } from '../../auth/policy.js';
 import { logger } from '../../lib/logger.js';
 import { bookatlasDb } from '../db/supabaseClient.js';
@@ -337,7 +338,21 @@ export async function order(who: Identity, bookId: string, voice: unknown, appUr
  * cloud voice never spends on it). The finished audiobook stays live until the new one's last part is uploaded;
  * readers then hear the newest finished narration (finishedForBook).
  */
-export async function createRedo(bookId: string): Promise<Narration> {
+/**
+ * Owner request 2026-12-22: free classics (no submission) can be recorded too. Their narration goes on the list of the
+ * author whose books share the queue (`ownerFrom`: other book ids; the first with a submission names the owner).
+ */
+async function classicForRedo(bookId: string, ownerFrom: string[]) {
+  const book = catalogAccess ? await catalogAccess.get(bookId) : null;
+  if (!book || !(book.genres ?? []).includes(FREE_CLASSICS_GENRE)) return null;
+  for (const other of ownerFrom.filter((b) => /^atlas-ebook-[0-9a-f]{8}$/.test(b) && b !== bookId).slice(0, 20)) {
+    const s = await submissionForBook(other);
+    if (s) return { title: book.title, owner_id: s.owner_id };
+  }
+  throw new NarrationError('Put one of your own books in the same queue, so the free classic goes on your list.', 422);
+}
+
+export async function createRedo(bookId: string, ownerFrom: string[] = []): Promise<Narration> {
   if (!/^atlas-ebook-[0-9a-f]{8}$/.test(bookId)) throw new NarrationError('Book not found.', 404);
   const all = await forBook(bookId);
   // A redo paused on the computer (released as 'failed') is continued, not planned again.
@@ -345,7 +360,8 @@ export async function createRedo(bookId: string): Promise<Narration> {
   const open = all.find((n, i) => ['approved', 'running', 'paid'].includes(n.status) || (n.status === 'failed' && n.decided_by === 'local-redo' && (lastDone < 0 || i < lastDone)));
   if (open) return open;
   const submission = await submissionForBook(bookId);
-  if (!submission) throw new NarrationError('Book not found.', 404);
+  const source = submission ? { title: submission.data.intake.title, owner_id: submission.owner_id } : await classicForRedo(bookId, ownerFrom);
+  if (!source) throw new NarrationError('Book not found.', 404);
   const { chapters } = await bookContent(bookId);
   const segments = planSegments(chapters as unknown as Chapter[]);
   if (!segments.length) throw new NarrationError('This book has no text to narrate.', 422);
@@ -353,7 +369,7 @@ export async function createRedo(bookId: string): Promise<Narration> {
   const previous = all.find((n) => n.status === 'done');
   const now = new Date().toISOString();
   const n: Narration = {
-    id: randomUUID(), book_id: bookId, owner_id: previous?.owner_id ?? submission.owner_id, title: submission.data.intake.title,
+    id: randomUUID(), book_id: bookId, owner_id: previous?.owner_id ?? source.owner_id, title: source.title,
     voice: previous?.voice ?? NARRATION_VOICES[0]!, status: 'approved', price_cents: 0, words, estimate_micros: 0, spent_micros: 0,
     segments, done: 0, total: segments.length, seconds: 0, checkout_session_id: null, payment_intent_id: null,
     // A lease from the start: no cloud step or stalled-chain recovery takes it before the computer claims it.
