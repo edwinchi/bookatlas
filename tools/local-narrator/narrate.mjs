@@ -7,6 +7,7 @@
 //   npm run list                      the narrations you can take
 //   npm run sample -- --voice af_heart     hear a voice (writes sample-af_heart.mp3)
 //   npm run narrate -- --narration <id> [--voice af_heart] [--from-start] [--parts 20]
+//   npm run narrate -- --redo atlas-ebook-xxxxxxxx,atlas-ebook-yyyyyyyy [--voice af_heart]   record published books again
 //        [--dialogue-voice bf_emma] [--cast "Kofi=am_michael,Lina=bf_isabella"]   a voice per character (voices.mjs)
 //   npm run samples                   a real audio sample for every English book that has none yet
 //
@@ -302,12 +303,28 @@ async function list() {
   console.log('\nThen: npm run narrate -- --narration <id> --voice af_heart' + (narrations.some((n) => n.otherParts) ? ' --from-start   (one voice for the whole book)' : ''));
 }
 
-async function narrate() {
-  const id = String(opts.narration ?? opts._[0] ?? '');
-  if (!/^[0-9a-f-]{36}$/.test(id)) { console.error('Give the narration: --narration <id> (see npm run list).'); process.exit(2); }
+// Owner request 2026-12-22: record published books again under docs/audiobook-manuscript-rules.md, one after another.
+// The current audiobook stays live until the new recording is finished. Run the same command again to continue.
+async function redo() {
+  const books = String(opts.redo).split(',').map((b) => b.trim()).filter(Boolean);
+  if (!books.length || books.some((b) => !/^atlas-ebook-[0-9a-f]{8}$/.test(b))) { console.error('Give the books: --redo atlas-ebook-xxxxxxxx,atlas-ebook-yyyyyyyy'); process.exit(2); }
+  for (const book of books) {
+    console.log(`\n==== ${book} ${new Date().toISOString()}`);
+    const finished = await narrate(book);
+    if (!finished) return;
+  }
+  console.log('\nAll books were recorded again.');
+}
+
+async function narrate(redoBook) {
+  let id = String(opts.narration ?? opts._[0] ?? '');
+  if (!redoBook && !/^[0-9a-f-]{36}$/.test(id)) { console.error('Give the narration: --narration <id> (see npm run list).'); process.exit(2); }
   const limit = opts.parts ? Number(opts.parts) : Infinity;
   await voiceModel();
-  const claim = await api(`/api/internal/narration/local/${id}/claim`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ voice, fromStart: opts['from-start'] === true }) });
+  const claim = redoBook
+    ? await api(`/api/internal/narration/local/redo/${redoBook}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ voice }) })
+    : await api(`/api/internal/narration/local/${id}/claim`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ voice, fromStart: opts['from-start'] === true }) });
+  if (redoBook) { id = claim.id; console.log(`${claim.title} (narration ${id})`); }
   let lease = claim.leaseToken;
   let next = claim.next;
   console.log(`Narrating with ${VOICES[voice]}: ${claim.total} parts${next ? `, starting at part ${next.n + 1}` : ''}. Ctrl+C stops after the current part.`);
@@ -332,11 +349,12 @@ async function narrate() {
     if (seconds <= 1.05) console.log(`   (almost no words, recorded as a short pause: ${JSON.stringify(next.text.slice(0, 80))})`);
     next = r.next;
   }
-  if (!next) { console.log(`Done: the audiobook is live on BooksAtlas (${minutes(audioSeconds)} recorded this run).`); return; }
+  if (!next) { console.log(`Done: the audiobook is live on BooksAtlas (${minutes(audioSeconds)} recorded this run).`); return true; }
   await api(`/api/internal/narration/local/${id}/release`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ leaseToken: lease }) }).catch(() => undefined);
   console.log(`Paused after part ${next.n} of ${claim.total}. Run the same command again to continue.`);
+  return false;
 }
 
-const command = opts.sample ? sample : opts.young ? young : opts.list ? list : opts.samples ? samples : narrate;
+const command = opts.sample ? sample : opts.young ? young : opts.list ? list : opts.samples ? samples : opts.redo ? redo : () => narrate();
 if (command !== sample && command !== young && !token) { console.error('NARRATION_WORKER_TOKEN is missing: add it to .env.local (the same value as in Vercel).'); process.exit(2); }
 command().catch((e) => { console.error(`Stopped: ${e.message}`); process.exit(1); });

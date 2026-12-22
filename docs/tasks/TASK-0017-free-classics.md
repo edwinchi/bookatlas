@@ -67,3 +67,12 @@ The owner asked to add the free ebooks and audiobooks listed on studentchat.cc/t
 
 - LibriVox human-read audiobooks for the classics that have one (public domain, hosted on archive.org).
 - Books over 4.2 MB of text (Complete Shakespeare, Casanova's memoirs, possibly Les Misérables and Montaigne) need the reader to load a book in parts.
+
+## Fix: long books (2026-12-22)
+
+The Complete Works of William Shakespeare (5.2 MB of text) and The Memoirs of Jacques Casanova (6.5 MB) were refused because the reader received a whole book in one response, and Vercel caps responses at 4.5 MB.
+
+- `GET /api/reader/catalog/:id/content?from=N` now returns the chapters from N that fit in 3.5 MB, plus `next`, the index where the following piece starts (`contentPiece`). Without `from` it returns the whole book as before, for readers still running an older page.
+- `ebookApi.readerContent` fetches the pieces in turn and joins them, so the reader, the offline copy and class quizzes get the whole book.
+- The import limit is now 20 MB of text. Storage and narration read the stored file directly, so they never had the 4.5 MB limit.
+- Tests: `ebookPrep/contentPiece.test.ts`.

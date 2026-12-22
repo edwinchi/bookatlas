@@ -10,7 +10,7 @@ import { audioKey, validAudioKey } from './audioKey.js';
 import { PrepError } from '../ebookPrep/archive.js';
 import { PaymentError } from '../payments/purchases.js';
 import { confirmCheckout } from '../payments/checkout.js';
-import { NarrationError, decide, getNarration, listNarrations, narrationsDue, order, quote, readerManifest, readerSegment, readerStreamParts, streamPlan, STREAM_CHUNK, setAudioPrice, step, summary, voiceSample } from './service.js';
+import { NarrationError, createRedo, decide, getNarration, listNarrations, narrationsDue, order, quote, readerManifest, readerSegment, readerStreamParts, streamPlan, STREAM_CHUNK, setAudioPrice, step, summary, voiceSample } from './service.js';
 import { audioAccess } from './edition.js';
 import { MAX_PART_BYTES, claimLocal, openForLocal, releaseLocal, uploadLocalPart, workerAllowed } from './local.js';
 
@@ -124,6 +124,14 @@ export function mountNarration(app: Express, findBook: (id: string) => Promise<B
     worker(req);
     res.setHeader('Cache-Control', 'no-store');
     res.json({ narrations: await openForLocal() });
+  }));
+  // Owner request 2026-12-22: record a published book again under the audiobook rules; the old audiobook stays live
+  // until the new one is finished. Plans a fresh narration (or reuses an open one) and claims it from part 1.
+  app.post('/api/internal/narration/local/redo/:bookId', json, guarded(async (req, res) => {
+    worker(req);
+    const n = await createRedo(String(req.params.bookId));
+    // Run again after a pause: continue where it stopped; a new redo starts from part 1.
+    res.json({ id: n.id, title: n.title, ...(await claimLocal(n.id, String(req.body?.voice ?? ''), n.done === 0)) });
   }));
   app.post('/api/internal/narration/local/:id/claim', json, guarded(async (req, res) => {
     worker(req);

@@ -25,8 +25,8 @@ const MIRROR = 'https://gutenberg.pglaf.org/cache/epub';
 const HEADERS = { 'user-agent': 'BooksAtlas/1.0 (public-domain classics; https://booksatlas.app)' };
 /** The illustrated edition up to this size; the text edition (which has the cover too) for larger ones. */
 const MAX_ILLUSTRATED_BYTES = 6 * 1024 * 1024;
-/** The reader sends a whole book in one response and Vercel caps responses at 4.5 MB. */
-export const MAX_CONTENT_BYTES = 4.2 * 1024 * 1024;
+/** The reader now receives a long book in pieces (CONTENT_PIECE_BYTES), so only very large books are refused. */
+export const MAX_CONTENT_BYTES = 20 * 1024 * 1024;
 const MIN_WORDS = 1000;
 
 export class ClassicImportError extends Error {}
@@ -251,7 +251,7 @@ export async function prepareClassic(classic: FreeClassic, original: Uint8Array)
   const imageTypes = Object.fromEntries(content.images.map((img) => [img.name, img.contentType]));
   const contentJson = JSON.stringify({ chapters: content.chapters, imageTypes });
   if (Buffer.byteLength(contentJson) > MAX_CONTENT_BYTES) {
-    throw new ClassicImportError(`Too long for the reader to send in one piece (${(Buffer.byteLength(contentJson) / 1048576).toFixed(1)} MB of text).`);
+    throw new ClassicImportError(`Too long to publish (${(Buffer.byteLength(contentJson) / 1048576).toFixed(1)} MB of text).`);
   }
   return { id: classicBookId(classic.gutenberg), content, cover: coverJpeg(original), words, contentJson };
 }

@@ -23,6 +23,13 @@ Records a BooksAtlas audiobook on your own computer with [Kokoro-82M](https://hu
    - Add `--from-start` if some parts were already recorded in another voice, so the whole book is in one voice.
    - `--parts 20` records only 20 parts this run.
 
+### Record published books again
+
+`npm run narrate -- --redo atlas-ebook-xxxxxxxx,atlas-ebook-yyyyyyyy --voice af_heart` records the books again, one after another, from the book's current text and following [the audiobook rules](../../docs/audiobook-manuscript-rules.md).
+
+- The current audiobook stays live until the new recording's last part is uploaded; then readers hear the new one.
+- Run the same command again after stopping: it continues where it stopped.
+
 Stopping:
 - Ctrl+C stops after the current part.
 - Run the same command again to continue.

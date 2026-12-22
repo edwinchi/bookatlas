@@ -114,6 +114,8 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   if (method === 'PUT' && /^\/api\/internal\/narration\/local\/samples\/[\w.-]{1,120}$/.test(normalized)) return 'self-service';
   if (method === 'GET' && normalized === '/api/internal/narration/local') return 'self-service';
   if (method === 'POST' && /^\/api\/internal\/narration\/local\/[0-9a-f-]{36}\/(?:claim|release)$/.test(normalized)) return 'self-service';
+  // Record a published book again (2026-12-22); the route checks NARRATION_WORKER_TOKEN.
+  if (method === 'POST' && /^\/api\/internal\/narration\/local\/redo\/atlas-ebook-[0-9a-f]{8}$/.test(normalized)) return 'self-service';
   if (method === 'PUT' && /^\/api\/internal\/narration\/local\/[0-9a-f-]{36}\/parts\/\d{1,5}$/.test(normalized)) return 'self-service';
   if (method === 'GET' && /^\/api\/reader\/catalog\/[^/]+\/narration(?:\/\d+|\/stream\/\d+)?$/.test(normalized)) return 'self-service';
   if (method === 'GET' && /^\/api\/invoices(?:\/\d+)?$/.test(normalized)) return 'reader';

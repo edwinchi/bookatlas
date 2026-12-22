@@ -231,7 +231,9 @@ export function mountEbookPrep(app: Express, onPublished: (book: Book, categorie
   app.get('/api/reader/catalog/:bookId/content', guarded(async (req, res) => {
     const id = String(req.params.bookId);
     res.setHeader('Cache-Control', 'private, no-store');
-    res.json(await readableContent(id, req.bookatlasIdentity, await priceOf(id)));
+    const raw = req.query.from;
+    const from = typeof raw === 'string' && /^\d{1,6}$/.test(raw) ? Number(raw) : undefined;
+    res.json(await readableContent(id, req.bookatlasIdentity, await priceOf(id), from));
   }));
   app.get('/api/reader/catalog/:bookId/images/:name', guarded(async (req, res) => {
     const id = String(req.params.bookId);

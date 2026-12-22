@@ -36,3 +36,13 @@ The owner's rules: [docs/audiobook-manuscript-rules.md](../audiobook-manuscript-
 
 - `narration/speakable.test.ts` (6 tests): the §1/§2 symbols and markers, §3 instruction lines, §4 conversions in English, Dutch and French, punctuation and numbers kept, no English words without a known language, and the studio narration's actual text for a chapter (title read, separator and instruction skipped, `$5 &` → "5 dollars and", footnote and URL removed).
 - Full suite 362 tests, typecheck clean, API and web builds pass.
+
+## Recording published books again (2026-12-22)
+
+Owner request: replace the audiobooks recorded before the rules with new ones that follow them.
+
+- `POST /api/internal/narration/local/redo/:bookId` (narrator computer, NARRATION_WORKER_TOKEN) plans a fresh narration from the book's current text and claims it for the computer from part 1. If a redo is already open, it continues from where it stopped.
+- The finished audiobook stays live while the new one is recorded. Readers hear the newest finished narration, so the new one replaces the old when its last part is uploaded.
+- Spending is not possible: the redo is held by the computer from the start (`local:` lease, which the cloud step skips), and its cloud budget is 0.
+- `npm run narrate -- --redo <bookId>,<bookId>` records the books one after another.
+- The old recordings' files stay in storage. They can be removed later, after the owner approves (a Level 3 deletion).

@@ -332,6 +332,38 @@ export async function order(who: Identity, bookId: string, voice: unknown, appUr
   return { url: checkout.url };
 }
 
+/**
+ * Owner request 2026-12-22: record a published book again (on the owner's computer, which claims it at once, so the
+ * cloud voice never spends on it). The finished audiobook stays live until the new one's last part is uploaded;
+ * readers then hear the newest finished narration (finishedForBook).
+ */
+export async function createRedo(bookId: string): Promise<Narration> {
+  if (!/^atlas-ebook-[0-9a-f]{8}$/.test(bookId)) throw new NarrationError('Book not found.', 404);
+  const all = await forBook(bookId);
+  const open = all.find((n) => ['approved', 'running', 'paid'].includes(n.status));
+  if (open) return open;
+  const submission = await submissionForBook(bookId);
+  if (!submission) throw new NarrationError('Book not found.', 404);
+  const { chapters } = await bookContent(bookId);
+  const segments = planSegments(chapters as unknown as Chapter[]);
+  if (!segments.length) throw new NarrationError('This book has no text to narrate.', 422);
+  const words = wordCount(chapters as unknown as Chapter[]);
+  const previous = all.find((n) => n.status === 'done');
+  const now = new Date().toISOString();
+  const n: Narration = {
+    id: randomUUID(), book_id: bookId, owner_id: previous?.owner_id ?? submission.owner_id, title: submission.data.intake.title,
+    voice: previous?.voice ?? NARRATION_VOICES[0]!, status: 'approved', price_cents: 0, words, estimate_micros: 0, spent_micros: 0,
+    segments, done: 0, total: segments.length, seconds: 0, checkout_session_id: null, payment_intent_id: null,
+    // A lease from the start: no cloud step or stalled-chain recovery takes it before the computer claims it.
+    lease_token: 'local:redo', lease_until: new Date(Date.now() + 10 * 60_000).toISOString(),
+    error: 'Being recorded again on the owner\u2019s computer; the current audiobook stays live until it is finished.',
+    decided_by: 'local-redo', decided_at: now, created_at: now, updated_at: now,
+  };
+  await insert(n);
+  logger.info({ event: 'narration.redo', narration: n.id, book: bookId, parts: n.total }, 'Audiobook redo planned');
+  return n;
+}
+
 // Registered with payments: a paid narration checkout marks the order paid and issues a 21% VAT invoice.
 setNarrationPaidHandler(async (paid) => {
   const n = await getNarration(paid.narrationId);

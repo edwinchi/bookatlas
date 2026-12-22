@@ -455,10 +455,30 @@ export async function readerAccess(id: string, who: Identity | undefined, price:
   return authors.get(id) === who.id ? 'full' : 'preview';
 }
 
-export async function readableContent(id: string, who: Identity | undefined, price: number | undefined) {
+/** A response must stay under Vercel's 4.5 MB, so a long book is sent in pieces of at most this much text. */
+export const CONTENT_PIECE_BYTES = 3.5 * 1024 * 1024;
+
+/** The chapters from `from` that fit in one piece (always at least one), and where the next piece starts. */
+export function contentPiece<T>(chapters: T[], from: number, budget = CONTENT_PIECE_BYTES): { chapters: T[]; next: number | null } {
+  const out: T[] = [];
+  let bytes = 0;
+  let i = Math.max(0, from);
+  for (; i < chapters.length; i++) {
+    const size = Buffer.byteLength(JSON.stringify(chapters[i]));
+    if (out.length && bytes + size > budget) break;
+    out.push(chapters[i]!);
+    bytes += size;
+  }
+  return { chapters: out, next: i < chapters.length ? i : null };
+}
+
+/** Without `from` the whole book (older readers); with it, one piece and the index of the next (2026-12-22). */
+export async function readableContent(id: string, who: Identity | undefined, price: number | undefined, from?: number) {
   const { chapters } = await bookContent(id);
   const access = await readerAccess(id, who, price);
-  return { access, chapters: access === 'full' ? chapters : previewChapters(chapters) };
+  const visible = access === 'full' ? chapters : previewChapters(chapters);
+  if (from === undefined) return { access, chapters: visible };
+  return { access, ...contentPiece(visible, from) };
 }
 
 export async function bookImage(id: string, name: string, who: Identity | undefined, price: number | undefined) {

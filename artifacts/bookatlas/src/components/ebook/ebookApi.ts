@@ -410,7 +410,19 @@ export function useEbookApi() {
     // The whole audiobook from a part as one stream, so playback continues with the phone locked (2026-11-26).
     narrationStreamUrl: (bookId: string, from: number, key?: string) => `/api/reader/catalog/${encodeURIComponent(bookId)}/narration/stream/${from}${key ? `?k=${encodeURIComponent(key)}` : ''}`,
     narrationAudioUrl: (bookId: string, n: number, key?: string) => `/api/reader/catalog/${encodeURIComponent(bookId)}/narration/${n}${key ? `?k=${encodeURIComponent(key)}` : ''}`,
-    readerContent: (bookId: string) => json<{ chapters: import('../../types').Chapter[]; access: 'full' | 'preview' }>(`/api/reader/catalog/${bookId}/content`),
+    // A long book arrives in pieces (each response must stay under 4.5 MB); they are joined here (2026-12-22).
+    async readerContent(bookId: string) {
+      type Piece = { chapters: import('../../types').Chapter[]; access: 'full' | 'preview'; next?: number | null };
+      const first = await json<Piece>(`/api/reader/catalog/${bookId}/content?from=0`);
+      const chapters = [...first.chapters];
+      for (let next = first.next ?? null, guard = 0; next !== null && guard < 50; guard++) {
+        const piece = await json<Piece>(`/api/reader/catalog/${bookId}/content?from=${next}`);
+        if (!piece.chapters.length) break;
+        chapters.push(...piece.chapters);
+        next = piece.next ?? null;
+      }
+      return { chapters, access: first.access };
+    },
     async readerImage(bookId: string, name: string) {
       try { return URL.createObjectURL(await this.readerImageBlob(bookId, name)); } catch (e) {
         // Offline reading (phase 11): the picture saved with the book on this device.
