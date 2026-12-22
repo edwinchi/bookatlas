@@ -340,7 +340,9 @@ export async function order(who: Identity, bookId: string, voice: unknown, appUr
 export async function createRedo(bookId: string): Promise<Narration> {
   if (!/^atlas-ebook-[0-9a-f]{8}$/.test(bookId)) throw new NarrationError('Book not found.', 404);
   const all = await forBook(bookId);
-  const open = all.find((n) => ['approved', 'running', 'paid'].includes(n.status));
+  // A redo paused on the computer (released as 'failed') is continued, not planned again.
+  const lastDone = all.findIndex((n) => n.status === 'done');
+  const open = all.find((n, i) => ['approved', 'running', 'paid'].includes(n.status) || (n.status === 'failed' && n.decided_by === 'local-redo' && (lastDone < 0 || i < lastDone)));
   if (open) return open;
   const submission = await submissionForBook(bookId);
   if (!submission) throw new NarrationError('Book not found.', 404);
