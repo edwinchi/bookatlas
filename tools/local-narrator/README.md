@@ -15,6 +15,17 @@ Records a BooksAtlas audiobook on your own computer with [Kokoro-82M](https://hu
 3. In this folder, run `npm install`.
 4. Run `npm run sample -- --voice af_heart` and listen to `sample-af_heart.mp3`. The first run downloads the voice model (about 90 MB).
 
+## The narrator app
+
+Double-click **BooksAtlas Narrator** on the desktop (or `BooksAtlas Narrator.cmd` here, or `npm run app`). A page opens at http://127.0.0.1:4317 showing:
+
+- the book being recorded, with its progress bar, time left, speed and the audio recorded so far;
+- the list of books to record, with a progress bar for each. Find a published book to add it, or remove one;
+- the voice, and the latest activity from the log;
+- **Start**, and **Pause after this part**.
+
+A recording keeps going when the page or the app window is closed; open the app again to follow it. The app is reachable from this computer only.
+
 ## Narrate a book
 
 1. Order the narration for the book in Publish → Natural audiobook, as an administrator (free).

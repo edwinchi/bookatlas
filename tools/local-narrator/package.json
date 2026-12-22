@@ -10,7 +10,8 @@
     "narrate": "node narrate.mjs",
     "sample": "node narrate.mjs --sample",
     "samples": "node narrate.mjs --samples",
-    "young": "node narrate.mjs --young"
+    "young": "node narrate.mjs --young",
+    "app": "node gui.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BooksAtlas Narrator</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --brand:#4f46e5; --brand-soft:#eef2ff; --amber:#d97706; --ok:#047857; --bad:#be123c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#f8fafc; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 28px; background:#fff; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font:700 20px/1.2 Georgia, "Times New Roman", serif; }
+  h1 small { display:block; font:400 13px system-ui, sans-serif; color:var(--muted); margin-top:2px; }
+  main { max-width:980px; margin:0 auto; padding:24px 20px 48px; display:grid; gap:18px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .card h2 { margin:0 0 12px; font:700 16px Georgia, serif; }
+  .pill { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:4px 12px; font-weight:600; font-size:12px; }
+  .pill.rec { background:#fef3c7; color:#92400e; } .pill.idle { background:#f1f5f9; color:#334155; } .pill.done { background:#ecfdf5; color:var(--ok); }
+  .dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .rec .dot { animation:pulse 1.4s infinite; } @keyframes pulse { 50% { opacity:.25; } }
+  .row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+  .btn { border:0; border-radius:10px; padding:9px 16px; font:600 14px system-ui, sans-serif; cursor:pointer; }
+  .btn.primary { background:var(--brand); color:#fff; } .btn.primary:hover { background:#4338ca; }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); } .btn.ghost:hover { background:#f8fafc; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .big { font:700 34px/1 Georgia, serif; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .bar { height:10px; background:#e2e8f0; border-radius:999px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:linear-gradient(90deg, var(--brand), #818cf8); border-radius:999px; transition:width .6s; }
+  .bar.ok > i { background:var(--ok); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-top:16px; }
+  .stat { background:#f8fafc; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .stat b { display:block; font-size:18px; }
+  ol.queue { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  ol.queue li { border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:grid; gap:8px; }
+  ol.queue li.current { border-color:#c7d2fe; background:var(--brand-soft); }
+  .title { font-weight:600; }
+  .x { background:none; border:0; color:var(--muted); cursor:pointer; font-size:12px; }
+  .x:hover { color:var(--bad); }
+  .voices { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:6px 14px; }
+  .voices label { display:flex; gap:8px; align-items:center; cursor:pointer; }
+  input[type=search] { width:100%; border:1px solid var(--line); border-radius:10px; padding:9px 12px; font:inherit; }
+  .results { display:grid; gap:6px; margin-top:10px; }
+  .results button { text-align:left; display:flex; justify-content:space-between; gap:8px; width:100%; background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; font:inherit; }
+  .results button:hover { background:#f8fafc; }
+  pre { margin:0; background:#0f172a; color:#cbd5e1; border-radius:12px; padding:14px; font:12px/1.6 ui-monospace, Consolas, monospace; overflow:auto; max-height:260px; white-space:pre-wrap; }
+  .note { border-radius:10px; padding:10px 12px; background:#fffbeb; color:#92400e; border:1px solid #fde68a; }
+  .error { border-radius:10px; padding:10px 12px; background:#fff1f2; color:var(--bad); border:1px solid #fecdd3; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>BooksAtlas Narrator<small>Free Kokoro voice on this computer · follows the audiobook rules</small></h1>
+  <span id="pill" class="pill idle"><span class="dot"></span><span id="pillText">Loading…</span></span>
+</header>
+<main>
+  <div id="error" class="error" role="alert" hidden></div>
+  <div id="outside" class="note" hidden>A recording started outside this app is running. Its progress shows here; to pause it, close its window ("BooksAtlas audiobook recording") and press Start here to continue it.</div>
+
+  <section class="card" aria-labelledby="now">
+    <div class="row">
+      <h2 id="now" style="margin:0">Now recording</h2>
+      <div class="row">
+        <button id="pause" class="btn ghost" type="button">Pause after this part</button>
+        <button id="start" class="btn primary" type="button">Start</button>
+      </div>
+    </div>
+    <p id="nowTitle" class="title" style="margin:14px 0 6px">—</p>
+    <div class="row" style="margin-bottom:8px"><span id="nowParts" class="muted"></span><span id="nowPercent" class="big">0%</span></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="nowBar"><i style="width:0"></i></div>
+    <div class="stats">
+      <div class="stat"><span class="muted small">Time left (this book)</span><b id="left">—</b></div>
+      <div class="stat"><span class="muted small">Speed</span><b id="speed">—</b></div>
+      <div class="stat"><span class="muted small">Audio recorded</span><b id="audio">—</b></div>
+      <div class="stat"><span class="muted small">Books</span><b id="booksCount">—</b></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="q">
+    <h2 id="q">Books to record</h2>
+    <p class="muted small" style="margin-top:-6px">Recorded in this order. A book's current audiobook stays live until its new recording is finished.</p>
+    <ol id="queue" class="queue"></ol>
+    <div style="margin-top:14px">
+      <input id="search" type="search" placeholder="Find a published book by title or author…" aria-label="Find a book">
+      <div id="results" class="results"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="v">
+    <h2 id="v">Voice</h2>
+    <p class="muted small" style="margin-top:-6px">One voice for the whole book. Changing it applies to books not started yet.</p>
+    <div id="voices" class="voices"></div>
+  </section>
+
+  <section class="card" aria-labelledby="l">
+    <h2 id="l">Activity</h2>
+    <pre id="log">…</pre>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let current = null;
+const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Failed'); return j; });
+const hm = (s) => { if (!Number.isFinite(s)) return '—'; const m = Math.round(s / 60); if (m < 60) return m + ' min'; const h = Math.floor(m / 60); return h >= 48 ? `${Math.floor(h / 24)} d ${h % 24} h` : `${h} h ${m % 60} min`; };
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function showError(msg) { $('error').hidden = !msg; $('error').textContent = msg || ''; }
+
+function render(s) {
+  current = s;
+  showError(s.error || (!s.configured ? 'NARRATION_WORKER_TOKEN is missing from .env.local.' : ''));
+  const active = s.running || s.outsideApp;
+  $('pill').className = 'pill ' + (active ? 'rec' : s.status?.state === 'finished' ? 'done' : 'idle');
+  $('pillText').textContent = active ? (s.pausing ? 'Pausing after this part' : 'Recording') : s.status?.state === 'finished' ? 'All books recorded' : s.status?.state === 'paused' ? 'Paused' : 'Not recording';
+  $('outside').hidden = !s.outsideApp;
+  $('start').disabled = active || !s.settings.books.length;
+  $('pause').disabled = !s.running || s.pausing;
+
+  // The current book: from the narrator's status file, or the log for a run started outside the app.
+  const st = s.status || {};
+  let done = st.done, total = st.total, title = st.title, left = st.leftSeconds, speed = st.speed;
+  const last = [...s.log].reverse().find((l) => /^Part \d+\/\d+/.test(l));
+  if (s.outsideApp && last) {
+    const m = /^Part (\d+)\/(\d+).*?about (.+?) left/.exec(last);
+    if (m) { done = +m[1]; total = +m[2]; left = null; $('left').textContent = m[3]; }
+    const t = [...s.log].reverse().find((l) => /\(narration [0-9a-f-]{36}\)$/.test(l));
+    if (t) title = t.replace(/ \(narration .*$/, '');
+  }
+  const open = s.narrations.find((n) => n.status === 'running' && (!st.narration || n.id === st.narration)) || s.narrations.find((n) => n.status === 'running');
+  if (open) { done = open.done; total = open.total; title = title || open.title; }
+  const pct = total ? Math.floor((done / total) * 100) : 0;
+  $('nowTitle').textContent = title || (active ? 'Starting…' : 'Nothing is being recorded');
+  $('nowParts').textContent = total ? `Part ${done} of ${total}` : '';
+  $('nowPercent').textContent = pct + '%';
+  $('nowBar').setAttribute('aria-valuenow', pct);
+  $('nowBar').firstElementChild.style.width = pct + '%';
+  if (!s.outsideApp) $('left').textContent = left != null ? hm(left) : '—';
+  $('speed').textContent = speed ? `${speed.toFixed(2)}× real time` : '—';
+  $('audio').textContent = s.recordedSeconds ? hm(s.recordedSeconds) : '—';
+
+  // The queue.
+  const books = s.settings.books;
+  const idx = st.books ? st.books.indexOf(st.book) : -1;
+  $('booksCount').textContent = books.length ? `${Math.max(0, idx) + (active ? 1 : 0)} of ${books.length}` : '0';
+  $('queue').innerHTML = books.map((id, i) => {
+    // The newest open narration of the book (a paused test run may still be listed below it).
+    const n = s.narrations.find((x) => x.bookId === id && ['running', 'approved'].includes(x.status)) || s.narrations.find((x) => x.bookId === id && x.status === 'failed');
+    const isCurrent = active && (st.book === id || (s.outsideApp && n?.status === 'running'));
+    const finished = st.books && st.books.includes(id) && idx > st.books.indexOf(id) || (st.state === 'finished' && st.books?.includes(id));
+    const p = n && n.total ? Math.floor((n.done / n.total) * 100) : finished ? 100 : 0;
+    const label = finished ? 'Recorded · live' : isCurrent ? `Recording · part ${n?.done ?? done ?? 0} of ${n?.total ?? total ?? '…'}` : n?.status === 'failed' ? `Paused · part ${n.done} of ${n.total}` : 'Waiting';
+    return `<li class="${isCurrent ? 'current' : ''}"><div class="row"><span><span class="muted">${i + 1}.</span> <span class="title">${esc(s.settings.titles[id] || n?.title || id)}</span></span>
+      <span class="row"><span class="muted small">${label}</span>${active ? '' : `<button class="x" data-remove="${id}" type="button" aria-label="Remove">Remove</button>`}</span></div>
+      <div class="bar ${finished ? 'ok' : ''}"><i style="width:${p}%"></i></div></li>`;
+  }).join('') || '<li class="muted">No books yet. Find one below.</li>';
+
+  // Voices.
+  if (!$('voices').dataset.ready) {
+    $('voices').innerHTML = Object.entries(s.voices).map(([k, v]) => `<label><input type="radio" name="voice" value="${k}"> ${esc(v)}</label>`).join('');
+    $('voices').dataset.ready = '1';
+  }
+  for (const r of document.querySelectorAll('input[name=voice]')) { r.checked = r.value === s.settings.voice; r.disabled = active; }
+  const log = $('log'); const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+  log.textContent = s.log.join('\n') || 'Nothing recorded yet.';
+  if (atEnd || !log.dataset.seen) { log.scrollTop = log.scrollHeight; log.dataset.seen = '1'; }
+}
+
+async function refresh() { try { render(await (await fetch('/api/state')).json()); } catch { showError('The narrator app stopped. Open it again from the desktop icon.'); } }
+async function save(patch) { await post('/api/settings', { ...current.settings, ...patch }); await refresh(); }
+
+$('start').onclick = async () => { $('start').disabled = true; try { await post('/api/start'); } catch (e) { showError(e.message); } setTimeout(refresh, 1500); };
+$('pause').onclick = async () => { try { await post('/api/pause'); } catch (e) { showError(e.message); } refresh(); };
+document.addEventListener('change', (e) => { if (e.target.name === 'voice') save({ voice: e.target.value }); });
+document.addEventListener('click', (e) => {
+  const id = e.target.dataset?.remove;
+  if (id) save({ books: current.settings.books.filter((b) => b !== id) });
+  const add = e.target.closest?.('[data-add]');
+  if (add) { const { add: bid, title } = add.dataset; save({ books: [...new Set([...current.settings.books, bid])], titles: { ...current.settings.titles, [bid]: title } }); $('results').innerHTML = ''; $('search').value = ''; }
+});
+let timer;
+$('search').oninput = () => {
+  clearTimeout(timer);
+  const q = $('search').value.trim();
+  if (q.length < 2) { $('results').innerHTML = ''; return; }
+  timer = setTimeout(async () => {
+    const { books } = await (await fetch('/api/books?q=' + encodeURIComponent(q))).json();
+    $('results').innerHTML = books.length ? books.map((b) => `<button type="button" data-add="${b.id}" data-title="${esc(b.title)}"><span><b>${esc(b.title)}</b> <span class="muted">· ${esc(b.author)}</span></span><span class="muted small">${current.settings.books.includes(b.id) ? 'In the list' : 'Add'}</span></button>`).join('') : '<p class="muted small">No published books found.</p>';
+  }, 300);
+};
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

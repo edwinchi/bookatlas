@@ -56,6 +56,11 @@ function args(argv) {
   return out;
 }
 const opts = args(process.argv.slice(2));
+// The narrator app (gui.mjs, 2026-12-22): it asks for a stop with this file and reads progress from the status file.
+const STOP_FILE = join(here, 'stop.request');
+const STATUS_FILE = join(here, 'status.json');
+function writeStatus(status) { try { writeFileSync(STATUS_FILE, JSON.stringify({ ...status, pid: process.pid, at: new Date().toISOString() })); } catch { /* the app is optional */ } }
+function stopRequested() { if (!existsSync(STOP_FILE)) return false; try { rmSync(STOP_FILE); } catch { /* already gone */ } return true; }
 const settings = env();
 const base = String(opts.url ?? settings.BOOKSATLAS_URL ?? 'https://booksatlas.app').replace(/\/+$/, '');
 const token = settings.NARRATION_WORKER_TOKEN?.trim();
@@ -309,10 +314,12 @@ async function redo() {
   const books = String(opts.redo).split(',').map((b) => b.trim()).filter(Boolean);
   if (!books.length || books.some((b) => !/^atlas-ebook-[0-9a-f]{8}$/.test(b))) { console.error('Give the books: --redo atlas-ebook-xxxxxxxx,atlas-ebook-yyyyyyyy'); process.exit(2); }
   for (const book of books) {
+    if (stopRequested()) { writeStatus({ state: 'paused', books }); console.log('Paused before the next book.'); return; }
     console.log(`\n==== ${book} ${new Date().toISOString()}`);
     const finished = await narrate(book);
     if (!finished) return;
   }
+  writeStatus({ state: 'finished', books });
   console.log('\nAll books were recorded again.');
 }
 
@@ -332,6 +339,8 @@ async function narrate(redoBook) {
   process.on('SIGINT', () => { if (stopping) process.exit(130); stopping = true; console.log('\nStopping after this part… (Ctrl+C again to quit at once)'); });
   const started = Date.now();
   let audioSeconds = 0, recorded = 0;
+  const book = redoBook ?? null;
+  writeStatus({ state: 'recording', book, narration: id, title: claim.title ?? null, done: next ? next.n : claim.total, total: claim.total, speed: null, books: opts.redo ? String(opts.redo).split(',') : null });
   while (next && !stopping && recorded < limit) {
     if (!next.text.trim()) throw new Error(`part ${next.n + 1} has no text: the book changed since this narration was planned. Run again with --from-start.`);
     const t0 = Date.now();
@@ -346,11 +355,14 @@ async function narrate(redoBook) {
     const speed = audioSeconds / ((Date.now() - started) / 1000);
     const left = (r.total - r.done) * (seconds / Math.max(0.01, speed));
     console.log(`Part ${r.done}/${r.total}: ${seconds.toFixed(0)} s of audio in ${((Date.now() - t0) / 1000).toFixed(0)} s · about ${minutes(left)} left at this speed`);
+    writeStatus({ state: 'recording', book, narration: id, title: claim.title ?? null, done: r.done, total: r.total, speed, leftSeconds: Math.round(left), books: opts.redo ? String(opts.redo).split(',') : null });
+    if (stopRequested()) { stopping = true; console.log('Pause requested in the narrator app.'); }
     if (seconds <= 1.05) console.log(`   (almost no words, recorded as a short pause: ${JSON.stringify(next.text.slice(0, 80))})`);
     next = r.next;
   }
   if (!next) { console.log(`Done: the audiobook is live on BooksAtlas (${minutes(audioSeconds)} recorded this run).`); return true; }
   await api(`/api/internal/narration/local/${id}/release`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ leaseToken: lease }) }).catch(() => undefined);
+  writeStatus({ state: 'paused', book, narration: id, title: claim.title ?? null, done: next.n, total: claim.total, books: opts.redo ? String(opts.redo).split(',') : null });
   console.log(`Paused after part ${next.n} of ${claim.total}. Run the same command again to continue.`);
   return false;
 }
