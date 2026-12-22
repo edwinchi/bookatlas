@@ -3,7 +3,7 @@ import type { Chapter } from '@workspace/bookatlas-catalog/types';
 import { logger } from '../../lib/logger.js';
 import { bookContent } from '../ebookPrep/service.js';
 import { putObject } from '../ebookPrep/store.js';
-import { NarrationError, getNarration, listNarrations, segKey, update, markNarrated, bookLanguage, type Narration } from './service.js';
+import { NarrationError, getNarration, listWithFirstPart, segKey, update, markNarrated, bookLanguage, type Narration } from './service.js';
 import { planSegments, segmentText } from './plan.js';
 import { KOKORO_VOICES, LOCAL_PROVIDER } from './localVoices.js';
 import { speakableLanguage } from '@workspace/bookatlas-catalog/speakable';
@@ -32,10 +32,11 @@ export function workerAllowed(header: string | undefined): boolean {
 const OPEN = ['approved', 'running', 'failed'] as const;
 
 export async function openForLocal() {
-  const rows = await listNarrations([...OPEN]);
-  return Promise.all(rows.map(async (r) => {
-    const n = (await getNarration(r.id))!;
-    const local = n.segments.slice(0, n.done).filter((s) => (s as { provider?: string }).provider === LOCAL_PROVIDER).length;
+  // Only the first part's provider is read (2026-12-23): a narration has one voice throughout (claimLocal refuses
+  // to mix voices unless it starts again), so the first part tells which voice recorded the parts done so far.
+  const rows = await listWithFirstPart([...OPEN]);
+  return Promise.all(rows.map(async (n) => {
+    const local = n.done > 0 && n.first_provider === LOCAL_PROVIDER ? n.done : 0;
     return { id: n.id, bookId: n.book_id, title: n.title, status: n.status, done: n.done, total: n.total, localParts: local, otherParts: n.done - local, language: await bookLanguage(n.book_id) };
   }));
 }

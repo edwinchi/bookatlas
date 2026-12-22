@@ -63,7 +63,8 @@ function logTail(lines = 14) {
 let child = null;
 let narrationsCache = { at: 0, value: null, error: null };
 async function narrations() {
-  if (Date.now() - narrationsCache.at < 15_000) return narrationsCache;
+  // Once a minute is enough for the list of books (2026-12-23: every call reads the narrations table).
+  if (Date.now() - narrationsCache.at < 60_000) return narrationsCache;
   try {
     const res = await fetch(`${base}/api/internal/narration/local`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20_000) });
     const body = await res.json().catch(() => ({}));

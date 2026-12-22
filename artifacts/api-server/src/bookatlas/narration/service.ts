@@ -74,21 +74,57 @@ export async function getNarration(id: string): Promise<Narration | null> {
   if (r.error) throw new NarrationError('The narration could not be read.', 503);
   return r.data as Narration | null;
 }
-async function forBook(bookId: string): Promise<Narration[]> {
-  if (!db()) return [...memory.values()].filter((n) => n.book_id === bookId).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((n) => structuredClone(n));
-  const r = await db()!.from('narrations').select('*').eq('book_id', bookId).order('created_at', { ascending: false }).limit(20);
+/**
+ * Light reads (2026-12-23, after the database outage of 2026-12-22): a narration's part list holds one entry per part
+ * (1933 for THE COMING LIGHT), so lists and status checks read only these columns and the part list is fetched for
+ * the one narration that needs it.
+ */
+const LIGHT_COLUMNS = 'id,book_id,owner_id,title,voice,status,price_cents,words,estimate_micros,spent_micros,done,total,seconds,checkout_session_id,payment_intent_id,lease_token,lease_until,error,decided_by,decided_at,created_at,updated_at';
+export type NarrationRow = Omit<Narration, 'segments'>;
+const withoutSegments = ({ segments: _segments, ...row }: Narration): NarrationRow => row;
+/** One narration without its part list. */
+export async function getNarrationRow(id: string): Promise<NarrationRow | null> {
+  if (!db()) { const n = memory.get(id); return n ? withoutSegments(structuredClone(n)) : null; }
+  const r = await db()!.from('narrations').select(LIGHT_COLUMNS).eq('id', id).maybeSingle();
   if (r.error) throw new NarrationError('The narration could not be read.', 503);
-  return r.data as Narration[];
+  return r.data as unknown as NarrationRow | null;
+}
+async function forBook(bookId: string): Promise<NarrationRow[]> {
+  if (!db()) return [...memory.values()].filter((n) => n.book_id === bookId).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((n) => withoutSegments(structuredClone(n)));
+  const r = await db()!.from('narrations').select(LIGHT_COLUMNS).eq('book_id', bookId).order('created_at', { ascending: false }).limit(20);
+  if (r.error) throw new NarrationError('The narration could not be read.', 503);
+  return r.data as unknown as NarrationRow[];
 }
 /** The order that matters for a book: a finished or paid one before an abandoned unpaid one. */
 const PRIORITY: NarrationStatus[] = ['running', 'approved', 'paid', 'done', 'failed', 'awaiting_payment'];
-async function latestForBook(bookId: string): Promise<Narration | null> {
+async function latestForBook(bookId: string): Promise<NarrationRow | null> {
   const all = await forBook(bookId);
   for (const status of PRIORITY) { const n = all.find((x) => x.status === status); if (n) return n; }
   return null;
 }
-/** The finished narration readers hear. */
-const finishedForBook = async (bookId: string) => (await forBook(bookId)).find((n) => n.status === 'done') ?? null;
+/**
+ * The finished narration readers hear, with its part list. Kept for a minute per server instance: every reader who
+ * opens the audiobook needs it, and a finished narration only changes when a newer one replaces it.
+ */
+const FINISHED_TTL_MS = 60_000;
+const finishedCache = new Map<string, { at: number; n: Narration | null }>();
+export function forgetFinished(bookId?: string) { if (bookId) finishedCache.delete(bookId); else finishedCache.clear(); }
+async function finishedForBook(bookId: string): Promise<Narration | null> {
+  const hit = finishedCache.get(bookId);
+  if (hit && Date.now() - hit.at < FINISHED_TTL_MS) return hit.n ? structuredClone(hit.n) : null;
+  const row = (await forBook(bookId)).find((n) => n.status === 'done');
+  const n = row ? await getNarration(row.id) : null;
+  if (finishedCache.size > 20) finishedCache.delete(finishedCache.keys().next().value!);
+  finishedCache.set(bookId, { at: Date.now(), n });
+  return n ? structuredClone(n) : null;
+}
+/** Open narrations with the provider of their first part (the narrator's list): no part lists are read. */
+export async function listWithFirstPart(statuses: NarrationStatus[]): Promise<(NarrationRow & { first_provider: string | null })[]> {
+  if (!db()) return [...memory.values()].filter((n) => statuses.includes(n.status)).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((n) => ({ ...withoutSegments(structuredClone(n)), first_provider: n.segments[0]?.provider ?? null }));
+  const r = await db()!.from('narrations').select(`${LIGHT_COLUMNS},first_provider:segments->0->>provider`).in('status', statuses).order('created_at', { ascending: false }).limit(200);
+  if (r.error) throw new NarrationError('Narrations could not be read.', 503);
+  return r.data as unknown as (NarrationRow & { first_provider: string | null })[];
+}
 export async function listNarrations(statuses?: NarrationStatus[]): Promise<Narration[]> {
   if (!db()) return [...memory.values()].filter((n) => !statuses || statuses.includes(n.status)).sort((a, b) => b.created_at.localeCompare(a.created_at));
   let q = db()!.from('narrations').select('id,book_id,owner_id,title,voice,status,price_cents,words,estimate_micros,spent_micros,done,total,seconds,error,created_at,updated_at,decided_at').order('created_at', { ascending: false }).limit(200);
@@ -248,7 +284,7 @@ async function listNarrated(n: Pick<Narration, 'book_id' | 'voice' | 'seconds'> 
 }
 
 /** List the finished audiobook in the store (used by the local narrator too). */
-export const markNarrated = (n: Narration) => listNarrated(n);
+export const markNarrated = (n: Narration) => { forgetFinished(n.book_id); return listNarrated(n); };
 
 // ---------------------------------------------------------------------------------------------- author
 
@@ -269,7 +305,8 @@ export async function quote(who: Identity, bookId: string) {
   const estimate = narrationEstimate(words);
   const current = await latestForBook(bookId);
   // A finished narration: the book is listed as an audiobook and the author can sell it as an add-on.
-  const listed = current?.status === 'done' ? await listNarrated(current).catch((err) => { logger.warn({ err, event: 'narration.listing_failed' }, 'Audiobook listing failed'); return null; }) : null;
+  const finished = current?.status === 'done' ? await getNarration(current.id) : null;
+  const listed = finished ? await listNarrated(finished).catch((err) => { logger.warn({ err, event: 'narration.listing_failed' }, 'Audiobook listing failed'); return null; }) : null;
   return {
     bookId, title: submission.data.intake.title, words, priceCents: narrationPrice(words), hours: Math.round((estimate.seconds / 3600) * 10) / 10,
     // Owner decision 2026-11-15: administrators narrate any book at no charge; everyone else pays.
@@ -303,7 +340,7 @@ export async function setAudioPrice(who: Identity, bookId: string, input: unknow
   return { ebookPrice: next.price, audioPrice: price, audioPricedAt: pricedAt ?? null };
 }
 
-export const summary = (n: Narration) => ({
+export const summary = (n: NarrationRow) => ({
   id: n.id, bookId: n.book_id, title: n.title, voice: n.voice, status: n.status, priceCents: n.price_cents, words: n.words,
   done: n.done, total: n.total, seconds: Math.round(n.seconds), error: n.error, createdAt: n.created_at, updatedAt: n.updated_at,
 });
@@ -356,7 +393,7 @@ async function classicForRedo(bookId: string, ownerFrom: string[]) {
   throw new NarrationError('Put one of your own books in the same queue, so the free classic goes on your list.', 422);
 }
 
-export async function createRedo(bookId: string, ownerFrom: string[] = []): Promise<Narration> {
+export async function createRedo(bookId: string, ownerFrom: string[] = []): Promise<NarrationRow> {
   if (!/^atlas-ebook-[0-9a-f]{8}$/.test(bookId)) throw new NarrationError('Book not found.', 404);
   const all = await forBook(bookId);
   // A redo paused on the computer (released as 'failed') is continued, not planned again.

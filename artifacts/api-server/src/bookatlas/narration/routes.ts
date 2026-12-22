@@ -10,7 +10,7 @@ import { audioKey, validAudioKey } from './audioKey.js';
 import { PrepError } from '../ebookPrep/archive.js';
 import { PaymentError } from '../payments/purchases.js';
 import { confirmCheckout } from '../payments/checkout.js';
-import { NarrationError, createRedo, decide, getNarration, listNarrations, narrationsDue, order, quote, readerManifest, readerSegment, readerStreamParts, streamPlan, STREAM_CHUNK, setAudioPrice, step, summary, voiceSample } from './service.js';
+import { NarrationError, createRedo, decide, getNarration, getNarrationRow, listNarrations, narrationsDue, order, quote, readerManifest, readerSegment, readerStreamParts, streamPlan, STREAM_CHUNK, setAudioPrice, step, summary, voiceSample } from './service.js';
 import { audioAccess } from './edition.js';
 import { MAX_PART_BYTES, claimLocal, openForLocal, releaseLocal, uploadLocalPart, workerAllowed } from './local.js';
 
@@ -69,7 +69,8 @@ export function mountNarration(app: Express, findBook: (id: string) => Promise<B
 
   app.get('/api/narration/books/:bookId', guarded(async (req, res) => {
     const q = await quote(signedIn(req), String(req.params.bookId));
-    if (q.current) { const full = await getNarration(q.current.id); if (full) resumeIfStalled(full); }
+    // Only the status and lease are needed here, not the part list (2026-12-23).
+    if (q.current) { const row = await getNarrationRow(q.current.id); if (row) resumeIfStalled(row); }
     res.setHeader('Cache-Control', 'private, no-store');
     res.json(q);
   }));
