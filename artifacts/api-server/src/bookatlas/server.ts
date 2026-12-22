@@ -9,7 +9,7 @@ import { GoogleGenAI } from '@google/genai';
 import { INITIAL_BOOKS, GENRES, RECOMMENDED_BOOKS, FREE_CLASSICS, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
 import { lookupBook, recommendationFrom, RecommendationError } from './catalog/recommend.js';
 import { storeRecommendedCover } from './ebookPrep/service.js';
-import { ClassicImportError, classicBook, classicBookId, prepareClassic, storeClassic } from './ebookPrep/classics.js';
+import { ClassicImportError, classicBook, classicBookId, downloadStep, prepareClassic, storeClassic } from './ebookPrep/classics.js';
 import { isDbConfigured, bookatlasDb } from './db/supabaseClient.js';
 import * as db from './db/repository.js';
 import { generateWithOpenRouter, isOpenRouterConfigured, type AiMessage } from './ai/openrouterClient.js';
@@ -630,11 +630,18 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     const started = Date.now();
     const imported: { gutenberg: number; title: string }[] = [];
     const failed: { gutenberg: number; title: string; reason: string }[] = [];
+    let pending: { gutenberg: number; title: string; received: number; total: number } | null = null;
     for (const { c } of queue) {
-      // Start another book only early in the call: a slow download can take 30 s on its own.
+      // The function stops at 60 s: downloads get what is left of 35 s (leaving time to prepare and store the book), and a new book starts only in the first 15 s.
       if (imported.length + failed.length >= 3 || Date.now() - started > 15_000) break;
       try {
-        const prepared = await prepareClassic(c);
+        const step = await downloadStep(c.gutenberg, 35_000 - (Date.now() - started));
+        if ('pending' in step) {
+          // Still downloading (a slow mirror): the next call continues where this one stopped.
+          pending = { gutenberg: c.gutenberg, title: c.title, ...step.pending };
+          break;
+        }
+        const prepared = await prepareClassic(c, step.done);
         await storeClassic(prepared);
         const book = classicBook(c, prepared);
         await catalog.upsert([book]);
@@ -647,8 +654,8 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
         failed.push({ gutenberg: c.gutenberg, title: c.title, reason: err instanceof ClassicImportError ? err.message : 'The book could not be prepared. Try again later.' });
       }
     }
-    logger.info({ event: 'classics.import', imported: imported.length, failed: failed.length }, 'Free classics imported');
-    res.json({ imported, failed, remaining: queue.length - imported.length - failed.length });
+    logger.info({ event: 'classics.import', imported: imported.length, failed: failed.length, pending: pending?.gutenberg }, 'Free classics imported');
+    res.json({ imported, failed, pending, remaining: queue.length - imported.length - failed.length });
   });
   app.use(express.urlencoded({ extended: true, limit: '50mb' }));
   mountPublishingReadiness(app);

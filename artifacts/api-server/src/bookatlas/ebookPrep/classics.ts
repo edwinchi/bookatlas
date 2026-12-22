@@ -14,7 +14,7 @@ import { packEpub, unpackEpub } from './archive.js';
 import { PackageDocument } from './opf.js';
 import { readerContent, sampleChapters, type ReaderContent } from './content.js';
 import { decodeImage, downscale, encodeJpeg } from './images.js';
-import { putObject } from './store.js';
+import { getObject, putObject, removeObject } from './store.js';
 import { bookKey } from './service.js';
 
 /** A stable id per Gutenberg number, in the format the reader, covers and links already accept. */
@@ -23,22 +23,101 @@ export const classicBookId = (gutenberg: number) =>
 
 const MIRROR = 'https://gutenberg.pglaf.org/cache/epub';
 const HEADERS = { 'user-agent': 'BooksAtlas/1.0 (public-domain classics; https://booksatlas.app)' };
-/** The illustrated edition when it is small enough to download in time; the text edition (with its cover) otherwise. */
-const MAX_ILLUSTRATED_BYTES = 8 * 1024 * 1024;
+/** The illustrated edition up to this size; the text edition (which has the cover too) for larger ones. */
+const MAX_ILLUSTRATED_BYTES = 6 * 1024 * 1024;
 /** The reader sends a whole book in one response and Vercel caps responses at 4.5 MB. */
 export const MAX_CONTENT_BYTES = 4.2 * 1024 * 1024;
 const MIN_WORDS = 1000;
 
 export class ClassicImportError extends Error {}
 
-async function download(gutenberg: number): Promise<Uint8Array> {
-  const illustrated = `${MIRROR}/${gutenberg}/pg${gutenberg}-images-3.epub`;
-  const head = await fetch(illustrated, { method: 'HEAD', headers: HEADERS, signal: AbortSignal.timeout(10_000) }).catch(() => null);
-  const size = Number(head?.headers.get('content-length') ?? 0);
-  const url = head?.ok && size > 0 && size <= MAX_ILLUSTRATED_BYTES ? illustrated : `${MIRROR}/${gutenberg}/pg${gutenberg}.epub`;
-  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new ClassicImportError(`The book could not be downloaded (HTTP ${res.status}).`);
-  return new Uint8Array(await res.arrayBuffer());
+/**
+ * Resumable download (2026-12-22). The bulk mirror is slow at times: on the first import, books under 1 MB did not
+ * arrive within one 60 s server call. So each call downloads for the time it has, saves what arrived in storage, and
+ * the next call asks the mirror for the rest (HTTP Range). A slow book takes a few calls instead of failing.
+ */
+interface DownloadProgress { url: string; etag: string; total: number; parts: number[] }
+const progressKey = (g: number) => `classics-downloads/${g}/progress.json`;
+const partKey = (g: number, i: number) => `classics-downloads/${g}/part-${String(i).padStart(4, '0')}`;
+const received = (p: DownloadProgress) => p.parts.reduce((n, size) => n + size, 0);
+
+async function readProgress(g: number): Promise<DownloadProgress | null> {
+  try { return JSON.parse(new TextDecoder().decode(await getObject(progressKey(g)))) as DownloadProgress; } catch { return null; }
+}
+async function clearDownload(g: number, p: DownloadProgress | null) {
+  await Promise.all([progressKey(g), ...(p?.parts ?? []).map((_, i) => partKey(g, i))].map((k) => removeObject(k).catch(() => undefined)));
+}
+
+/** Which file to download and how big it is: the illustrated edition when small enough, the text edition otherwise. */
+async function chooseFile(g: number): Promise<DownloadProgress> {
+  const head = async (url: string) => {
+    const res = await fetch(url, { method: 'HEAD', headers: HEADERS, signal: AbortSignal.timeout(8_000) }).catch(() => null);
+    return res?.ok ? { url, etag: res.headers.get('etag') ?? '', total: Number(res.headers.get('content-length') ?? 0), parts: [] } : null;
+  };
+  const illustrated = await head(`${MIRROR}/${g}/pg${g}-images-3.epub`);
+  if (illustrated && illustrated.total > 0 && illustrated.total <= MAX_ILLUSTRATED_BYTES) return illustrated;
+  const text = await head(`${MIRROR}/${g}/pg${g}.epub`);
+  if (text && text.total > 0) return text;
+  throw new ClassicImportError('Project Gutenberg did not answer. Try again later.');
+}
+
+export type DownloadStep = { done: Uint8Array } | { pending: { received: number; total: number } };
+
+/** Downloads for at most `budgetMs`, continuing where the previous call stopped. */
+export async function downloadStep(g: number, budgetMs: number): Promise<DownloadStep> {
+  const started = Date.now();
+  let p = await readProgress(g);
+  if (!p) p = await chooseFile(g);
+  const have = received(p);
+  if (have < p.total) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.max(2_000, budgetMs - (Date.now() - started)));
+    const chunks: Uint8Array[] = [];
+    let got = 0;
+    let restart = false;
+    try {
+      const res = await fetch(p.url, {
+        headers: { ...HEADERS, ...(have ? { range: `bytes=${have}-`, ...(p.etag ? { 'if-range': p.etag } : {}) } : {}) },
+        signal: controller.signal,
+      });
+      if (!res.ok || !res.body) throw new ClassicImportError(`The book could not be downloaded (HTTP ${res.status}).`);
+      // A full answer to a range request means the file changed: start again.
+      restart = have > 0 && res.status !== 206;
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value); got += value.byteLength;
+      }
+    } catch (err) {
+      if (err instanceof ClassicImportError) throw err;
+      // Time is up (or the connection dropped): keep what arrived.
+    } finally {
+      clearTimeout(timer);
+    }
+    if (restart) {
+      await clearDownload(g, p);
+      p = { ...p, parts: [] };
+    }
+    if (got) {
+      const part = new Uint8Array(got);
+      let at = 0;
+      for (const c of chunks) { part.set(c, at); at += c.byteLength; }
+      await putObject(partKey(g, p.parts.length), part, 'application/octet-stream');
+      p = { ...p, parts: [...p.parts, got] };
+    }
+    await putObject(progressKey(g), new TextEncoder().encode(JSON.stringify(p)), 'application/json');
+    if (received(p) < p.total) return { pending: { received: received(p), total: p.total } };
+  }
+  const bytes = new Uint8Array(p.total);
+  let at = 0;
+  for (let i = 0; i < p.parts.length; i++) {
+    const part = await getObject(partKey(g, i));
+    bytes.set(part.subarray(0, Math.min(part.byteLength, p.total - at)), at);
+    at += part.byteLength;
+  }
+  await clearDownload(g, p);
+  return { done: bytes };
 }
 
 /**
@@ -162,8 +241,7 @@ function coverJpeg(bytes: Uint8Array): Uint8Array | null {
 export interface PreparedClassic { id: string; content: ReaderContent; cover: Uint8Array | null; words: number; contentJson: string }
 
 /** Download and clean one book; nothing is stored. Throws ClassicImportError when the book is not fit to publish. */
-export async function prepareClassic(classic: FreeClassic, source?: Uint8Array): Promise<PreparedClassic> {
-  const original = source ?? await download(classic.gutenberg);
+export async function prepareClassic(classic: FreeClassic, original: Uint8Array): Promise<PreparedClassic> {
   const content = readerContent(cleanGutenbergEpub(original), classic.title);
   content.chapters = withoutGutenberg(content.chapters, classic.title);
   const used = new Set(content.chapters.flatMap((c) => c.figures?.map((f) => f.src) ?? []));

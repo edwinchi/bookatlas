@@ -17,28 +17,52 @@ export function FreeClassics({ api }: { api: ReturnType<typeof useEbookApi> }) {
   const [done, setDone] = useState<string[]>([]);
   const [failed, setFailed] = useState<Failed[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState<{ title: string; percent: number } | null>(null);
   const stop = useRef(false);
 
   const refresh = () => api.classicsStatus().then((s) => setStatus({ total: s.total, imported: s.imported })).catch((err) => setError(err instanceof Error ? err.message : t('The status could not be loaded.')));
   useEffect(() => { void refresh(); return () => { stop.current = true; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async () => {
-    setRunning(true); setError(null); stop.current = false;
-    const skip = failed.map((f) => f.gutenberg);
+    // A new run tries the books that failed before again (most failures are slow downloads from Project Gutenberg).
+    // Within a run, books that fail are tried once more at the end, after all the others.
+    setRunning(true); setError(null); setFailed([]); stop.current = false;
     try {
-      // Each request imports up to three books; keep going until nothing is left or every remaining book failed.
-      for (;;) {
-        if (stop.current) break;
-        const r = await api.importClassics(skip);
-        setDone((d) => [...d, ...r.imported.map((b) => b.title)]);
-        if (r.failed.length) { setFailed((f) => [...f, ...r.failed]); skip.push(...r.failed.map((b) => b.gutenberg)); }
-        setStatus((s) => (s ? { ...s, imported: s.imported + r.imported.length } : s));
-        if (!r.remaining || (!r.imported.length && !r.failed.length)) break;
+      let failedNow: Failed[] = [];
+      const lastReceived: Record<number, number> = {};
+      let stalled = 0;
+      for (let pass = 1; pass <= 2; pass++) {
+        const retry = new Set(failedNow.map((f) => f.gutenberg));
+        // Pass 1: every book not yet in the store. Pass 2: only the ones that failed in pass 1.
+        const skip: number[] = pass === 1 ? [] : (await api.classicsStatus()).missing.map((m) => m.gutenberg).filter((g) => !retry.has(g));
+        failedNow = [];
+        // Each request imports up to three books; keep going until nothing is left or every remaining book failed.
+        for (;;) {
+          if (stop.current) break;
+          const r = await api.importClassics(skip);
+          setDone((d) => [...d, ...r.imported.map((b) => b.title)]);
+          setStatus((s) => (s ? { ...s, imported: s.imported + r.imported.length } : s));
+          if (r.failed.length) { failedNow = [...failedNow, ...r.failed]; skip.push(...r.failed.map((b) => b.gutenberg)); }
+          // A slow download continues over several requests; one that stops moving for three requests counts as failed.
+          if (r.pending) {
+            const { gutenberg, title, received, total } = r.pending;
+            setDownloading({ title, percent: total ? Math.floor((received / total) * 100) : 0 });
+            stalled = lastReceived[gutenberg] === received ? stalled + 1 : 0;
+            lastReceived[gutenberg] = received;
+            if (stalled >= 3) {
+              failedNow = [...failedNow, { gutenberg, title, reason: t('The download from Project Gutenberg stopped. Try again later.') }];
+              skip.push(gutenberg); stalled = 0;
+            }
+          } else setDownloading(null);
+          if (!r.remaining || (!r.imported.length && !r.failed.length && !r.pending)) break;
+        }
+        if (stop.current || !failedNow.length) break;
       }
+      setFailed(failedNow);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('The import stopped. Start it again to continue.'));
     } finally {
-      setRunning(false);
+      setRunning(false); setDownloading(null);
       void refresh();
     }
   };
@@ -74,6 +98,11 @@ export function FreeClassics({ api }: { api: ReturnType<typeof useEbookApi> }) {
         )}
       </div>
       {running && <p className="mt-2 text-xs text-slate-500">{t('Keep this page open. Each book takes a few seconds.')}</p>}
+      {downloading && (
+        <p className="mt-1 text-xs text-slate-600" aria-live="polite">
+          {t('Downloading {title}: {percent}% (Project Gutenberg is slow at the moment)', { title: downloading.title, percent: downloading.percent })}
+        </p>
+      )}
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       {done.length > 0 && (
         <details className="mt-3 text-sm text-slate-700">

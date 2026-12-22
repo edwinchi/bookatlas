@@ -11,5 +11,7 @@
   "Imported now: {count}": "Nu geïmporteerd: {count}",
   "Not imported: {count}": "Niet geïmporteerd: {count}",
   "The status could not be loaded.": "De status kon niet worden geladen.",
-  "The import stopped. Start it again to continue.": "Het importeren is gestopt. Start het opnieuw om verder te gaan."
+  "The import stopped. Start it again to continue.": "Het importeren is gestopt. Start het opnieuw om verder te gaan.",
+  "The download from Project Gutenberg stopped. Try again later.": "Het downloaden van Project Gutenberg is gestopt. Probeer het later opnieuw.",
+  "Downloading {title}: {percent}% (Project Gutenberg is slow at the moment)": "{title} wordt gedownload: {percent}% (Project Gutenberg is op dit moment traag)"
 }

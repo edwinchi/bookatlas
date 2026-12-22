@@ -350,7 +350,7 @@ export function useEbookApi() {
     addRecommendation: (input: Record<string, unknown>) => json<{ book: { id: string; title: string } }>('/api/manager/recommendations', 'POST', input),
     // Free classics (2026-12-22): how many are in the store, and importing the next few.
     classicsStatus: () => json<{ total: number; imported: number; missing: { gutenberg: number; title: string }[] }>('/api/manager/classics'),
-    importClassics: (skip: number[]) => json<{ imported: { gutenberg: number; title: string }[]; failed: { gutenberg: number; title: string; reason: string }[]; remaining: number }>('/api/manager/classics/import', 'POST', { skip }),
+    importClassics: (skip: number[]) => json<{ imported: { gutenberg: number; title: string }[]; failed: { gutenberg: number; title: string; reason: string }[]; pending: { gutenberg: number; title: string; received: number; total: number } | null; remaining: number }>('/api/manager/classics/import', 'POST', { skip }),
     narrations: () => json<{ narrations: (NarrationSummary & { ownerId: string; estimateMicros: number; spentMicros: number })[] }>('/api/manager/narrations').then((r) => r.narrations),
     decideNarration: (id: string, decision: 'approve' | 'decline' | 'resume') => json<NarrationSummary>(`/api/manager/narrations/${id}/${decision}`, 'POST', {}),
     /** "Fill in with AI": an excerpt of the manuscript in, checked suggestions for the form out. */

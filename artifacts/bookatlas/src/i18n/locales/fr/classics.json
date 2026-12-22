@@ -11,5 +11,7 @@
   "Imported now: {count}": "Importés maintenant : {count}",
   "Not imported: {count}": "Non importés : {count}",
   "The status could not be loaded.": "L’état n’a pas pu être chargé.",
-  "The import stopped. Start it again to continue.": "L’importation s’est arrêtée. Relancez-la pour continuer."
+  "The import stopped. Start it again to continue.": "L’importation s’est arrêtée. Relancez-la pour continuer.",
+  "The download from Project Gutenberg stopped. Try again later.": "Le téléchargement depuis Project Gutenberg s’est arrêté. Réessayez plus tard.",
+  "Downloading {title}: {percent}% (Project Gutenberg is slow at the moment)": "Téléchargement de {title} : {percent} % (Project Gutenberg est lent en ce moment)"
 }

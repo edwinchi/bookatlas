@@ -4,7 +4,7 @@ import { strToU8, zipSync } from 'fflate';
 import { FREE_CLASSICS, FREE_CLASSICS_GENRE } from '@workspace/bookatlas-catalog';
 import { compareBooks, popularityOf } from '@workspace/bookatlas-catalog/query';
 import type { Book } from '@workspace/bookatlas-catalog/types';
-import { chapterLevels, classicBook, classicBookId, prepareClassic, stripBoilerplate, tidyTitle } from './classics.js';
+import { chapterLevels, classicBook, classicBookId, downloadStep, prepareClassic, stripBoilerplate, tidyTitle } from './classics.js';
 import { accessFor } from '../../auth/policy.js';
 import { frontCover } from './testFixtures.js';
 
@@ -111,4 +111,55 @@ test('chapters split at the first heading level used five times; rarer ones abov
   assert.equal(out!.match(/<h4>/g)?.length, 8);
   const [plain] = chapterLevels(['<h2>Chapter I</h2><p>a</p><h2>Chapter II</h2><p>b</p>']);
   assert.match(plain!, /<h2>Chapter I<\/h2>/, 'a short book is left as it is');
+});
+
+/** A fake mirror: HEAD gives the size; a download sends the first `firstHalf` bytes, then stalls until aborted. */
+function slowMirror(file: Uint8Array, opts: { ignoreRange?: boolean } = {}) {
+  const ranges: (string | null)[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const headers = new Headers(init?.headers);
+    if (init?.method === 'HEAD') return new Response(null, { status: 200, headers: { 'content-length': String(file.byteLength), etag: '"v1"' } });
+    const range = headers.get('range');
+    ranges.push(range);
+    const from = range && !opts.ignoreRange ? Number(/bytes=(\d+)-/.exec(range)![1]) : 0;
+    const rest = file.subarray(from);
+    const half = Math.ceil(rest.byteLength / 2);
+    const signal = init?.signal;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(rest.subarray(0, from ? rest.byteLength : half));
+        if (from) { controller.close(); return; }
+        signal?.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')));
+      },
+    });
+    return new Response(body, { status: range && !opts.ignoreRange ? 206 : 200 });
+  }) as typeof fetch;
+  return { ranges, restore: () => { globalThis.fetch = real; } };
+}
+
+test('a slow download is saved in parts and continued on the next call', async () => {
+  const file = new Uint8Array(5000).map((_, i) => i % 251);
+  const mirror = slowMirror(file);
+  try {
+    const first = await downloadStep(900001, 2_000);
+    assert.ok('pending' in first, 'the first call stops with part of the file');
+    assert.equal((first as { pending: { received: number } }).pending.received, 2500);
+    const second = await downloadStep(900001, 2_000);
+    assert.ok('done' in second);
+    assert.deepEqual((second as { done: Uint8Array }).done, file);
+    assert.equal(mirror.ranges[1], 'bytes=2500-', 'the second call asks only for the rest');
+  } finally { mirror.restore(); }
+});
+
+test('a download restarts cleanly when the mirror ignores the range (the file changed)', async () => {
+  const file = new Uint8Array(4000).map((_, i) => (i * 7) % 256);
+  const first = slowMirror(file);
+  try { assert.ok('pending' in await downloadStep(900002, 2_000)); } finally { first.restore(); }
+  const second = slowMirror(file, { ignoreRange: true });
+  try {
+    const step = await downloadStep(900002, 2_000);
+    assert.ok('pending' in step, 'the old part is dropped and the new download starts from the beginning');
+    assert.equal((step as { pending: { received: number } }).pending.received, 2000);
+  } finally { second.restore(); }
 });

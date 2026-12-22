@@ -55,6 +55,14 @@ The owner asked to add the free ebooks and audiobooks listed on studentchat.cc/t
 2. Owner opens Admin, Publishing, **Free classics**, clicks **Import 132 books** and keeps the page open (a few seconds per book).
 3. Check the store: the owner's books first on Featured, African and Consciousness; the Free classics shelf below; open two classics signed in and signed out.
 
+## Fix 2026-12-22: slow mirror (resumable download)
+
+- On the first import, eight books failed with "The book could not be prepared": Life and Times of Frederick Douglass, Twelve Years a Slave, The Black Man, Mrs. Seacole, Travels in the Interior Districts of Africa, Ikom Folk Stories, The Book of the Dead, Egyptian Ideas of the Future Life. Cause: the bulk mirror was delivering about 10 KB/s, so even books under 1 MB did not arrive within one 60 s server call (the same files, already downloaded, prepare in 1 to 2 s).
+- The main gutenberg.org site is fast but forbids automated access (IP block), so it is not used.
+- Downloads are now resumable: each call downloads for up to 35 s, saves what arrived in private storage (`classics-downloads/<n>/`), and the next call asks for the rest with an HTTP Range request (If-Range on the ETag, so a changed file starts again). The parts are removed once the book is assembled.
+- The admin panel shows "Downloading <title>: N%", treats a download that stops moving for three requests as failed, retries failed books once at the end of a run, and a new run retries all earlier failures. Timeouts now say so instead of "could not be prepared".
+- Tested: two new unit tests with a fake slow mirror (continue with Range; restart when the range is ignored); against the real mirror, Egyptian Ideas of the Future Life (1.3 MB) arrived over four 35 s calls and prepared cleanly (47,837 words, 18 illustrations, cover).
+
 ## Later
 
 - LibriVox human-read audiobooks for the classics that have one (public domain, hosted on archive.org).
