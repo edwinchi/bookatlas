@@ -170,7 +170,7 @@ test('the privacy notice is linked from the footer and explains rights and reten
   assert.ok(await page.getByRole('heading', { name: 'Privacy Notice', level: 1 }).isVisible());
   assert.ok(await page.getByRole('heading', { name: 'Your rights' }).isVisible());
   assert.ok(await page.getByRole('heading', { name: 'How long we keep it' }).isVisible());
-  assert.ok(await page.locator('a[href="mailto:getintouch@apps-pilot.nl"]').first().isVisible());
+  assert.ok(await page.locator('a[href="mailto:getsupport@marketitnow.net"]').first().isVisible());
 });
 
 test('"Start my book" opens a form on the site (no email app needed) and sends the enquiry', async () => {

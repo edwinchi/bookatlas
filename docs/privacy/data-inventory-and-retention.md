@@ -1,6 +1,6 @@
 # Data inventory and retention
 
-Owner: Atlantean Globals Services, KvK 89423496 (controller). Last reviewed: 2026-11-08 (TASK-0001, D11). Contact: 8031 DJ Zwolle, the Netherlands, getintouch@apps-pilot.nl. The reader-facing summary is the Privacy Notice at `/privacy` ([PrivacyNotice.tsx](../../artifacts/bookatlas/src/components/PrivacyNotice.tsx)); keep the two consistent and bump `PRIVACY_NOTICE_VERSION` in both [account.ts](../../artifacts/api-server/src/bookatlas/account.ts) and [signupConsent.ts](../../artifacts/bookatlas/src/auth/signupConsent.ts) when the notice changes (a unit test checks they match).
+Owner: Atlantean Globals Services, KvK 89423496 (controller). Last reviewed: 2026-11-08 (TASK-0001, D11). Contact: 8031 DJ Zwolle, the Netherlands, getsupport@marketitnow.net. The reader-facing summary is the Privacy Notice at `/privacy` ([PrivacyNotice.tsx](../../artifacts/bookatlas/src/components/PrivacyNotice.tsx)); keep the two consistent and bump `PRIVACY_NOTICE_VERSION` in both [account.ts](../../artifacts/api-server/src/bookatlas/account.ts) and [signupConsent.ts](../../artifacts/bookatlas/src/auth/signupConsent.ts) when the notice changes (a unit test checks they match).
 
 > **Status:** the engineering inventory is complete and the notice names the controller's contact details (version 2026-11-08). Still open: legal review, the full street address and, if VAT-registered, the VAT number on the Legal Notice at `/legal` ([LegalNotice.tsx](../../artifacts/bookatlas/src/components/LegalNotice.tsx)). Operator details live in one place: [LegalDocument.tsx](../../artifacts/bookatlas/src/components/LegalDocument.tsx).
 
@@ -32,7 +32,7 @@ Clerk (identity), Supabase (database), Vercel (hosting and logs), Resend (email 
 | Erasure | "Privacy & data" → *Delete account* (`DELETE /api/account`, typed confirmation). Completes immediately. If the Clerk deletion fails, the API returns 502 and the reader is asked to retry |
 | Withdraw marketing consent | "Reading updates" → Opt out, or the link in every email |
 | Rectification | Name and email through the Clerk account profile |
-| Other requests | Within one month via getintouch@apps-pilot.nl |
+| Other requests | Within one month via getsupport@marketitnow.net |
 
 Administrators cannot delete their own account through self-service, so the platform always keeps an owner. Removing an admin is a manual operator action.
 

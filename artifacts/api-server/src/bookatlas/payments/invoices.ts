@@ -215,7 +215,7 @@ export function sellerDetails() {
     // Defaults are the operator's public registration (as on the Legal Notice); env variables override.
     address: env('SELLER_ADDRESS')?.replace(/\\n/g, '\n') ?? '8031 DJ Zwolle\nThe Netherlands',
     kvk: env('SELLER_KVK') ?? '89423496', vatId: env('SELLER_VAT_ID') ?? 'NL004725111B38',
-    email: env('SELLER_EMAIL') ?? 'getintouch@apps-pilot.nl',
+    email: env('SELLER_EMAIL') ?? 'getsupport@marketitnow.net',
   };
   return { ...seller, complete: !!(seller.address && seller.kvk && seller.vatId) };
 }

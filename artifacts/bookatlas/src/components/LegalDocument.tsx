@@ -8,7 +8,7 @@ export const OPERATOR = {
   kvk: '89423496',
   locality: '8031 DJ Zwolle',
   country: 'the Netherlands',
-  email: 'getintouch@apps-pilot.nl',
+  email: 'getsupport@marketitnow.net',
 };
 
 export function OperatorAddress() {

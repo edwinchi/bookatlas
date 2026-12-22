@@ -210,7 +210,7 @@ export async function downloadWordDocument(books: Book[]) {
           new Paragraph({
             children: [
               new TextRun({
-                text: t('© 2026 Atlantean Globals Services Registered in the Netherlands, KvK 89423496. All intellectual property, EPUB3 processing routines, AI orchestration pipelines, and digital bookstore assets are strictly protected. For inquiries, contact getintouch@apps-pilot.nl.'),
+                text: t('© 2026 Atlantean Globals Services Registered in the Netherlands, KvK 89423496. All intellectual property, EPUB3 processing routines, AI orchestration pipelines, and digital bookstore assets are strictly protected. For inquiries, contact getsupport@marketitnow.net.'),
               }),
             ],
             spacing: { after: 200 },
