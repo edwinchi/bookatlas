@@ -40,6 +40,12 @@ export function NarrationQueue({ api }: { api: ReturnType<typeof useEbookApi> })
     finally { setBusy(null); setConfirm(null); }
   };
   const open = rows?.filter((r) => !['declined', 'refunded', 'awaiting_payment'].includes(r.status)) ?? [];
+  // A book being recorded again (2026-12-22): its finished audiobook stays live until the new one is done.
+  const recording = new Set(open.filter((r) => r.status === 'approved' || r.status === 'running').map((r) => r.bookId));
+  const supersededIds = new Set(open.filter((r) => r.status === 'done' && recording.has(r.bookId)).map((r) => r.id));
+  const hm = (sec: number) => { const m = Math.round(sec / 60); return m >= 60 ? t('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 }) : t('{m} min', { m }); };
+  /** Recorded on the owner's computer with the free voice: nothing is paid or spent. */
+  const isFree = (r: Row) => !r.priceCents && !r.estimateMicros && !r.spentMicros;
 
   return (
     <section aria-labelledby="narration-queue" className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/40 p-5">
@@ -55,11 +61,16 @@ export function NarrationQueue({ api }: { api: ReturnType<typeof useEbookApi> })
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold text-slate-900">{r.title} · {r.voice}</p>
-                  <p className="text-slate-500">{t('{words} words · paid {price} · Gemini estimate {estimate}', { words: r.words.toLocaleString(loc), price: euro(r.priceCents), estimate: usd(r.estimateMicros) })}{r.spentMicros ? t(' · spent {amount}', { amount: usd(r.spentMicros) }) : ''}</p>
+                  <p className="text-slate-500">{isFree(r)
+                    ? t('{words} words · free voice on your computer', { words: r.words.toLocaleString(loc) })
+                    : <>{t('{words} words · paid {price} · Gemini estimate {estimate}', { words: r.words.toLocaleString(loc), price: euro(r.priceCents), estimate: usd(r.estimateMicros) })}{r.spentMicros ? t(' · spent {amount}', { amount: usd(r.spentMicros) }) : ''}</>}</p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">{t(LABEL[r.status])}</span>
+                <span className={`rounded-full px-2 py-0.5 font-semibold ${supersededIds.has(r.id) ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>{supersededIds.has(r.id) ? t('Live until the new recording is finished') : t(LABEL[r.status])}</span>
               </div>
-              {(r.status === 'approved' || r.status === 'running') && <ProgressBar value={r.total ? (r.done / r.total) * 100 : 0} label={t('Part {n} of {total}', { n: r.done, total: r.total })} />}
+              {(r.status === 'approved' || r.status === 'running') && <>
+                <ProgressBar value={r.total ? (r.done / r.total) * 100 : 0} label={t('Part {n} of {total} · {percent}%', { n: r.done, total: r.total, percent: r.total ? Math.floor((r.done / r.total) * 100) : 0 })} />
+                {r.done > 0 && <p className="text-slate-500">{t('{recorded} of audio recorded, about {total} in all', { recorded: hm(r.seconds), total: hm((r.seconds / r.done) * r.total) })}</p>}
+              </>}
               {r.error && <p className={r.status === 'running' ? 'text-amber-800' : 'text-rose-700'}>{r.error}</p>}
               <div className="flex flex-wrap gap-2">
                 {r.status === 'paid' && <>

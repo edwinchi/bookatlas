@@ -450,5 +450,11 @@
   "{count} Wise transfers ({total}) wait for you: approve and pay them in Wise. They count as paid once Wise has sent them.": "{count} virements Wise ({total}) vous attendent : approuvez-les et payez-les dans Wise. Ils comptent comme versés dès que Wise les a envoyés.",
   "Open Wise": "Ouvrir Wise",
   "Run done: {bank} bank payouts ({total}) in {batch}; {mm} mobile money payouts sent; {wise} Wise transfers to approve in Wise.": "Série terminée : {bank} versements bancaires ({total}) dans {batch} ; {mm} versements par mobile money envoyés ; {wise} virements Wise à approuver dans Wise.",
-  "Wise refused: {reason}": "Wise a refusé : {reason}"
+  "Wise refused: {reason}": "Wise a refusé : {reason}",
+  "{h} h {m} min": "{h} h {m} min",
+  "{m} min": "{m} min",
+  "{words} words · free voice on your computer": "{words} mots · voix gratuite sur votre ordinateur",
+  "Live until the new recording is finished": "En ligne jusqu’à la fin du nouvel enregistrement",
+  "Part {n} of {total} · {percent}%": "Partie {n} sur {total} · {percent} %",
+  "{recorded} of audio recorded, about {total} in all": "{recorded} d’audio enregistrés, environ {total} au total"
 }

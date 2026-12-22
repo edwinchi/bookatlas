@@ -450,5 +450,11 @@
   "{count} Wise transfers ({total}) wait for you: approve and pay them in Wise. They count as paid once Wise has sent them.": "{count} Wise-overboekingen ({total}) wachten op u: keur ze goed en betaal ze in Wise. Ze tellen als betaald zodra Wise ze heeft verstuurd.",
   "Open Wise": "Wise openen",
   "Run done: {bank} bank payouts ({total}) in {batch}; {mm} mobile money payouts sent; {wise} Wise transfers to approve in Wise.": "Ronde klaar: {bank} bankuitbetalingen ({total}) in {batch}; {mm} uitbetalingen via mobile money verstuurd; {wise} Wise-overboekingen goed te keuren in Wise.",
-  "Wise refused: {reason}": "Wise geweigerd: {reason}"
+  "Wise refused: {reason}": "Wise geweigerd: {reason}",
+  "{h} h {m} min": "{h} u {m} min",
+  "{m} min": "{m} min",
+  "{words} words · free voice on your computer": "{words} woorden · gratis stem op uw computer",
+  "Live until the new recording is finished": "Live tot de nieuwe opname klaar is",
+  "Part {n} of {total} · {percent}%": "Deel {n} van {total} · {percent}%",
+  "{recorded} of audio recorded, about {total} in all": "{recorded} audio opgenomen, in totaal ongeveer {total}"
 }
