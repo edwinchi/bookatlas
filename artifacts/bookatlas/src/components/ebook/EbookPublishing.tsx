@@ -5,6 +5,7 @@ import { EBOOK_REQUIREMENTS, PRINT_REQUIREMENTS, AMAZON_PRINT_REQUIREMENTS, LULU
 import { useAccount } from '../../auth/AuthContext';
 import { EbookApiError, saveBlob, useEbookApi, type FeedbackOverview, type Submission } from './ebookApi';
 import { AuthorSalesDashboard } from './AuthorSalesDashboard';
+import { SocialKit } from './SocialKit';
 import { AuthorInsights } from './AuthorInsights';
 import { ServicesOverview } from './ServicesOverview';
 import { PublishingGuides } from './PublishingGuides';
@@ -215,6 +216,8 @@ export const EbookPublishing: React.FC = () => {
           {submissions?.some((s) => s.status === 'published') && <AuthorSalesDashboard api={api} />}
           {/* How readers read the author's books (phase 9): aggregates only. */}
           {submissions?.some((s) => s.status === 'published') && <AuthorInsights api={api} />}
+          {/* Social media kit (TASK-0021): shows itself only when switched on and there is a published book. */}
+          {!mode && <SocialKit api={api} />}
 
           {/* Recommended books (2026-12-04): in the wide column, the form needs the room. */}
           {isAdmin && <RecommendBooks api={api} categories={categories} />}

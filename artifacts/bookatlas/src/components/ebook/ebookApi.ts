@@ -1,4 +1,5 @@
 import type { FamilyActivity, FamilyProfile, FamilyView } from '../reading/family';
+import type { SocialKitData } from '../share/socialKit';
 import type { CheckpointBand, CheckpointQuestion, CheckpointReason } from '../reader/checkpoints';
 import { useAuth } from '@clerk/react';
 import { useRef } from 'react';
@@ -240,6 +241,8 @@ export function useEbookApi() {
     authorSales: () => json<AuthorSales>('/api/author/sales'),
     // Reading insights for authors (phase 9).
     authorInsights: () => json<AuthorInsightsData>('/api/author/insights'),
+    // Social media kit (TASK-0021): on only when the server switches it on.
+    socialKit: () => json<SocialKitData>('/api/author/social-kit'),
     /** Author hub (cycle 6): files fetched with the sign-in token, returned as blobs. */
     salesCsv: async () => (await request('/api/author/sales.csv')).blob(),
     statementHtml: async (month: string) => (await request(`/api/author/statements/${month}`)).text(),

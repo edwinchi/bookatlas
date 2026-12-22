@@ -30,6 +30,7 @@ import { businessSummary } from './payments/business.js';
 import { mountFollows } from './follows/routes.js';
 import { mountEnquiries } from './enquiries/routes.js';
 import { mountReader } from './reader/routes.js';
+import { mountSocialKit } from './social/routes.js';
 import { eraseReaderData, readerDataOf } from './reader/service.js';
 import { eraseGroupData, groupDataOf } from './reader/groups.js';
 import { eraseReportsBy } from './reader/social.js';
@@ -565,6 +566,8 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   mountFollows(app, catalog);
   mountEnquiries(app, APP_URL);
   mountReader(app, catalog, (opts) => generateAiText(opts));
+  // Social media kit for authors (TASK-0021): post pictures, captions and a link per app.
+  mountSocialKit(app, catalog);
   // The owner's business dashboard (cycle 5): revenue, commission, VAT, narration margin, author payouts owed.
   app.get('/api/manager/business', async (req, res) => {
     if (req.bookatlasIdentity?.role !== 'admin') { res.status(403).json({ error: 'Administrator access is required.' }); return; }
