@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { bundleById } from '@workspace/bookatlas-catalog';
 import { bookatlasDb } from '../db/supabaseClient.js';
 
 /** One book bought in one Stripe Checkout session; the whole book opens while it is `paid`. */
@@ -64,6 +65,8 @@ export async function purchasedBookIds(userId: string): Promise<string[]> {
     if (result.error) throw new PaymentError('Your purchases could not be read.', 503);
     ids = [...new Set((result.data as { book_id: string }[]).map((r) => r.book_id))];
   }
+  // A paid audiobook bundle (owner request 2026-12-22) counts as a purchase of each audiobook in it.
+  ids = [...new Set(ids.flatMap((id) => [id, ...(bundleById(id)?.books.map((b) => `${b.id}.audio`) ?? [])]))];
   if (owned.size > 5000) owned.clear();
   owned.set(userId, { ids, at: Date.now() });
   return ids;

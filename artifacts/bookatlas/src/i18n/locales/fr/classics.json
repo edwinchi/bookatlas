@@ -22,5 +22,16 @@
   "The import stopped. Start it again to continue.": "L’importation s’est arrêtée. Relancez-la pour continuer.",
   "School books: MINESEC official list": "Manuels scolaires : liste officielle du MINESEC",
   "Set books and textbooks for Forms 1 to 5 and the Sixth Form in Cameroon, 2024/2025. Public-domain set books are free to read here": "Œuvres au programme et manuels de la Form 1 à la Form 5 et de la Sixth Form au Cameroun, 2024/2025. Les œuvres au programme du domaine public se lisent gratuitement ici",
-  "Schools": "Écoles"
+  "Schools": "Écoles",
+  "Audiobook bundle": "Lot de livres audio",
+  "Morning Habits": "Habitudes du matin",
+  "11 classic audiobooks on time, thought and success": "11 livres audio classiques sur le temps, la pensée et la réussite",
+  "Eleven of the best-loved books on self-improvement, narrated for listening on the way to work or school: how to use your hours, train your thinking and build good habits, from Arnold Bennett, Samuel Smiles, James Allen and others.": "Onze des livres de développement personnel les plus aimés, lus à voix haute pour vous accompagner sur le chemin du travail ou de l’école : comment utiliser vos heures, entraîner votre pensée et prendre de bonnes habitudes, par Arnold Bennett, Samuel Smiles, James Allen et d’autres.",
+  "Books in this bundle": "Livres de ce lot",
+  "when bought one by one": "à l’unité",
+  "{count} audiobooks · about {hours} hours of listening": "{count} livres audio · environ {hours} heures d’écoute",
+  "Add the bundle to cart": "Ajouter le lot au panier",
+  "Recording now: {ready} of {total} audiobooks ready": "Enregistrement en cours : {ready} livres audio sur {total} prêts",
+  "Audiobooks ready": "Livres audio prêts",
+  "On sale as soon as every audiobook is recorded.": "En vente dès que tous les livres audio sont enregistrés."
 }

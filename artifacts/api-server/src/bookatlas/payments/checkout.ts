@@ -8,6 +8,7 @@ import { logger } from '../../lib/logger.js';
 import { PaymentError, markRefunded, purchasedBookIds, purchasesOf, recordPaid } from './purchases.js';
 import { invoicesOf, issueInvoice, markInvoiceRefunded } from './invoices.js';
 import { audioAccess, baseOfAudio } from '../narration/edition.js';
+import { bundleById } from '@workspace/bookatlas-catalog';
 import { vatCountry } from './vat.js';
 
 /** The parts of the Stripe client BooksAtlas uses; tests substitute a fake. */
@@ -73,6 +74,13 @@ export async function validateCart(who: Identity, requested: unknown, findBook: 
   const owned = new Set(await purchasedBookIds(who.id));
   const already = (books as Book[]).find((b) => owned.has(b.id));
   if (already) throw new PaymentError(`You already own "${already.title}".`, 409);
+  // An audiobook bundle: refused only when every audiobook in it can already be heard in full.
+  for (const id of ids) {
+    const bundle = bundleById(id);
+    if (!bundle) continue;
+    const access = await Promise.all(bundle.books.map(async (b) => audioAccess(b.id, await findBook(b.id), who)));
+    if (access.every((a) => a === 'full')) throw new PaymentError(`You can already listen to every audiobook in "${bundle.title}".`, 409);
+  }
   // The natural audiobook (cycle 9) is an add-on to the eBook: bought with it, after it, or with a free eBook.
   for (const id of ids) {
     const base = baseOfAudio(id);

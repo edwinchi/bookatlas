@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import { STUDIO_SPEECH_MODEL, narrationDirection } from '@workspace/bookatlas-catalog/voices';
 import type { Book } from '@workspace/bookatlas-catalog/types';
-import { FREE_CLASSICS_GENRE } from '@workspace/bookatlas-catalog';
+import { CLASSIC_AUDIO_PRICE, FREE_CLASSICS_GENRE } from '@workspace/bookatlas-catalog';
 import type { Identity } from '../../auth/policy.js';
 import { logger } from '../../lib/logger.js';
 import { bookatlasDb } from '../db/supabaseClient.js';
@@ -238,7 +238,11 @@ async function listNarrated(n: Pick<Narration, 'book_id' | 'voice' | 'seconds'> 
   if (!book) return null;
   const fields = narratedFields(n, n.segments ? localVoiceLabel(n as Pick<Narration, 'segments'>) : null);
   if (book.format === fields.format && book.narrator === fields.narrator && book.audioDurationMinutes === fields.audioDurationMinutes) return book;
-  const next = { ...book, ...fields };
+  // A narrated free classic is sold on its own at the add-on floor and in its audiobook bundles (owner request
+  // 2026-12-22); the eBook stays free. A price set before is kept.
+  const classicPrice = book.genres?.includes(FREE_CLASSICS_GENRE) && !((book.audioPrice ?? 0) > 0)
+    ? { audioPrice: CLASSIC_AUDIO_PRICE, audioPricedAt: new Date().toISOString() } : {};
+  const next = { ...book, ...fields, ...classicPrice };
   await catalogAccess.save(next);
   return next;
 }

@@ -9,6 +9,7 @@ export { recommendedBook, slugOf, type RecommendationInput } from './recommended
 export const RECOMMENDED_BOOKS = [...RECOMMENDED_READING, ...SCHOOL_BOOKS];
 export { FREE_CLASSICS, FREE_CLASSICS_GENRE, SCHOOL_SET_BOOKS_GENRE, type FreeClassic } from './freeClassics';
 export { SCHOOL_BOOKS, SCHOOL_TEXTBOOKS_GENRE } from './schoolBooks';
+export { AUDIO_BUNDLES, BUNDLE_PREFIX, CLASSIC_AUDIO_PRICE, bundleById, bundlesWith, isBundleId, type AudioBundle } from './bundles';
 
 export const AFRICAN_LITERATURE_GENRES = [
   'African Literature & Classics',

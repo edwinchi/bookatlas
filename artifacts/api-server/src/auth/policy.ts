@@ -14,7 +14,7 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   // eBook submissions (TASK-0003): authors are signed-in readers; publish and reject stay admin.
   if (method === 'GET' && /^\/api\/catalog\/covers\/[^/]+$/.test(normalized)) return 'public';
   // The scalable catalogue (TASK-0005): search, categories, shelves and book pages are public.
-  if (method === 'GET' && /^\/api\/catalog\/(?:search|facets|shelves|books\/[^/]+)$/.test(normalized)) return 'public';
+  if (method === 'GET' && /^\/api\/catalog\/(?:search|facets|shelves|bundles|books\/[^/]+)$/.test(normalized)) return 'public';
   // Reviews and author pages (TASK-0009): reading is public; writing needs a signed-in reader.
   if (method === 'GET' && /^\/api\/catalog\/(?:books\/[^/]+\/reviews|authors\/[a-z0-9-]+)$/.test(normalized)) return 'public';
   if (/^\/api\/reviews\/books\/[^/]+(?:\/mine)?$/.test(normalized) && ['GET', 'PUT', 'DELETE'].includes(method)) return 'reader';

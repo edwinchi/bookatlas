@@ -18,6 +18,7 @@ import { FilterSidebar } from './components/FilterSidebar';
 import { MobileFilters } from './components/MobileFilters';
 import { BookCard, focusOpener } from './components/BookCard';
 import { HorizontalProductCarousel } from './components/HorizontalProductCarousel';
+import { AudioBundles } from './components/AudioBundles';
 import { PromotionalFeatureBanner, EditorialCuratorBlock } from './components/EditorialBlock';
 import { ReadingIntelligenceShowcase } from './components/reading/ReadingIntelligenceShowcase';
 import { parseTryTool, type TryTool } from './components/reader/tryTools';
@@ -1102,6 +1103,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                   wishlistIds={wishlist.map((w) => w.id)}
                   currencySymbol={currencySymbol}
                 />}
+
+                {/* Audiobook bundles (owner request 2026-12-22): narrated free classics for one low price. */}
+                <AudioBundles ownedIds={ownedBookIds} onAddToCart={handleAddToCart} />
 
                 {/* School books (owner request 2026-12-22): Cameroon's MINESEC official list; the set books in the public domain are free in the reader. */}
                 {schoolPicks.length > 0 && <HorizontalProductCarousel

@@ -24,6 +24,7 @@ import { mountNarration } from './narration/routes.js';
 import { mountSamples } from './narration/samples.js';
 import { setNarrationCatalog } from './narration/service.js';
 import { withAudioEditions } from './narration/edition.js';
+import { withBundles } from './narration/bundles.js';
 import { mountReviews } from './reviews/routes.js';
 import { businessSummary } from './payments/business.js';
 import { mountFollows } from './follows/routes.js';
@@ -551,7 +552,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     await db.upsertBookInDb(book);
   };
   // Checkout also sells the natural audiobook add-on `<bookId>.audio` (cycle 9).
-  mountPayments(app, withAudioEditions((bookId) => catalog.get(bookId)), APP_URL);
+  mountPayments(app, withBundles(withAudioEditions((bookId) => catalog.get(bookId))), APP_URL);
   // Book addresses, link previews and the sitemap (outside /api, public).
   mountSeo(app, catalog, APP_URL);
   // Natural audiobook narration (TASK-0008).

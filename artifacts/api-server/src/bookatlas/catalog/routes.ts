@@ -3,6 +3,8 @@ import { SHELVES, parseCatalogQuery, type ShelfId } from '@workspace/bookatlas-c
 import { logger } from '../../lib/logger.js';
 import { CatalogError, type CatalogStore } from './store.js';
 import { feedToBooks } from './feeds.js';
+import { bundleProduct, bundleViews } from '../narration/bundles.js';
+import { isBundleId } from '@workspace/bookatlas-catalog';
 
 /** Public catalogue answers are the same for everyone, so Vercel's edge caches them. */
 const edgeCache = (res: Response, seconds: number) =>
@@ -44,10 +46,16 @@ export function mountCatalog(app: Express, catalog: CatalogStore, knownCategorie
   app.get('/api/catalog/books/:id', guarded(async (req, res) => {
     const id = String(req.params.id);
     if (!/^[\w.-]{1,80}$/.test(id)) throw new CatalogError('Book not found.', 404);
-    const book = await catalog.get(id);
+    // An audiobook bundle (owner request 2026-12-22) answers too, while it is on sale; the cart refreshes its price here.
+    const book = isBundleId(id) ? await bundleProduct(id, (b) => catalog.get(b)) : await catalog.get(id);
     if (!book) throw new CatalogError('Book not found.', 404);
     edgeCache(res, 60);
     res.json({ book });
+  }));
+
+  app.get('/api/catalog/bundles', guarded(async (_req, res) => {
+    edgeCache(res, 120);
+    res.json({ bundles: await bundleViews((b) => catalog.get(b)) });
   }));
 
   app.get('/api/catalog/facets', guarded(async (_req, res) => {
