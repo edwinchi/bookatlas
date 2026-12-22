@@ -20,8 +20,6 @@
   "The download from Project Gutenberg stopped. Try again later.": "Het downloaden van Project Gutenberg is gestopt. Probeer het later opnieuw.",
   "The status could not be loaded.": "De status kon niet worden geladen.",
   "The import stopped. Start it again to continue.": "Het importeren is gestopt. Start het opnieuw om verder te gaan.",
-  "School books: MINESEC official list": "Schoolboeken: officiële MINESEC-lijst",
-  "Set books and textbooks for Forms 1 to 5 and the Sixth Form in Cameroon, 2024/2025. Public-domain set books are free to read here": "Verplichte lectuur en schoolboeken voor Form 1 tot 5 en de Sixth Form in Kameroen, 2024/2025. Verplichte lectuur uit het publieke domein leest u hier gratis",
   "Schools": "Scholen",
   "Audiobook bundle": "Luisterboekenbundel",
   "Morning Habits": "Ochtendgewoonten",
@@ -33,5 +31,7 @@
   "Add the bundle to cart": "Bundel in winkelwagen",
   "Recording now: {ready} of {total} audiobooks ready": "Wordt nu opgenomen: {ready} van {total} luisterboeken klaar",
   "Audiobooks ready": "Luisterboeken klaar",
-  "On sale as soon as every audiobook is recorded.": "Te koop zodra elk luisterboek is opgenomen."
+  "On sale as soon as every audiobook is recorded.": "Te koop zodra elk luisterboek is opgenomen.",
+  "School books for Cameroon": "Schoolboeken voor Kameroen",
+  "Nursery, primary and secondary books, with the MINESEC official list for 2024/2025. Public-domain set books are free to read here": "Boeken voor kleuter-, basis- en middelbaar onderwijs, met de officiële MINESEC-lijst voor 2024/2025. Verplichte lectuur uit het publiek domein leest u hier gratis"
 }

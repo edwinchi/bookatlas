@@ -26,3 +26,18 @@ test('school books have their own shelf and stay off the recommended reading she
   assert.equal(matchesQuery(book, SHELVES.recommended), false);
   assert.equal(matchesQuery(RECOMMENDED_BOOKS[0]!, SHELVES.recommended), true);
 });
+
+test('nursery and primary books: listed with their own cover and a MeetLearn link, on the school shelf', async () => {
+  const { PRIMARY_SCHOOL_BOOKS, MEETLEARN_URL } = await import('@workspace/bookatlas-catalog');
+  const { existsSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  assert.equal(PRIMARY_SCHOOL_BOOKS.length, 89);
+  const publicDir = join(import.meta.dirname, '../../../../bookatlas/public');
+  for (const b of PRIMARY_SCHOOL_BOOKS) {
+    assert.equal(b.availability, 'elsewhere');
+    assert.equal(b.elsewhere?.website, MEETLEARN_URL);
+    assert.match(b.coverImage, /^\/covers\/school\/meetlearn-\d+\.jpg$/);
+    assert.ok(existsSync(join(publicDir, b.coverImage)), `${b.title}: cover file present`);
+    assert.equal(matchesQuery(b, SHELVES.school), true);
+  }
+});

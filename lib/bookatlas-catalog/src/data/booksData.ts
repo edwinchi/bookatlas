@@ -5,10 +5,12 @@ export { COMING_SOON_AUTHOR, asComingSoon, isComingSoon, renameInText } from './
 import { RECOMMENDED_READING } from './recommended';
 import { SCHOOL_BOOKS } from './schoolBooks';
 export { recommendedBook, slugOf, type RecommendationInput } from './recommended';
-/** Books BooksAtlas lists but does not sell: the reading list and the MINESEC school books (2026-12-22). */
-export const RECOMMENDED_BOOKS = [...RECOMMENDED_READING, ...SCHOOL_BOOKS];
+import { PRIMARY_SCHOOL_BOOKS } from './primarySchoolBooks';
+/** Books BooksAtlas lists but does not sell: the reading list, the MINESEC school books and the nursery and primary books (2026-12-22). */
+export const RECOMMENDED_BOOKS = [...RECOMMENDED_READING, ...SCHOOL_BOOKS, ...PRIMARY_SCHOOL_BOOKS];
 export { FREE_CLASSICS, FREE_CLASSICS_GENRE, SCHOOL_SET_BOOKS_GENRE, type FreeClassic } from './freeClassics';
 export { SCHOOL_BOOKS, SCHOOL_TEXTBOOKS_GENRE } from './schoolBooks';
+export { MEETLEARN_URL, PRIMARY_SCHOOL_BOOKS } from './primarySchoolBooks';
 export { AUDIO_BUNDLES, BUNDLE_PREFIX, CLASSIC_AUDIO_PRICE, bundleById, bundlesWith, isBundleId, type AudioBundle } from './bundles';
 
 export const AFRICAN_LITERATURE_GENRES = [

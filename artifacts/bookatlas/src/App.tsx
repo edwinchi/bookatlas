@@ -1107,10 +1107,10 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                 {/* Audiobook bundles (owner request 2026-12-22): narrated free classics for one low price. */}
                 <AudioBundles ownedIds={ownedBookIds} onAddToCart={handleAddToCart} />
 
-                {/* School books (owner request 2026-12-22): Cameroon's MINESEC official list; the set books in the public domain are free in the reader. */}
+                {/* School books (owner request 2026-12-22): Cameroon's MINESEC official list and nursery and primary books; the set books in the public domain are free in the reader. */}
                 {schoolPicks.length > 0 && <HorizontalProductCarousel
-                  title={t('School books: MINESEC official list')}
-                  subtitle={t('Set books and textbooks for Forms 1 to 5 and the Sixth Form in Cameroon, 2024/2025. Public-domain set books are free to read here')}
+                  title={t('School books for Cameroon')}
+                  subtitle={t('Nursery, primary and secondary books, with the MINESEC official list for 2024/2025. Public-domain set books are free to read here')}
                   badge={t('Schools')}
                   icon={<GraduationCap className="w-5 h-5 text-indigo-700" />}
                   books={schoolPicks}

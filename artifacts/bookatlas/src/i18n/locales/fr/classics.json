@@ -20,8 +20,6 @@
   "The download from Project Gutenberg stopped. Try again later.": "Le téléchargement depuis Project Gutenberg s’est arrêté. Réessayez plus tard.",
   "The status could not be loaded.": "L’état n’a pas pu être chargé.",
   "The import stopped. Start it again to continue.": "L’importation s’est arrêtée. Relancez-la pour continuer.",
-  "School books: MINESEC official list": "Manuels scolaires : liste officielle du MINESEC",
-  "Set books and textbooks for Forms 1 to 5 and the Sixth Form in Cameroon, 2024/2025. Public-domain set books are free to read here": "Œuvres au programme et manuels de la Form 1 à la Form 5 et de la Sixth Form au Cameroun, 2024/2025. Les œuvres au programme du domaine public se lisent gratuitement ici",
   "Schools": "Écoles",
   "Audiobook bundle": "Lot de livres audio",
   "Morning Habits": "Habitudes du matin",
@@ -33,5 +31,7 @@
   "Add the bundle to cart": "Ajouter le lot au panier",
   "Recording now: {ready} of {total} audiobooks ready": "Enregistrement en cours : {ready} livres audio sur {total} prêts",
   "Audiobooks ready": "Livres audio prêts",
-  "On sale as soon as every audiobook is recorded.": "En vente dès que tous les livres audio sont enregistrés."
+  "On sale as soon as every audiobook is recorded.": "En vente dès que tous les livres audio sont enregistrés.",
+  "School books for Cameroon": "Livres scolaires pour le Cameroun",
+  "Nursery, primary and secondary books, with the MINESEC official list for 2024/2025. Public-domain set books are free to read here": "Livres pour la maternelle, le primaire et le secondaire, avec la liste officielle du MINESEC pour 2024/2025. Les œuvres au programme du domaine public se lisent ici gratuitement"
 }

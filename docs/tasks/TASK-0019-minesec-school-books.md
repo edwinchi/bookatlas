@@ -21,3 +21,17 @@
 
 - Covers: when one is added, the correction step must replace the stored card, which today keeps the stored cover.
 - Audiobooks of the copyrighted titles: only with each publisher's licence.
+
+## 2026-12-22: nursery and primary books with MeetLearn covers
+
+- Owner request: use the MeetLearn nursery and primary covers (marketitnow/Ads/meetlearn_covers). MeetLearn's product
+  list (meetlearn-primary-books.json) does not match its covers (e.g. product 281 is listed as Dove's Elementary
+  Mathematics Activity Book 1 but its cover is ASVA's Foundation to Mathematics, Nursery 1), so every title, class,
+  publisher and author was read off the cover itself. 89 distinct books; left out: 2 placeholder images, 1 blurred,
+  3 too small; shared covers listed once. "NCATDM" on some covers is the approval stamp, not a publisher.
+- `lib/bookatlas-catalog/src/data/primarySchoolBooks.ts`, covers trimmed to 400 px in
+  `artifacts/bookatlas/public/covers/school/meetlearn-<n>.jpg`. Listed (availability 'elsewhere') with "Get it from
+  MeetLearn" (https://meetlearn.com/; its old product pages no longer exist). The school shelf is now "School books
+  for Cameroon".
+- The cover script (fetch_all_covers.py) found nothing on 2026-12-22: MeetLearn's PrestaShop search is gone (the
+  site is now a single-page app) and DuckDuckGo refused automated image searches (rate limit, not worked around).
