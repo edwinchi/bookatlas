@@ -18,6 +18,7 @@ import { isLocalNarration, localVoiceLabel } from './localVoices.js';
 
 /** Shown to the author (translated by the routes); fixed text so it has a Dutch and French. fees.test.ts keeps the floor. */
 export const AUDIO_PRICE_ERROR = `Enter 0 to include the audiobook with the eBook, or a price from €${MIN_AUDIO_PRICE.toFixed(2)} to €${MAX_AUDIO_PRICE}.`;
+import { speakableLanguage } from '@workspace/bookatlas-catalog/speakable';
 import {
   NARRATION_VOICES, inPreview, narrationEstimate, narrationPrice, planSegments, segmentText, wordCount,
   type Chapter, type NarrationVoice, type Segment,
@@ -381,7 +382,8 @@ export async function step(id?: string): Promise<{ id: string | null; more: bool
     if (!token) continue;
     let seg = n.segments[n.done]!;
     const { chapters } = await bookContent(n.book_id);
-    let text = segmentText(chapters as unknown as Chapter[], seg);
+    const language = speakableLanguage(await bookLanguage(n.book_id));
+    let text = segmentText(chapters as unknown as Chapter[], seg, language);
     // The author changed the book after the order, so the plan points at paragraphs that moved or are gone.
     // Before the first part, plan again from the current text; later, stop rather than record silence or
     // skip text (2026-11-18, The Revelation Protocol).
@@ -391,7 +393,7 @@ export async function step(id?: string): Promise<{ id: string | null; more: bool
         await update(n.id, { segments: fresh as Narration['segments'], total: fresh.length });
         n.segments = fresh as Narration['segments']; n.total = fresh.length;
         seg = n.segments[0]!;
-        text = segmentText(chapters as unknown as Chapter[], seg);
+        text = segmentText(chapters as unknown as Chapter[], seg, language);
       } else {
         await update(n.id, { status: 'failed', lease_until: null, lease_token: null, error: 'The book changed after this narration was planned, so the remaining parts no longer match its text. Nothing more was spent. Narrate it again from part 1 on the owner’s computer (--from-start).' });
         return { id: n.id, more: false };

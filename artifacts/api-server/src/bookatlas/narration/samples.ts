@@ -10,6 +10,7 @@ import { getObject, putObject } from '../ebookPrep/store.js';
 import { planSegments, segmentText } from './plan.js';
 import { NarrationError, narrateSample, readerManifest, readerSegment } from './service.js';
 import { MAX_PART_BYTES, workerAllowed } from './local.js';
+import { speakable, speakableLanguage } from '@workspace/bookatlas-catalog/speakable';
 
 /**
  * Owner request 2026-11-16: a real audio sample for every book, for everyone (signed in or not). The opening
@@ -39,10 +40,12 @@ export async function sampleText(book: Book): Promise<string | null> {
     const opening = preview[preview.length - 1];
     if (!opening) return null;
     const seg = planSegments([opening as never])[0];
-    return seg ? clip(segmentText([opening as never], seg)) : null;
+    return seg ? clip(segmentText([opening as never], seg, speakableLanguage(book.language))) : null;
   }
   const ch = book.sampleChapters?.find((c) => c.content?.length);
-  if (ch) return clip(`${plain(ch.title)}.\n\n${ch.content.map(plain).filter(Boolean).join('\n\n')}`);
+  // The owner's audiobook rules (docs/audiobook-manuscript-rules.md) apply to samples too.
+  const lang = speakableLanguage(book.language);
+  if (ch) return clip(`${speakable(plain(ch.title), lang)}.\n\n${ch.content.map((p) => speakable(plain(p), lang)).filter(Boolean).join('\n\n')}`);
   return book.synopsis ? clip(plain(book.synopsis)) : null;
 }
 

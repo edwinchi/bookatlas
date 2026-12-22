@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { speakable, speakableLanguage } from '@workspace/bookatlas-catalog/speakable';
 import { AppModal } from './ui/app-modal';
 import { 
   X, 
@@ -90,7 +91,8 @@ export function LiveVoiceCompanionModal({ isOpen, onClose }: LiveVoiceCompanionM
     if (isMuted || !synthRef.current) return;
     synthRef.current.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(text);
+    // AI answers can carry Markdown; the owner's audiobook rules: only words meant to be spoken.
+    const utterance = new SpeechSynthesisUtterance(speakable(text, speakableLanguage(navigator.language)));
     utterance.rate = 1;
     if (deviceVoice) {
       utterance.voice = deviceVoice;

@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { speakable, speakableLanguage } from '@workspace/bookatlas-catalog/speakable';
 import { YoungContext } from './youngLang';
 import { clipKey, wordAtTime, youngAudioDir, type ClipManifest } from './youngVoice';
 
@@ -60,7 +61,10 @@ export function useSpeaker() {
       if (i >= parts.length) { o.onEnd?.(); return; }
       o.onPart?.(i);
       try {
-        const u = new SpeechSynthesisUtterance(parts[i]!);
+        // The owner's audiobook rules (docs/audiobook-manuscript-rules.md): only words meant to be spoken.
+        const spoken = speakable(parts[i]!, speakableLanguage(lang));
+        if (!spoken) { next(i + 1); return; }
+        const u = new SpeechSynthesisUtterance(spoken);
         const v = voice();
         u.lang = v?.lang ?? lang;
         try { if (v) u.voice = v; } catch { /* the language is enough */ }

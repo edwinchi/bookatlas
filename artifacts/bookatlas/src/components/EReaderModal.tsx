@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { speakable, speakableLanguage } from '@workspace/bookatlas-catalog/speakable';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import { X, Pencil, ChevronLeft, ChevronRight, Sliders, List, Bookmark, Highlighter, Volume2, VolumeX, Type, Maximize2, Minimize2, Check, ShoppingBag, Sparkles, Clock, Bot, MessageSquare, HelpCircle, BookOpen, Mic, MicOff, Headphones, Compass, Layers, Map, Play, Pause, Languages, Send, Sparkle, NotebookPen, StickyNote, GraduationCap, Users, Flame, MoreVertical, Zap, Share2, CloudOff, HardDriveDownload, Timer } from 'lucide-react';
 import { StudioNarrationPanel } from './voice/StudioNarrationPanel';
@@ -972,7 +973,8 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
 
         // Play aloud using SpeechSynthesis
         if (synthRef.current) {
-          const utterance = new SpeechSynthesisUtterance(data.spokenText);
+          // AI answers can carry Markdown; the owner's audiobook rules: only words meant to be spoken.
+          const utterance = new SpeechSynthesisUtterance(speakable(String(data.spokenText ?? ''), speakableLanguage(navigator.language)));
           utterance.rate = 1.0;
           synthRef.current.speak(utterance);
         }

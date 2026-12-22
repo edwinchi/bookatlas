@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Chapter } from '../../types';
 import { pickVoice, sentences, type ListenPrefs } from './listening';
+import { speakable, speakableLanguage } from '@workspace/bookatlas-catalog/speakable';
 import { t } from '../../i18n/core';
 
 export type DeviceState = 'idle' | 'loading' | 'playing' | 'paused';
@@ -131,15 +132,22 @@ export function useDeviceVoice(o: Options) {
       pos.current = { c, p, s: i };
       setCaption(translating ? { text: parts[i]!, via: said.via } : null);
       const lang = target();
+      // The owner's audiobook rules (docs/audiobook-manuscript-rules.md): the voice says only words meant to be
+      // spoken. A sentence that is only symbols or markers is skipped; the screen still shows the text as printed.
+      const spoken = speakable(parts[i]!, speakableLanguage(lang));
+      if (!spoken) { say(i + 1); return; }
       const voice = pickVoice(voicesRef.current, lang, opts.current.prefs.voiceURI);
       try {
-        const u = new SpeechSynthesisUtterance(parts[i]!);
+        const u = new SpeechSynthesisUtterance(spoken);
         u.rate = Math.min(4, Math.max(0.5, opts.current.prefs.rate || 1));
         u.lang = voice?.lang ?? lang;
         // A voice the engine no longer has (an Android voice pack removed) is refused: the language alone still works.
         try { if (voice) u.voice = voice; } catch { /* keep the language */ }
         const begin = starts[i] ?? -1;
-        if (!translating && begin >= 0) {
+        // Word-by-word highlighting follows the voice's character positions, so it is only used when the spoken
+        // sentence is the printed one; otherwise the whole sentence is highlighted.
+        if (!translating && begin >= 0 && spoken !== parts[i]) opts.current.onSpoken?.(c, p, [begin, begin + parts[i]!.length], null);
+        else if (!translating && begin >= 0) {
           const sentence: [number, number] = [begin, begin + parts[i]!.length];
           opts.current.onSpoken?.(c, p, sentence, null);
           u.onboundary = (e) => {

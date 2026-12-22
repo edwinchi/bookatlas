@@ -4,6 +4,8 @@
  * narration step fits a 60-second serverless request and the reader knows which paragraph is being heard.
  */
 
+import { speakable, type SpeakableLanguage } from '@workspace/bookatlas-catalog/speakable';
+
 export const NARRATION_VOICES = ['Sulafat', 'Charon'] as const;
 export type NarrationVoice = typeof NARRATION_VOICES[number];
 export const VOICE_LABELS: Record<NarrationVoice, string> = { Sulafat: 'Sulafat: warm, female', Charon: 'Charon: informative, male' };
@@ -42,8 +44,13 @@ export function isCodeLike(text: string) {
 }
 const cellLike = (text: string) => text.length > 0 && text.length <= 30 && !/[.!?…:]["”’)]?$/.test(text);
 
-/** Each paragraph as it is spoken: its text, a cue (first paragraph of a code or table run), or nothing. */
-export function spokenParagraphs(chapter: Chapter): string[] {
+/**
+ * Each paragraph as it is spoken: its text, a cue (first paragraph of a code or table run), or nothing. The text
+ * follows the owner's audiobook rules (docs/audiobook-manuscript-rules.md): no formatting, symbols, markers, links or
+ * production instructions, and signs and abbreviations as words in the book's language (speakable()). Whether a
+ * paragraph is spoken at all does not depend on the language, so a plan made without it still matches the parts.
+ */
+export function spokenParagraphs(chapter: Chapter, language: SpeakableLanguage = null): string[] {
   const texts = chapter.content.map(plainText);
   const out = texts.map((t) => (isCodeLike(t) ? 'code' : t));
   // Runs of at least six cell-like lines are a table.
@@ -54,7 +61,7 @@ export function spokenParagraphs(chapter: Chapter): string[] {
     i = Math.max(j, i + 1);
   }
   return out.map((t, i) => {
-    if (t !== 'code' && t !== 'table') return t;
+    if (t !== 'code' && t !== 'table') return speakable(t, language);
     return out[i - 1] === t ? '' : t === 'code' ? CODE_CUE : TABLE_CUE;
   });
 }
@@ -96,13 +103,18 @@ export function planSegments(chapters: Chapter[], maxChars = SEGMENT_CHARS): Seg
   });
   return segments;
 }
-const firstText = (c: Chapter) => c.content.findIndex((p) => plainText(p).length > 0);
+/** The chapter's first spoken paragraph: the title is read with it (a leading "* * *" or instruction is not spoken). */
+const firstText = (c: Chapter) => spokenParagraphs(c).findIndex((p) => p.length > 0);
 
 /** The text one step narrates: the chapter title before its first paragraph, then the paragraphs. */
-export function segmentText(chapters: Chapter[], s: Segment) {
+export function segmentText(chapters: Chapter[], s: Segment, language: SpeakableLanguage = null) {
   const chapter = chapters[s.chapter]!;
-  const paragraphs = spokenParagraphs(chapter).slice(s.from, s.to + 1).filter(Boolean);
-  const title = s.from === firstText(chapter) && chapter.title ? `${plainText(chapter.title)}.\n\n` : '';
+  const paragraphs = spokenParagraphs(chapter, language).slice(s.from, s.to + 1).filter(Boolean);
+  const spokenTitle = chapter.title ? speakable(plainText(chapter.title), language).replace(/[.:;,]+$/, '') : '';
+  // The part that holds the first spoken paragraph opens with the title (also for parts planned before 2026-12-22,
+  // which may start at an earlier paragraph that is no longer spoken).
+  const first = firstText(chapter);
+  const title = first >= s.from && first <= s.to && spokenTitle ? `${spokenTitle}.\n\n` : '';
   return title + paragraphs.join('\n\n');
 }
 

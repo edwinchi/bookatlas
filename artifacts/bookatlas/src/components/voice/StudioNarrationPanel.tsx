@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { speakable, speakableLanguage } from '@workspace/bookatlas-catalog/speakable';
 import { Play, RefreshCw, AlertCircle, Volume2, Square, RotateCcw } from 'lucide-react';
 import { useCreateReaderNarration, type ReaderNarrationInputVoiceName } from '@workspace/api-client-react';
 import { STUDIO_VOICES, DEFAULT_FEMALE_VOICE, type StudioVoiceId } from '@workspace/bookatlas-catalog/voices';
@@ -102,7 +103,8 @@ export const StudioNarrationPanel: React.FC<Props> = ({ bookId, chapterTitle, te
     if (deviceSpeaking) { synth.cancel(); setDeviceSpeaking(false); return; }
     audioRef.current?.pause();
     synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
+    // The owner's audiobook rules (docs/audiobook-manuscript-rules.md): only words meant to be spoken.
+    const u = new SpeechSynthesisUtterance(speakable(text, speakableLanguage(bookLanguage)));
     if (deviceVoice) { u.lang = deviceVoice.lang; try { u.voice = deviceVoice; } catch { /* the language alone still works */ } }
     u.onend = () => setDeviceSpeaking(false);
     u.onerror = () => setDeviceSpeaking(false);

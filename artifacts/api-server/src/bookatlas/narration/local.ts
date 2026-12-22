@@ -6,6 +6,7 @@ import { putObject } from '../ebookPrep/store.js';
 import { NarrationError, getNarration, listNarrations, segKey, update, markNarrated, bookLanguage, type Narration } from './service.js';
 import { planSegments, segmentText } from './plan.js';
 import { KOKORO_VOICES, LOCAL_PROVIDER } from './localVoices.js';
+import { speakableLanguage } from '@workspace/bookatlas-catalog/speakable';
 
 /**
  * Owner request 2026-11-16: narrate without paying for tokens. The open-source Kokoro voice (Apache-2.0) runs
@@ -41,7 +42,7 @@ export async function openForLocal() {
 
 async function partText(n: Narration, index: number) {
   const { chapters } = await bookContent(n.book_id);
-  return segmentText(chapters as unknown as Chapter[], n.segments[index]!);
+  return segmentText(chapters as unknown as Chapter[], n.segments[index]!, speakableLanguage(await bookLanguage(n.book_id)));
 }
 
 /**
