@@ -1,5 +1,7 @@
 # Bookatlas narration
 
+> **Before narrating any text, follow [audiobook-manuscript-rules.md](audiobook-manuscript-rules.md)** (owner's rules, 2026-12-22): only words meant to be spoken, no symbols, formatting, page numbers or production instructions, numbers and abbreviations in spoken form.
+
 ## Curated studio voices
 
 The default female voice is **Sulafat** (warm). The recommended male voice is
