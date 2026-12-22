@@ -61,3 +61,13 @@ test('social kit: every picture keeps the cover and text inside it, and covers a
   assert.deepEqual(containIn(box, 0, 0), box);
   assert.equal(postFileName({ title: 'Él & the Night!' }, 'story'), 'el-the-night-story.png');
 });
+
+test('social kit: share marks in the address are read once and then removed', async () => {
+  const { sharedVisit, withoutShareMarks } = await import('./socialKit');
+  assert.deepEqual(sharedVisit('?via=author&ch=instagram'), { via: 'author', ch: 'instagram' });
+  assert.deepEqual(sharedVisit('?via=share'), { via: 'share' });
+  assert.equal(sharedVisit('?via=ads&ch=x'), null);
+  assert.equal(sharedVisit(''), null);
+  assert.equal(withoutShareMarks('?via=author&ch=x'), '');
+  assert.equal(withoutShareMarks('?lang=fr&via=author&ch=x'), '?lang=fr');
+});

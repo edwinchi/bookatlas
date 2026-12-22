@@ -1,4 +1,5 @@
 import { lazyPage } from './utils/lazyPage';
+import { sharedVisit, withoutShareMarks } from './components/share/socialKit';
 import { useLang, useT, type Vars } from './i18n';
 import { tk } from './i18n/core';
 import { ErrorBoundary } from './components/error-boundary';
@@ -318,6 +319,14 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   // Every book has its own address, /books/<id> (SEO cycle 2): opening a book puts it in the address bar,
   // closing it or pressing Back restores the page before, and opening the address opens the book.
   const bookPushedRef = useRef(false);
+  // Visits from shared book links (TASK-0021): reported once, then the marks leave the address.
+  useEffect(() => {
+    const id = bookIdFromPath();
+    const visit = id ? sharedVisit(window.location.search) : null;
+    if (!id || !visit) return;
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${withoutShareMarks(window.location.search)}${window.location.hash}`);
+    fetch('/api/social/visits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookId: id, ...visit }), keepalive: true }).catch(() => undefined);
+  }, []);
   const [authorSlug, setAuthorSlug] = useState<string | null>(() => authorSlugFromPath());
   useEffect(() => {
     const sync = () => setAuthorSlug(authorSlugFromPath());

@@ -33,13 +33,13 @@ export const supabase: SupabaseClient | null = isDbConfigured
 
 const persistenceClient = supabase;
 /** Database functions the app may call (catalogue category counts, TASK-0005). */
-const BOOKATLAS_FUNCTIONS = new Set(['bookatlas_catalog_facets', 'bookatlas_refresh_catalog_facets']);
+const BOOKATLAS_FUNCTIONS = new Set(['bookatlas_catalog_facets', 'bookatlas_refresh_catalog_facets', 'bookatlas_count_social_visit']);
 /** Scoped repository surface; raw shared-project table names are not accepted. */
 export const bookatlasDb = persistenceClient ? {
   from: (table: BookatlasTable) => persistenceClient.from(bookatlasTable(table)),
-  rpc: (fn: string) => {
+  rpc: (fn: string, args?: Record<string, unknown>) => {
     if (!BOOKATLAS_FUNCTIONS.has(fn)) throw new Error('Unknown BooksAtlas function');
-    return persistenceClient.rpc(fn);
+    return args ? persistenceClient.rpc(fn, args) : persistenceClient.rpc(fn);
   },
 } : null;
 

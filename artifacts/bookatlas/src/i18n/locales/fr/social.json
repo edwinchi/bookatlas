@@ -27,5 +27,12 @@
   "My book “{title}” is now an audiobook on BooksAtlas.": "Mon livre « {title} » est désormais un livre audio sur BooksAtlas.",
   "Read the first pages of my book “{title}” free on BooksAtlas.": "Lisez gratuitement les premières pages de mon livre « {title} » sur BooksAtlas.",
   "My new book “{title}” is out on BooksAtlas.": "Mon nouveau livre « {title} » est paru sur BooksAtlas.",
-  "The link is in my bio, or search “{title}” on booksatlas.app.": "Le lien est dans ma bio, ou cherchez « {title} » sur booksatlas.app."
+  "The link is in my bio, or search “{title}” on booksatlas.app.": "Le lien est dans ma bio, ou cherchez « {title} » sur booksatlas.app.",
+  "Your share link": "Votre lien de partage",
+  "Shared by readers": "Partagé par des lecteurs",
+  "Visits from shared links, last 30 days": "Visites via des liens partagés, 30 derniers jours",
+  "Visit counts are not switched on yet.": "Le comptage des visites n’est pas encore activé.",
+  "No visits yet. Post a picture with its caption, and each visit from it shows here by app.": "Pas encore de visites. Publiez une image avec son texte : chaque visite s’affichera ici, par application.",
+  "{n} visit|{n} visits": "{n} visite|{n} visites",
+  "Counted when someone opens your book from a shared link. Only numbers are kept, never who visited.": "Comptée quand quelqu’un ouvre votre livre depuis un lien partagé. Seuls les nombres sont conservés, jamais l’identité des visiteurs."
 }

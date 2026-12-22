@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as ToggleGroup from '@radix-ui/react-toggle-group';
 import * as Tabs from '@radix-ui/react-tabs';
-import { Check, Copy, Download, ExternalLink, Loader2, Megaphone, Share2 } from 'lucide-react';
+import { BarChart3, Check, Copy, Download, ExternalLink, Loader2, Megaphone, Share2 } from 'lucide-react';
 import { SelectBox } from '../ui/select-box';
 import type { useEbookApi } from './ebookApi';
 import { QUOTE_THEMES, type QuoteTheme } from '../share/shareLinks';
 import { drawPost, loadImage } from '../share/postPicture';
 import {
   HEADLINES, PLATFORMS, POST_FORMATS, X_LIMIT, caption, headlineText, kitLink, postFileName, postUrl, xLength,
-  type HeadlineId, type Platform, type PostFormatId, type SocialKitBook, type SocialKitData,
+  VISIT_CHANNEL_LABEL, type BookVisits, type HeadlineId, type Platform, type PostFormatId, type SocialKitBook, type SocialKitData,
 } from '../share/socialKit';
 import { useT } from '../../i18n';
 
@@ -132,6 +132,38 @@ export function SocialKit({ api }: { api: ReturnType<typeof useEbookApi> }) {
           </Tabs.Root>
         </div>
       </div>
+      <Visits visits={data.visits === undefined || data.visits === null ? null : data.visits[book.id] ?? null} counting={!!data.visits} />
     </section>
+  );
+}
+
+/**
+ * Visits from shared links to one book over the last 30 days: the total, then one thin bar per app with its number
+ * (one colour; the app's name says which bar is which). Counts only, never who.
+ */
+function Visits({ visits, counting }: { visits: BookVisits | null; counting: boolean }) {
+  const { t, tn } = useT();
+  const max = Math.max(1, ...(visits?.channels.map((c) => c.visits) ?? [0]));
+  return (
+    <figure className="rounded-2xl bg-white p-4 ring-1 ring-slate-200" data-testid="social-kit-visits">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="flex items-center gap-2 text-sm font-bold text-slate-900"><BarChart3 className="h-4 w-4 text-indigo-600" aria-hidden />{t('Visits from shared links, last 30 days')}</span>
+        {counting && visits && <span className="text-2xl font-extrabold tabular-nums text-slate-900" data-testid="social-kit-visits-total">{visits.total}</span>}
+      </figcaption>
+      {!counting ? <p className="mt-2 text-xs text-slate-600">{t('Visit counts are not switched on yet.')}</p>
+        : !visits || !visits.total ? <p className="mt-2 text-xs text-slate-600">{t('No visits yet. Post a picture with its caption, and each visit from it shows here by app.')}</p>
+          : (
+            <ul className="mt-3 space-y-1.5">
+              {visits.channels.map((c) => (
+                <li key={c.channel} className="grid grid-cols-[minmax(0,8.5rem)_1fr_3rem] items-center gap-2 text-xs" title={tn(c.visits, '{n} visit', '{n} visits')}>
+                  <span className="truncate text-slate-700">{t(VISIT_CHANNEL_LABEL[c.channel])}</span>
+                  <span className="h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden><span className="block h-full rounded-r-[4px] bg-indigo-600" style={{ width: `${Math.max(2, (c.visits / max) * 100)}%` }} /></span>
+                  <span className="text-right font-bold tabular-nums text-slate-900">{c.visits}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+      <p className="mt-3 text-[11px] text-slate-500">{t('Counted when someone opens your book from a shared link. Only numbers are kept, never who visited.')}</p>
+    </figure>
   );
 }

@@ -560,4 +560,26 @@ grant select, insert, update, delete on table public.bookatlas_books, public.boo
   public.bookatlas_publishing_jobs, public.bookatlas_publishing_messages,
   public.bookatlas_publishing_test_books, public.bookatlas_ebook_submissions,
   public.bookatlas_prep_feedback, public.bookatlas_purchases, public.bookatlas_invoices, public.bookatlas_narrations, public.bookatlas_reviews, public.bookatlas_follows, public.bookatlas_crypto_orders, public.bookatlas_mobile_money_orders, public.bookatlas_author_payouts, public.bookatlas_payouts, public.bookatlas_reader_progress, public.bookatlas_reader_annotations, public.bookatlas_reader_preferences, public.bookatlas_reading_sessions, public.bookatlas_reading_groups, public.bookatlas_reading_group_members, public.bookatlas_reading_group_posts, public.bookatlas_reader_reports, public.bookatlas_reading_classes, public.bookatlas_reading_class_members to service_role;
+-- Visits from authors' social media posts (TASK-0021): counts only, per book, app and day.
+create table if not exists public.bookatlas_social_visits (
+  book_id text not null check (book_id ~ '^[A-Za-z0-9_.-]{1,120}$'),
+  channel text not null check (channel in ('facebook', 'instagram', 'x', 'linkedin', 'tiktok', 'whatsapp', 'link', 'readers')),
+  day date not null,
+  visits integer not null default 0 check (visits >= 0),
+  primary key (book_id, channel, day)
+);
+create index if not exists bookatlas_social_visits_day_idx on public.bookatlas_social_visits (day);
+alter table public.bookatlas_social_visits enable row level security;
+revoke all on table public.bookatlas_social_visits from anon, authenticated;
+grant select, insert, update, delete on table public.bookatlas_social_visits to service_role;
+
+-- One visit more, in one statement, so visits arriving together are all counted.
+create or replace function public.bookatlas_count_social_visit(p_book text, p_channel text)
+returns void language sql security definer set search_path = public as $$
+  insert into public.bookatlas_social_visits (book_id, channel, day, visits)
+  values (p_book, p_channel, (now() at time zone 'utc')::date, 1)
+  on conflict (book_id, channel, day) do update set visits = public.bookatlas_social_visits.visits + 1;
+$$;
+revoke all on function public.bookatlas_count_social_visit(text, text) from public, anon, authenticated;
+grant execute on function public.bookatlas_count_social_visit(text, text) to service_role;
 commit;

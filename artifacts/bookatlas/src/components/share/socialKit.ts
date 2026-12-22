@@ -7,7 +7,7 @@ import { SITE } from './shareLinks';
 
 /** Mirrors GET /api/author/social-kit (api-server bookatlas/social). */
 export interface SocialKitBook { id: string; title: string; subtitle?: string; author: string; coverImage: string; synopsis: string; price: number; genres: string[]; language: string; audiobook: boolean }
-export interface SocialKitData { enabled: boolean; mode: 'off' | 'on' | 'paid'; reason: 'admin' | 'everyone' | 'off' | 'not-paid'; books: SocialKitBook[] }
+export interface SocialKitData { enabled: boolean; mode: 'off' | 'on' | 'paid'; reason: 'admin' | 'everyone' | 'off' | 'not-paid'; books: SocialKitBook[]; visits?: Record<string, BookVisits> | null }
 
 export type PostFormatId = 'square' | 'story' | 'wide';
 export const POST_FORMATS: { id: PostFormatId; label: string; hint: string; w: number; h: number }[] = [
@@ -115,3 +115,27 @@ export function containIn(box: Box, iw: number, ih: number): Box {
 
 export const postFileName = (book: Pick<SocialKitBook, 'title'>, format: PostFormatId) =>
   `${book.title.normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase().slice(0, 60) || 'book'}-${format}.png`;
+
+/** Visits per app over the last 30 days (GET /api/author/social-kit; null until counting is on). */
+export type VisitChannel = Platform | 'link' | 'readers';
+export interface BookVisits { total: number; channels: { channel: VisitChannel; visits: number }[]; days: { day: string; visits: number }[] }
+export const VISIT_CHANNEL_LABEL: Record<VisitChannel, string> = {
+  facebook: 'Facebook', instagram: 'Instagram', x: 'X', linkedin: 'LinkedIn', tiktok: 'TikTok', whatsapp: 'WhatsApp',
+  link: tk('Your share link'), readers: tk('Shared by readers'),
+};
+
+/** The share marks in a book page's address (via, ch), or null when it was not opened from a shared link. */
+export function sharedVisit(search: string): { via: string; ch?: string } | null {
+  const p = new URLSearchParams(search);
+  const via = p.get('via');
+  if (!via || !['author', 'share', 'quote'].includes(via)) return null;
+  const ch = p.get('ch');
+  return ch ? { via, ch } : { via };
+}
+/** The address without the share marks, so a reload or a re-share is not counted again. */
+export function withoutShareMarks(search: string): string {
+  const p = new URLSearchParams(search);
+  p.delete('via'); p.delete('ch');
+  const rest = p.toString();
+  return rest ? `?${rest}` : '';
+}

@@ -16,9 +16,16 @@ Owner request (2026-12-22): let authors share their books on social media, as a 
 
 ## Not built (needs sign-off)
 - **Paying for it:** Level 2, payments. Needs a product, an entitlement and checkout.
-- **Counting visits per app:** the `ch` parameter is in every link, but nothing stores visits yet. Needs a table: Level 2, schema.
 
 ## Tests
 - `artifacts/bookatlas/src/components/share/socialKit.test.ts` covers captions, links, hashtags, X length, app addresses and layouts.
 - `artifacts/api-server/src/bookatlas/social/socialKit.test.ts` covers the switch and the book fields.
 - The pictures were rendered in headless Chrome and checked by eye: long titles, no cover, story text spacing.
+
+## Visit counts per app (2026-12-22, owner request "build the visit count")
+- **Table:** `bookatlas_social_visits` (book, app, day, count) and the function `bookatlas_count_social_visit`, in `db/migrations-2026-12-22-social-visits.sql` (also in `schema.sql`). The owner runs it in Supabase. Until then nothing is counted, and the kit says "Visit counts are not switched on yet".
+- **Counting from the browser, not the server:** book pages are cached at the CDN for 5 minutes, so the server misses repeat visits, while robots that fetch link previews run no scripts. The app sees `via`/`ch` on a `/books/<id>` page, posts `/api/social/visits` once, then removes them from the address, so a reload or a re-share is not counted again. Nothing is stored on the visitor's device.
+- **Apps counted:** the six apps; `link` for the author's plain share link; `readers` for links readers share (`via=share` or `quote`).
+- **Public route:** rate-limited to 30 a minute per address. It accepts only real catalogue books and known apps.
+- **The kit shows:** the last 30 days for the chosen book, with the total and one bar per app.
+- **Tests:** `social/visits.test.ts`, which covers which app a link came from, the 30-day sums, counting without a database, the access rules, and both routes on a test server.

@@ -27,5 +27,12 @@
   "My book “{title}” is now an audiobook on BooksAtlas.": "Mijn boek “{title}” is nu een luisterboek op BooksAtlas.",
   "Read the first pages of my book “{title}” free on BooksAtlas.": "Lees gratis de eerste pagina’s van mijn boek “{title}” op BooksAtlas.",
   "My new book “{title}” is out on BooksAtlas.": "Mijn nieuwe boek “{title}” is verschenen op BooksAtlas.",
-  "The link is in my bio, or search “{title}” on booksatlas.app.": "De link staat in mijn bio, of zoek “{title}” op booksatlas.app."
+  "The link is in my bio, or search “{title}” on booksatlas.app.": "De link staat in mijn bio, of zoek “{title}” op booksatlas.app.",
+  "Your share link": "Uw deellink",
+  "Shared by readers": "Gedeeld door lezers",
+  "Visits from shared links, last 30 days": "Bezoeken via gedeelde links, afgelopen 30 dagen",
+  "Visit counts are not switched on yet.": "Het tellen van bezoeken staat nog niet aan.",
+  "No visits yet. Post a picture with its caption, and each visit from it shows here by app.": "Nog geen bezoeken. Plaats een afbeelding met de tekst, dan ziet u hier elk bezoek per app.",
+  "{n} visit|{n} visits": "{n} bezoek|{n} bezoeken",
+  "Counted when someone opens your book from a shared link. Only numbers are kept, never who visited.": "Geteld wanneer iemand uw boek opent via een gedeelde link. Alleen aantallen worden bewaard, nooit wie er kwam."
 }

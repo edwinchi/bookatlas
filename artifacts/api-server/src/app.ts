@@ -58,6 +58,7 @@ app.use(
     { prefix: "/api/reader/digest", limit: 30 },
     { prefix: "/api/internal/narration/local", limit: 240 },
     { prefix: "/api/audio-samples", limit: 60 },
+    { prefix: "/api/social/visits", limit: 30 },
     { prefix: "/api/book-enquiries", limit: 5 },
     // Hardening (2026-11-23): the public routes that read the database or stream books and audio, and a
     // ceiling for everything else. A reader turning pages or listening stays far below these.
