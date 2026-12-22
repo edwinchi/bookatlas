@@ -14,6 +14,8 @@
  * editor's picks, and carry their original publication year, so the owner's own books stay first everywhere.
  */
 export const FREE_CLASSICS_GENRE = 'Free Classics';
+/** Set books on Cameroon's official MINESEC textbook list (owner request 2026-12-22), for schools and students. */
+export const SCHOOL_SET_BOOKS_GENRE = 'School Set Books';
 
 export interface FreeClassic {
   /** Project Gutenberg eBook number. */
@@ -27,14 +29,27 @@ export interface FreeClassic {
   /** The store category; FREE_CLASSICS_GENRE is added on import. */
   category: string;
   about: string;
-  /** The 'most read' list (Project Gutenberg's top 100 over 30 days) or the curated list for BooksAtlas's themes. */
-  list: 'popular' | 'curated';
+  /** The 'most read' list (Project Gutenberg's top 100 over 30 days), the curated list for BooksAtlas's themes, or
+   * the public-domain set books on the MINESEC official textbook list 2024/2025. */
+  list: 'popular' | 'curated' | 'school';
+  /** For school set books: the class and subject on the official list, such as "Form 4 Literature". */
+  setBook?: string;
 }
 
 const P = 'popular' as const;
 const C = 'curated' as const;
+const S = 'school' as const;
 
 export const FREE_CLASSICS: FreeClassic[] = [
+  // --- School: public-domain set books on the MINESEC official textbook list 2024/2025 (Cameroon). The other titles on
+  // that list are in copyright and need the publisher's licence. Every contributor here died before 1955.
+  { gutenberg: 550, list: S, setBook: 'Form 4 Literature (prose)', title: 'Silas Marner', author: 'George Eliot', year: '1861', category: 'Fiction & Literature', about: 'A lonely weaver, robbed of the gold he hoarded, finds a new life when an orphaned girl wanders into his cottage. A novel about loss, community and the love that remakes a life.' },
+  { gutenberg: 1523, list: S, setBook: 'Form 4 Literature (drama)', title: 'As You Like It', author: 'William Shakespeare', year: '1623', category: 'Fiction & Literature', about: 'Banished from court, Rosalind escapes to the Forest of Arden disguised as a young man, where she meets Orlando, who loves her. Shakespeare’s comedy of exile, disguise and love, with the speech “All the world’s a stage”.' },
+  { gutenberg: 786, list: S, setBook: 'Lower and Upper Sixth Literature', title: 'Hard Times', author: 'Charles Dickens', year: '1854', category: 'Fiction & Literature', about: 'In the industrial town of Coketown, Thomas Gradgrind raises his children on facts alone. Dickens’s shortest novel asks what a life without imagination and feeling costs.' },
+  { gutenberg: 1292, list: S, setBook: 'Lower and Upper Sixth Literature', title: 'The Way of the World', author: 'William Congreve', year: '1700', category: 'Fiction & Literature', about: 'Mirabell and Millamant, two witty lovers in London society, scheme to marry without losing her fortune. The best-known comedy of manners of the Restoration stage.' },
+  { gutenberg: 1524, list: S, setBook: 'Lower and Upper Sixth Literature', title: 'Hamlet', author: 'William Shakespeare', year: '1603', category: 'Fiction & Literature', about: 'Prince Hamlet learns from his father’s ghost that his uncle, now king, murdered him. Shakespeare’s tragedy of doubt, revenge and madness.' },
+  { gutenberg: 9800, list: S, setBook: 'Lower and Upper Sixth Literature', title: 'The Rape of the Lock, and Other Poems', author: 'Alexander Pope', year: '1714', category: 'Poetry & Anthologies', about: 'A young lord cuts a lock of Belinda’s hair, and a society quarrel becomes an epic battle. Pope’s mock-heroic poem, with others of his poems.' },
+  { gutenberg: 2383, list: S, setBook: 'Lower and Upper Sixth Literature (the General Prologue and the Franklin’s Tale)', title: 'The Canterbury Tales, and Other Poems', author: 'Geoffrey Chaucer', credit: 'Edited by D. Laing Purves', year: '1400', category: 'Poetry & Anthologies', about: 'Pilgrims on the road to Canterbury tell each other stories. This edition, in modernised spelling, holds the General Prologue and the Franklin’s Tale set for the A Level, with the other tales and poems.' },
   // --- Curated: African and diaspora writers and history ---
   { gutenberg: 15399, list: C, title: 'The Interesting Narrative of the Life of Olaudah Equiano', author: 'Olaudah Equiano', year: '1789', category: 'African Diaspora & Black Studies', about: 'Kidnapped as a child in what is now Nigeria, Equiano survived the Middle Passage, bought his freedom and became a leading voice against the slave trade. His autobiography was one of the first by an African writer in English.' },
   { gutenberg: 23, list: P, title: 'Narrative of the Life of Frederick Douglass, an American Slave', author: 'Frederick Douglass', year: '1845', category: 'African Diaspora & Black Studies', about: 'Douglass’s first autobiography: how he learned to read in secret, resisted the men who claimed to own him, and escaped to freedom.' },

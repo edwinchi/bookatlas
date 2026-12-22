@@ -8,7 +8,7 @@
  * are removed "you are left with a public domain ebook", which BooksAtlas may publish as its own edition.
  */
 import { createHash } from 'node:crypto';
-import { FREE_CLASSICS_GENRE, type FreeClassic } from '@workspace/bookatlas-catalog';
+import { FREE_CLASSICS_GENRE, SCHOOL_SET_BOOKS_GENRE, type FreeClassic } from '@workspace/bookatlas-catalog';
 import type { Book, Chapter } from '@workspace/bookatlas-catalog/types';
 import { packEpub, unpackEpub } from './archive.js';
 import { PackageDocument } from './opf.js';
@@ -264,12 +264,12 @@ export function classicBook(classic: FreeClassic, prepared: PreparedClassic): Bo
     coverImage: prepared.cover ? `/api/catalog/covers/${prepared.id}.jpg` : '',
     price: 0, originalPrice: 0, isDeal: false, isBestseller: false, isNewRelease: false, isEditorPick: false, isBookatlasPlus: false,
     rating: 0, reviewCount: 0, format: 'ebook',
-    genres: [classic.category, FREE_CLASSICS_GENRE], primaryGenre: classic.category,
+    genres: [classic.category, FREE_CLASSICS_GENRE, ...(classic.list === 'school' ? [SCHOOL_SET_BOOKS_GENRE] : [])], primaryGenre: classic.category,
     pageCount: Math.max(1, Math.round(prepared.words / 275)),
     publishDate: classic.year, publisher: 'Public domain', isbn: '', language: 'English',
     synopsis: classic.about, editorialReview: '',
     sampleChapters: sampleChapters(prepared.content.chapters), superPointsEarned: 0,
-    tags: ['Public domain', 'Free classic'], reviews: [],
+    tags: ['Public domain', 'Free classic', ...(classic.setBook ? ['MINESEC set book', `Set book: ${classic.setBook}`] : [])], reviews: [],
     readingTimeHours: Math.max(1, Math.round(prepared.words / 250 / 60)),
   };
 }

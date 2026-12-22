@@ -34,5 +34,8 @@
   "Online eBook source": "Source de l’eBook en ligne",
   "Open each link once to check it shows this edition. Covers come from Open Library; links open in a new tab for readers.": "Ouvrez chaque lien une fois pour vérifier qu’il mène à cette édition. Les couvertures proviennent d’Open Library ; pour les lecteurs, les liens s’ouvrent dans un nouvel onglet.",
   "Add to the store": "Ajouter à la librairie",
-  "Open the book page": "Ouvrir la fiche du livre"
+  "Open the book page": "Ouvrir la fiche du livre",
+  "Get it from {source}": "Disponible chez {source}",
+  "the publisher": "l’éditeur",
+  "Available from the publisher, {publisher}, and from bookshops.": "Disponible auprès de l’éditeur, {publisher}, et en librairie."
 }

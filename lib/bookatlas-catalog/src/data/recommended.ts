@@ -208,4 +208,5 @@ export const READING_LIST: Book[] = [
 ];
 
 /** Recommended books added with the code; others are added by an administrator. Added once if missing. */
-export const RECOMMENDED_BOOKS: Book[] = [BOOK_OF_COMING_FORTH, ...READING_LIST];
+/** The reading list; booksData.ts adds the MINESEC school books (schoolBooks.ts) to make RECOMMENDED_BOOKS. */
+export const RECOMMENDED_READING: Book[] = [BOOK_OF_COMING_FORTH, ...READING_LIST];

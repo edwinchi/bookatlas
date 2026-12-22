@@ -56,6 +56,8 @@ const ElsewhereLinks: React.FC<{ book: Book; isWishlisted: boolean; onToggleWish
   const { t } = useT();
   const e = book.elsewhere ?? {};
   const shops = [
+    // The author's or publisher's own page (MINESEC school books, 2026-12-22).
+    e.website ? { href: e.website, label: t('Get it from {source}', { source: e.websiteLabel || e.publisherName || t('the publisher') }) } : null,
     e.amazon ? { href: e.amazon, label: t('Buy on Amazon') } : null,
     e.lulu ? { href: e.lulu, label: t('Buy on Lulu') } : null,
     e.ebook ? { href: e.ebook, label: e.ebookSource ? t('Read free online at {source}', { source: e.ebookSource }) : t('Read the eBook online') } : null,
@@ -68,6 +70,7 @@ const ElsewhereLinks: React.FC<{ book: Book; isWishlisted: boolean; onToggleWish
         <span className="text-emerald-700 font-semibold lowercase flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> {t('Recommended by BooksAtlas')}</span>
       </div>
       {e.edition && <p className="text-xs text-slate-600">{t('Edition: {edition}', { edition: e.edition })}</p>}
+      {!shops.length && e.publisherName && <p className="text-sm text-slate-700">{t('Available from the publisher, {publisher}, and from bookshops.', { publisher: e.publisherName })}</p>}
       <div className="pt-1 flex items-center gap-3">
         {first && (
           <a href={first.href} target="_blank" rel="noopener noreferrer"

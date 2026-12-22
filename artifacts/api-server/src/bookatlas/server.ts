@@ -528,6 +528,8 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     if (newRecommendations.length) {
       // Covers are copied side by side (a reading list of 30 would otherwise hold up start-up for a long time).
       await Promise.all(newRecommendations.map(async (book) => {
+        // A cover of BooksAtlas's own (the school books' card until the publisher's cover is added) is not copied.
+        if (!/^https:\/\//.test(book.coverImage)) return;
         try { book.coverImage = await storeRecommendedCover(book.id, book.coverImage); }
         catch (err) { logger.warn({ err, id: book.id }, '[catalog] Recommended cover not copied; keeping its address'); }
       }));

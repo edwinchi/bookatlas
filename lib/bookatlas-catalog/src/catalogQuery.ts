@@ -26,6 +26,8 @@ export interface CatalogQuery {
   editorPick?: boolean;
   /** Only books BooksAtlas recommends but does not sell (ids 'rec-…', 2026-12-10). */
   recommendedOnly?: boolean;
+  /** Leave out books in any of these genres. */
+  genresNone?: string[];
   /** Only books that can be bought now: published with their text, at a price (2026-12-11). */
   forSale?: boolean;
   sort?: CatalogSort;
@@ -106,6 +108,7 @@ export function matchesQuery(book: Book, query: CatalogQuery, searchText = searc
   const genres = genresOf(book);
   if (query.genre && !genres.includes(query.genre)) return false;
   if (query.genresAny?.length && !query.genresAny.some((g) => genres.includes(g))) return false;
+  if (query.genresNone?.length && query.genresNone.some((g) => genres.includes(g))) return false;
   if (query.format === 'ebook' && book.format !== 'ebook' && book.format !== 'bundle') return false;
   if (query.format === 'audiobook' && book.format !== 'audiobook' && book.format !== 'bundle') return false;
   if (query.hasAudio && !hasAudio(book)) return false;
@@ -163,7 +166,9 @@ export const SHELVES = {
   audio: { hasAudio: true, limit: 12 },
   thriller: { genresAny: ['Mystery & Suspense', 'Thriller & Crime'], limit: 12 },
   newest: { sort: 'newest', limit: 12 },
-  recommended: { recommendedOnly: true, limit: 36 },
+  // The school list has its own shelf.
+  recommended: { recommendedOnly: true, genresNone: ['School Set Books', 'School Textbooks'], limit: 36 },
+  school: { genresAny: ['School Set Books', 'School Textbooks'], limit: 36 },
   classics: { genresAny: [FREE_CLASSICS_GENRE], limit: 24 },
   onSale: { forSale: true, sort: 'newest', limit: 12 },
 } satisfies Record<string, CatalogQuery>;

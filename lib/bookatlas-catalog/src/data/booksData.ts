@@ -2,8 +2,13 @@ import { Book } from '../types';
 import { asComingSoon } from './comingSoon';
 import { PALM_WINE_PROPHET } from './palmWineProphet';
 export { COMING_SOON_AUTHOR, asComingSoon, isComingSoon, renameInText } from './comingSoon';
-export { RECOMMENDED_BOOKS, recommendedBook, slugOf, type RecommendationInput } from './recommended';
-export { FREE_CLASSICS, FREE_CLASSICS_GENRE, type FreeClassic } from './freeClassics';
+import { RECOMMENDED_READING } from './recommended';
+import { SCHOOL_BOOKS } from './schoolBooks';
+export { recommendedBook, slugOf, type RecommendationInput } from './recommended';
+/** Books BooksAtlas lists but does not sell: the reading list and the MINESEC school books (2026-12-22). */
+export const RECOMMENDED_BOOKS = [...RECOMMENDED_READING, ...SCHOOL_BOOKS];
+export { FREE_CLASSICS, FREE_CLASSICS_GENRE, SCHOOL_SET_BOOKS_GENRE, type FreeClassic } from './freeClassics';
+export { SCHOOL_BOOKS, SCHOOL_TEXTBOOKS_GENRE } from './schoolBooks';
 
 export const AFRICAN_LITERATURE_GENRES = [
   'African Literature & Classics',
@@ -50,6 +55,9 @@ export const GENERAL_GENRES = [
   'Family & Relationships',
   'Parenting',
   'Education & Language',
+  // Cameroon's MINESEC official list (2026-12-22): set books for literature, and textbooks for every other subject.
+  'School Set Books',
+  'School Textbooks',
   'Social Science',
   'Law',
   'Engineering',

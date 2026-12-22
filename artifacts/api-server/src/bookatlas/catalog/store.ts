@@ -110,6 +110,8 @@ export function postgresCatalog(db: NonNullable<typeof bookatlasDb>): CatalogSto
         if (tsq) qb = qb.textSearch('search', tsq, { config: 'simple' });
         if (query.genre) qb = qb.contains('genres', [query.genre]);
         if (query.genresAny?.length) qb = qb.overlaps('genres', query.genresAny);
+        // Shelf definitions only (never from the address): constant genre names, quoted as a Postgres array.
+        if (query.genresNone?.length) qb = qb.not('genres', 'ov', `{${query.genresNone.map((g) => `"${g.replace(/["\\]/g, '')}"`).join(',')}}`);
         if (query.format === 'ebook') qb = qb.in('format', ['ebook', 'bundle']);
         if (query.format === 'audiobook') qb = qb.in('format', ['audiobook', 'bundle']);
         if (query.hasAudio) qb = qb.eq('has_audio', true);

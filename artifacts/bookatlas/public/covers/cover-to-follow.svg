@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef2ff"/>
+      <stop offset="1" stop-color="#e0e7ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#g)"/>
+  <rect x="36" y="36" width="528" height="728" rx="18" fill="none" stroke="#c7d2fe" stroke-width="3"/>
+  <g transform="translate(300 330)" fill="none" stroke="#6366f1" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-110 -70 C-70 -88 -30 -88 0 -64 C30 -88 70 -88 110 -70 L110 80 C70 62 30 62 0 86 C-30 62 -70 62 -110 80 Z"/>
+    <path d="M0 -64 L0 86"/>
+  </g>
+  <text x="300" y="545" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="700" fill="#312e81">BooksAtlas</text>
+</svg>

@@ -34,5 +34,8 @@
   "Online eBook source": "Bron van het online e-book",
   "Open each link once to check it shows this edition. Covers come from Open Library; links open in a new tab for readers.": "Open elke link één keer om te controleren of hij naar deze uitgave gaat. Omslagen komen van Open Library; links openen voor lezers in een nieuw tabblad.",
   "Add to the store": "Aan de winkel toevoegen",
-  "Open the book page": "Boekpagina openen"
+  "Open the book page": "Boekpagina openen",
+  "Get it from {source}": "Verkrijgbaar bij {source}",
+  "the publisher": "de uitgever",
+  "Available from the publisher, {publisher}, and from bookshops.": "Verkrijgbaar bij de uitgever, {publisher}, en in de boekhandel."
 }

@@ -45,7 +45,7 @@ export interface Book {
    * 'elsewhere' (2026-12-04): a book BooksAtlas recommends but does not sell. Its page links to where it can be
    * bought or read: Amazon, Lulu, a free online eBook. `edition` names the edition those links are for.
    */
-  elsewhere?: { amazon?: string; lulu?: string; ebook?: string; ebookSource?: string; edition?: string };
+  elsewhere?: { amazon?: string; lulu?: string; ebook?: string; ebookSource?: string; edition?: string; website?: string; websiteLabel?: string; publisherName?: string };
   /** Where to buy the printed book (TASK-0003): checked Amazon and Lulu product pages. */
   printLinks?: { amazon?: string; lulu?: string };
   title: string;

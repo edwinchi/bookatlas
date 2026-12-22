@@ -39,7 +39,7 @@ import { Book, CartItem, UserLibraryItem, FilterOptions, SubscriberTier } from '
 import { 
   Sparkles, 
   ArrowUpDown, 
-  BookOpen, 
+  BookOpen, GraduationCap, 
   Headphones, 
   Tag, 
   ShieldCheck, 
@@ -427,11 +427,12 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   const facets = useCatalogFacets();
 
   // Home-page shelves: each a small query answered by the API.
-  const shelves = useShelves(['hero', 'onSale', 'african', 'consciousness', 'recommended', 'classics', 'amsterdam', 'plus', 'scifi', 'audio', 'thriller']);
+  const shelves = useShelves(['hero', 'onSale', 'african', 'consciousness', 'recommended', 'classics', 'school', 'amsterdam', 'plus', 'scifi', 'audio', 'thriller']);
   const africanLitPicks = shelves.african ?? [];
   const consciousnessPicks = shelves.consciousness ?? [];
   const recommendedPicks = shelves.recommended ?? [];
   const classicPicks = shelves.classics ?? [];
+  const schoolPicks = shelves.school ?? [];
   // Books that can be bought now lead the home page (2026-12-11): the carousel and their own row.
   const onSalePicks = shelves.onSale ?? [];
   const amsterdamPicks = shelves.amsterdam ?? [];
@@ -1093,6 +1094,23 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                   icon={<BookOpen className="w-5 h-5 text-emerald-700" />}
                   books={classicPicks}
                   onViewAll={() => handleViewAllCategory('Free Classics')}
+                  onOpenDetail={(b) => setSelectedBookForDetail(b)}
+                  onReadSample={handleReadSample}
+                  onAddToCart={handleAddToCart}
+                  onToggleWishlist={handleToggleWishlist}
+                  onPlayAudioSample={playAudioSample}
+                  wishlistIds={wishlist.map((w) => w.id)}
+                  currencySymbol={currencySymbol}
+                />}
+
+                {/* School books (owner request 2026-12-22): Cameroon's MINESEC official list; the set books in the public domain are free in the reader. */}
+                {schoolPicks.length > 0 && <HorizontalProductCarousel
+                  title={t('School books: MINESEC official list')}
+                  subtitle={t('Set books and textbooks for Forms 1 to 5 and the Sixth Form in Cameroon, 2024/2025. Public-domain set books are free to read here')}
+                  badge={t('Schools')}
+                  icon={<GraduationCap className="w-5 h-5 text-indigo-700" />}
+                  books={schoolPicks}
+                  onViewAll={() => handleViewAllCategory('School Set Books')}
                   onOpenDetail={(b) => setSelectedBookForDetail(b)}
                   onReadSample={handleReadSample}
                   onAddToCart={handleAddToCart}
