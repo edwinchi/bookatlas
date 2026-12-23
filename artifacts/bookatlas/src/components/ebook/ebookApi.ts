@@ -163,6 +163,8 @@ export interface ClassDetail extends ClassSummary {
 }
 /** Reading e-mails (phase 5): the weekly summary and the streak reminder, both opt-in. */
 export interface ReadingEmails { weekly: boolean; streak: boolean; email: string | null; available: boolean }
+/** "New books on BooksAtlas": the reader's explicit opt-in to an e-mail when an author publishes a new book. */
+export interface NewBookEmails { subscribed: boolean; consentAt: string | null; available: boolean }
 export interface ReadingStats {
   totalMinutes: number; words: number; wordsPerMinute: number | null; streakDays: number; booksStarted: number; booksFinished: number;
   sessions: number; last30: { day: string; minutes: number }[];
@@ -263,6 +265,8 @@ export function useEbookApi() {
     readingStats: () => json<ReadingStats>('/api/reader/stats'),
     readingEmails: () => json<ReadingEmails>('/api/reader/digest'),
     setReadingEmails: (body: { weekly?: boolean; streak?: boolean }) => json<ReadingEmails>('/api/reader/digest', 'PUT', body),
+    newBookEmails: () => json<NewBookEmails>('/api/account/reading-updates'),
+    setNewBookEmails: (subscribed: boolean) => json<NewBookEmails>('/api/account/reading-updates', 'POST', { subscribed }),
     // Reader Phase 3 (cycle 10): achievements, shared notes, reports, reading groups.
     achievements: () => json<AchievementsView>('/api/reader/achievements'),
     // Reading Intelligence phase 2 (2026-11-25): family profiles and their reading.

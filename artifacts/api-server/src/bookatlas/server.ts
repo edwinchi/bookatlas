@@ -34,7 +34,8 @@ import { mountSocialKit } from './social/routes.js';
 import { eraseReaderData, readerDataOf } from './reader/service.js';
 import { eraseGroupData, groupDataOf } from './reader/groups.js';
 import { eraseReportsBy } from './reader/social.js';
-import { announceToFollowers, eraseFollowsOf, followsOf } from './follows/service.js';
+import { announceToFollowers, eraseFollowsOf, followersOf, followsOf } from './follows/service.js';
+import { announceToSubscribers } from './follows/subscriberAlert.js';
 import { erasePayout, getPayout } from './payments/payouts.js';
 import { authorSlug } from './reviews/routes.js';
 import { waitUntil } from '@vercel/functions';
@@ -676,7 +677,13 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     announceBook(book.id, APP_URL);
     const existing = liveCatalog.findIndex((item: { id: string }) => item.id === book.id);
     // Followers hear about a book once, when it is first published (not for new versions).
-    if (existing < 0) waitUntil(announceToFollowers(book, authorSlug(book.author), APP_URL).catch(() => undefined));
+    // Subscribers who switched on new-book e-mails hear about it too, once; followers already got their own e-mail.
+    if (existing < 0) waitUntil((async () => {
+      const slug = authorSlug(book.author);
+      await announceToFollowers(book, slug, APP_URL).catch(() => undefined);
+      const followers = await followersOf(slug).catch(() => []);
+      await announceToSubscribers(book, APP_URL, followers.map((f) => f.email)).catch(() => undefined);
+    })());
     if (existing >= 0) liveCatalog[existing] = book;
     else liveCatalog.unshift(book);
     void db.upsertBookInDb(book);

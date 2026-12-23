@@ -246,5 +246,7 @@
  "You already read at {wpm} words a minute. Keep checking that you remember what you read: a chapter quiz is the best test.": "Vous lisez déjà à {wpm} mots par minute. Continuez à vérifier que vous retenez ce que vous lisez : un quiz de chapitre est le meilleur test.",
  "In the reader, a quick check of four questions comes at the end of a chapter (or every 1,000 words or 10 minutes, as you choose in the reader's settings, under Aids). You can start one any time from the reading assistant. Your scores show here.": "Dans la liseuse, un contrôle rapide de quatre questions arrive en fin de chapitre (ou tous les 1 000 mots ou toutes les 10 minutes, selon votre choix dans les réglages de la liseuse, sous Aides). Vous pouvez en lancer un à tout moment depuis l’assistant de lecture. Vos scores s’affichent ici.",
  "last five {n}%": "cinq derniers {n} %",
- "improving": "en progrès"
+ "improving": "en progrès",
+ "New books on BooksAtlas": "Nouveaux livres sur BooksAtlas",
+ "An e-mail when an author publishes a new book. We never share your address.": "Un e-mail lorsqu’un auteur publie un nouveau livre. Nous ne partageons jamais votre adresse."
 }

@@ -9,6 +9,9 @@ import { queueLaunch, refreshDelivery, tickCampaignWorker, unsubscribeEmail } fr
 import { readAsset } from './storage.js';
 import { probePublishingProviders } from './providers.js';
 import { logger } from '../../lib/logger.js';
+import { emailConfigured } from '../follows/service.js';
+import { langTag } from '../follows/subscriberAlert.js';
+import { cookieLang } from '../reader/service.js';
 
 function guarded(handler: (req: Request, res: Response) => Promise<void>) {
   return async (req: Request, res: Response) => {
@@ -55,7 +58,7 @@ export function mountPublishingJobs(app: Express, onPublished: (book: Book) => v
     const row = result.data;
     res.setHeader('Cache-Control', 'private, no-store');
     res.json({ subscribed: !!(row && row.status === 'subscribed' && !row.is_demo && !row.suppressed &&
-      row.marketing_consent_at && row.marketing_consent_source), consentAt: row?.marketing_consent_at ?? null });
+      row.marketing_consent_at && row.marketing_consent_source), consentAt: row?.marketing_consent_at ?? null, available: emailConfigured() });
   }));
   app.post('/api/account/reading-updates', guarded(async (req, res) => {
     const parsed = SetReadingUpdatePreferenceBody.safeParse(req.body);
@@ -76,9 +79,11 @@ export function mountPublishingJobs(app: Express, onPublished: (book: Book) => v
       marketing_consent_at: consentAt,
       marketing_consent_source: parsed.data.subscribed ? 'verified_reader_explicit_opt_in' : null,
       unsubscribed_at: parsed.data.subscribed ? null : Date.now(), source: 'reader_account',
+      // The language of the new-book e-mails: the one the reader uses on the site when they switch it on.
+      tags: ['reading_updates', langTag(cookieLang(req.headers.cookie) ?? 'en')],
     });
     if (result.error) throw new PublishingError('Could not save your email preference.', 503);
-    res.json({ subscribed: parsed.data.subscribed, consentAt });
+    res.json({ subscribed: parsed.data.subscribed, consentAt, available: emailConfigured() });
   }));
   app.get('/api/manager/publishing-jobs', guarded(async (_req, res) => {
     const rows = await database().from('publishing_jobs').select('*').order('created_at', { ascending: false }).limit(30);
@@ -156,7 +161,8 @@ export function mountPublishingJobs(app: Express, onPublished: (book: Book) => v
     res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><title>BooksAtlas email preferences</title><h1>Stop BooksAtlas marketing emails</h1><p>Confirm below. You do not need an account or password.</p><form method="post"><input type="hidden" name="token" value="${token}"><button>Unsubscribe</button></form></html>`);
   }));
   app.post('/api/reader-unsubscribe', guarded(async (req, res) => {
-    const email = unsubscribeEmail(String(req.body?.token ?? ''));
+    // A mail app's one-click unsubscribe (RFC 8058) posts to the link itself, so the token can also be in the query.
+    const email = unsubscribeEmail(String(req.body?.token ?? req.query.token ?? ''));
     const result = await database().from('subscribers').update({
       status: 'unsubscribed', suppressed: true, marketing_consent_at: null, unsubscribed_at: Date.now(),
     }).eq('email', email);

@@ -437,4 +437,8 @@ export const SERVER_FR: Record<string, string> = {
   'The book changed; list the samples again.': 'Le livre a changé ; affichez à nouveau les extraits.',
   'Unknown voice.': 'Voix inconnue.',
   'Enter 0 to include the audiobook with the eBook, or a price from €2.49 to €999.': 'Saisissez 0 pour inclure le livre audio avec l’eBook, ou un prix de 2,49 € à 999 €.',
+  "New on BooksAtlas: {title} by {author}": "Nouveau sur BooksAtlas : {title} de {author}",
+  "A new book was just published on BooksAtlas.": "Un nouveau livre vient de paraître sur BooksAtlas.",
+  "By {author}": "Par {author}",
+  "You switched on new-book e-mails on BooksAtlas · Atlantean Globals Services, Zwolle, the Netherlands.": "Vous avez activé les e-mails sur les nouveaux livres sur BooksAtlas · Atlantean Globals Services, Zwolle, Pays-Bas.",
 };

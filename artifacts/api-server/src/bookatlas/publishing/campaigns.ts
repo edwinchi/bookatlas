@@ -13,7 +13,7 @@ export function eligibleReader(row: {
     !!row.marketing_consent_at && Number.isFinite(Date.parse(row.marketing_consent_at)) &&
     !!row.marketing_consent_source?.trim();
 }
-function unsubscribeToken(email: string) {
+export function unsubscribeToken(email: string) {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new PublishingError('Unsubscribe signing is not configured.', 503);
   const payload = Buffer.from(JSON.stringify({ email, purpose: 'marketing-unsubscribe' })).toString('base64url');
@@ -38,7 +38,7 @@ export function unsubscribeEmail(token: string): string {
   return data.email;
 }
 
-function sendingAllowed(email: string) {
+export function sendingAllowed(email: string) {
   if (process.env.BOOKATLAS_EMAIL_MODE === 'live') return true;
   const approved = (process.env.BOOKATLAS_EMAIL_TEST_RECIPIENTS ?? '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
   return approved.includes(email.toLowerCase());

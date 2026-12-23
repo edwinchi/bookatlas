@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import * as Switch from '@radix-ui/react-switch';
-import { Bell, CalendarCheck, Mail } from 'lucide-react';
-import { useEbookApi, type ReadingEmails, type ReadingStats } from '../ebook/ebookApi';
+import { Bell, BookPlus, CalendarCheck, Mail } from 'lucide-react';
+import { useEbookApi, type NewBookEmails, type ReadingEmails, type ReadingStats } from '../ebook/ebookApi';
 import { useT } from '../../i18n';
 
 const DEFAULT_GOAL = 15;
@@ -49,10 +49,12 @@ export function GoalsPanel({ stats }: { stats: ReadingStats }) {
   const { t } = useT();
   const [goal, setGoal] = useState(DEFAULT_GOAL);
   const [emails, setEmails] = useState<ReadingEmails | null>(null);
+  const [newBooks, setNewBooks] = useState<NewBookEmails | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     api.readerPreferences().then((p) => { const g = Number(p.settings?.dailyGoalMinutes); if (g >= 5) setGoal(g); }).catch(() => undefined);
     api.readingEmails().then(setEmails).catch(() => undefined);
+    api.newBookEmails().then(setNewBooks).catch(() => undefined);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const change = async (body: { weekly?: boolean; streak?: boolean }) => {
     setError('');
@@ -60,6 +62,13 @@ export function GoalsPanel({ stats }: { stats: ReadingStats }) {
     if (emails) setEmails({ ...emails, ...body });
     try { setEmails(await api.setReadingEmails(body)); } catch (e) { setEmails(before); setError(e instanceof Error ? e.message : t('That did not save. Please retry.')); }
   };
+  const changeNewBooks = async (subscribed: boolean) => {
+    setError('');
+    const before = newBooks;
+    if (newBooks) setNewBooks({ ...newBooks, subscribed });
+    try { setNewBooks(await api.setNewBookEmails(subscribed)); } catch (e) { setNewBooks(before); setError(e instanceof Error ? e.message : t('That did not save. Please retry.')); }
+  };
+  const anyOn = !!(emails?.weekly || emails?.streak || newBooks?.subscribed);
   return (
     <div className="grid gap-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200 lg:grid-cols-2" data-testid="goals-panel">
       <WeekStrip days={stats.last30} goal={goal} />
@@ -69,8 +78,10 @@ export function GoalsPanel({ stats }: { stats: ReadingStats }) {
           title={t('Weekly summary')} note={t('Every Sunday: your minutes, goal days, streak and your family’s week.')} />
         <EmailSwitch checked={!!emails?.streak} onChange={(v) => void change({ streak: v })} disabled={!emails} icon={Bell} testId="email-streak"
           title={t('Streak reminder')} note={t('An evening e-mail when your streak would end because you have not read yet that day.')} />
-        {emails?.email && (emails.weekly || emails.streak) && <p className="text-[11px] text-slate-500">{t('Sent to {email}. Every e-mail has a link to stop them.', { email: emails.email })}</p>}
-        {emails && !emails.available && (emails.weekly || emails.streak) && <p className="text-[11px] text-amber-800">{t('E-mail sending is being set up; your choice is saved and they start then.')}</p>}
+        <EmailSwitch checked={!!newBooks?.subscribed} onChange={(v) => void changeNewBooks(v)} disabled={!newBooks} icon={BookPlus} testId="email-new-books"
+          title={t('New books on BooksAtlas')} note={t('An e-mail when an author publishes a new book. We never share your address.')} />
+        {emails?.email && anyOn && <p className="text-[11px] text-slate-500">{t('Sent to {email}. Every e-mail has a link to stop them.', { email: emails.email })}</p>}
+        {((emails && !emails.available && (emails.weekly || emails.streak)) || (newBooks && !newBooks.available && newBooks.subscribed)) && <p className="text-[11px] text-amber-800">{t('E-mail sending is being set up; your choice is saved and they start then.')}</p>}
         {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
       </div>
     </div>
