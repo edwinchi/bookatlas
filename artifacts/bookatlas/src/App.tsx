@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/error-boundary';
 import { showRequirements, type RequirementsTab } from './utils/requirementsLink';
 import { AuthorProfileModal } from './components/AuthorProfileModal';
 import { useEbookApi } from './components/ebook/ebookApi';
+import { MobileFooter } from './components/MobileFooter';
 import { AUDIO_SUFFIX, audioOnSale, audioProductOf, isAudioAddOn, isNarrated } from './audioEdition';
 import { fetchFullBook, needsFullRecord, useCatalogFacets, useCatalogSearch, useShelves } from './hooks/useCatalog';
 import { AppModal } from './components/ui/app-modal';
@@ -1366,8 +1367,32 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-950 text-slate-400 text-xs py-12 mt-20 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
+      <footer className="bg-slate-950 text-slate-400 text-xs pb-28 mt-20 border-t border-slate-800 sm:py-12">
+        {/* Phones: fold-out sections, language, new-book e-mails, logo and legal links. */}
+        <MobileFooter
+          signedIn={!!registeredUser}
+          newBookEmails={async () => { await readerApi.setNewBookEmails(true); }}
+          onEmailPreferences={() => { setUnsubTargetEmail(registeredUser?.email || ''); setIsUnsubscribeModalOpen(true); }}
+          sections={[
+            { title: t('About BooksAtlas'), note: t('The premier eBook Store and in-browser eReader by Atlantean Globals Services, registered in the Netherlands. Discover curated eBooks, Audiobooks, and AI reading companions.'), links: [] },
+            { title: t('Store & Formats'), links: [
+              { label: t('All eBooks'), onSelect: () => setActiveTab('store') },
+              { label: t('Audiobooks'), onSelect: () => setActiveTab('audiobooks') },
+              { label: t('BooksAtlas Plus Unlimited'), onSelect: () => setActiveTab('bookatlasplus') },
+              { label: t('Daily Deals Under {price}', { price: formatPrice(4.99) }), onSelect: () => setActiveTab('deals') },
+              { label: t('Single Manager Studio'), accent: isAdminAuthenticated ? <Unlock className="h-4 w-4 text-emerald-400" aria-hidden /> : <Lock className="h-4 w-4 text-amber-400" aria-hidden />,
+                onSelect: () => { if (isAdminAuthenticated) setActiveTab('manager'); else openAdminAuthForFeature(t('BooksAtlas Master Operations Studio'), () => setActiveTab('manager')); } },
+            ] },
+            { title: t('Reading Experience'), links: [
+              { label: t('AI Matchmaker'), accent: <Sparkles className="h-4 w-4 text-purple-400" aria-hidden />, onSelect: () => requireAiAccess(tk('AI Matchmaker'), tk('Get personalized reading recommendations, matched by mood and theme, powered by AI.'), () => setIsAIMatchmakerOpen(true)) },
+              { label: t('My Bookshelf & Reading Progress'), onSelect: () => setActiveTab('library') },
+              { label: t('BooksAtlas Architecture Blueprint'), onSelect: () => setIsArchitectureGuideOpen(true) },
+            ] },
+            { title: t('Buying on BooksAtlas'), note: t('Your book opens in the BooksAtlas reader right after payment. Prices include VAT. Payments are handled by Stripe.'), links: [
+              { label: t('Read our refund policy'), href: `${import.meta.env.BASE_URL}refunds`, accent: <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden /> },
+            ] },
+          ]} />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 hidden sm:grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
           
           <div className="space-y-3">
             <img src={`${import.meta.env.BASE_URL}logo-96.webp`} srcSet={`${import.meta.env.BASE_URL}logo-96.webp 1x, ${import.meta.env.BASE_URL}logo-192.webp 2x`} alt="BooksAtlas" width={344} height={96} loading="lazy" className="h-12 w-auto drop-shadow-[0_0_10px_rgba(250,204,21,0.45)]" />
@@ -1428,7 +1453,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-8"><div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-8 hidden sm:block"><div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
           <p>{t('© 2026 Atlantean Globals Services (Netherlands), KvK 89423496. All rights reserved. BooksAtlas™ eBook Store & Reader.')}</p>
           <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
             <a href={`${import.meta.env.BASE_URL}privacy`} className="inline-flex min-h-6 items-center text-slate-400 hover:text-slate-200 underline">

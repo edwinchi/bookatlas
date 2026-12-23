@@ -277,5 +277,12 @@
   "{count} waiting": "{count} en attente",
   "Close": "Fermer",
   "menu::Author hub": "Espace auteur",
-  "See what you keep from every sale": "Voyez ce que vous gagnez sur chaque vente"
+  "See what you keep from every sale": "Voyez ce que vous gagnez sur chaque vente",
+  "Sign in or create an account": "Se connecter ou créer un compte",
+  "Get an e-mail when new books come out on BooksAtlas. Unsubscribe at any time.": "Recevez un e-mail à la sortie de nouveaux livres sur BooksAtlas. Vous pouvez vous désabonner à tout moment.",
+  "Done. You will get an e-mail when a new book comes out.": "C’est fait. Vous recevrez un e-mail à la sortie d’un nouveau livre.",
+  "E-mail me about new books": "M’envoyer un e-mail pour les nouveaux livres",
+  "Create a free account to sign up": "Créez un compte gratuit pour vous inscrire",
+  "Legal": "Mentions légales",
+  "Email preferences": "Préférences e-mail"
 }

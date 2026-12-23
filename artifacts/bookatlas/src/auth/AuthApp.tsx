@@ -88,7 +88,8 @@ function SessionBar({ authUnavailable = false }: { authUnavailable?: boolean }) 
   const { account, signOut } = useAccount();
   const { t } = useT();
   const initial = (account?.name?.trim() || account?.email || '?').charAt(0).toUpperCase();
-  return <div className="border-b border-slate-200/80 bg-gradient-to-r from-slate-50 via-white to-indigo-50/70 px-3 sm:px-6">
+  // On phones a signed-out visitor reaches sign-in through the account icon in the header (as on lulu.com).
+  return <div className={`border-b border-slate-200/80 bg-gradient-to-r from-slate-50 via-white to-indigo-50/70 px-3 sm:px-6 ${!account && !authUnavailable ? 'hidden sm:block' : ''}`}>
     <div className="mx-auto flex min-h-11 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-1.5 text-xs text-slate-600">
       {authUnavailable
         ? <span role="status" className="inline-flex items-center gap-2 text-slate-700"><span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />{t('Sign-in is temporarily unavailable. You can keep browsing the bookstore as a guest.')}</span>
