@@ -5,6 +5,7 @@ import { Link } from 'wouter';
 import { useT } from '../i18n';
 import { LanguagePicker } from '../i18n/LanguagePicker';
 import { OPERATOR } from './LegalDocument';
+import { SocialLinks } from './SocialLinks';
 
 export interface FooterLink { label: string; onSelect?: () => void; href?: string; accent?: React.ReactNode }
 export interface FooterSection { title: string; links: FooterLink[]; note?: string }
@@ -73,6 +74,8 @@ export function MobileFooter({ sections, signedIn, newBookEmails, onEmailPrefere
           </Link>}
         {state === 'error' && <p role="alert" className="mt-2 text-sm text-rose-300">{t('That did not save. Please retry.')}</p>}
       </div>
+
+      <SocialLinks className="mt-8 px-6" />
 
       <div className="mt-10 flex justify-center">
         <img src={`${base}logo-96.webp`} srcSet={`${base}logo-96.webp 1x, ${base}logo-192.webp 2x`} alt="BooksAtlas" width={344} height={96} loading="lazy" className="h-10 w-auto drop-shadow-[0_0_10px_rgba(250,204,21,0.45)]" />

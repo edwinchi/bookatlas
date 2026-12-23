@@ -5,6 +5,8 @@ import { shadcn } from '@clerk/themes';
 import { Router as WouterRouter, Switch, Route, Redirect, Link, useLocation } from 'wouter';
 import App from '../App';
 import { AccountProvider, useAccount } from './AuthContext';
+import { HeaderAccountSlot } from './headerAccountSlot';
+import { PhoneAccountMenu } from './PhoneAccountMenu';
 import { ReadingUpdatePreferences } from '../components/ReadingUpdatePreferences';
 import { readerReturnUrl, safeReaderReturnPath, clerkRouterPath, likelySignedIn } from './navigation';
 import { AccountPrivacy } from '../components/AccountPrivacy';
@@ -88,8 +90,8 @@ function SessionBar({ authUnavailable = false }: { authUnavailable?: boolean }) 
   const { account, signOut } = useAccount();
   const { t } = useT();
   const initial = (account?.name?.trim() || account?.email || '?').charAt(0).toUpperCase();
-  // On phones a signed-out visitor reaches sign-in through the account icon in the header (as on lulu.com).
-  return <div className={`border-b border-slate-200/80 bg-gradient-to-r from-slate-50 via-white to-indigo-50/70 px-3 sm:px-6 ${!account && !authUnavailable ? 'hidden sm:block' : ''}`}>
+  // On phones everything here lives in the account menu beside the basket (PhoneAccountMenu), so the strip is hidden.
+  return <div className="hidden border-b border-slate-200/80 bg-gradient-to-r from-slate-50 via-white to-indigo-50/70 px-3 sm:block sm:px-6">
     <div className="mx-auto flex min-h-11 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-1.5 text-xs text-slate-600">
       {authUnavailable
         ? <span role="status" className="inline-flex items-center gap-2 text-slate-700"><span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />{t('Sign-in is temporarily unavailable. You can keep browsing the bookstore as a guest.')}</span>
@@ -164,7 +166,7 @@ function Store({ portal = false, resumeCheckout = false }: { portal?: boolean; r
   const libraryTab = portal && new URLSearchParams(window.location.search).get('view') === 'wishlist' ? 'wishlist' as const : 'reading' as const;
   const pendingReaderService = portal && new URLSearchParams(window.location.search).get('view') === 'ai'
     ? new URLSearchParams(window.location.search).get('service') || 'studio' : undefined;
-  return <><SessionBar authUnavailable={authUnavailable} /><App key={account?.id || 'guest'} initialTab={portal ? (new URLSearchParams(window.location.search).get('view') === 'publish' ? 'publish' : 'library') : 'store'} initialLibraryTab={libraryTab} resumeCheckout={resumeCheckout || currentPath === '/checkout'} pendingReaderService={pendingReaderService} /></>;
+  return <HeaderAccountSlot.Provider value={<PhoneAccountMenu authUnavailable={authUnavailable} />}><SessionBar authUnavailable={authUnavailable} /><App key={account?.id || 'guest'} initialTab={portal ? (new URLSearchParams(window.location.search).get('view') === 'publish' ? 'publish' : 'library') : 'store'} initialLibraryTab={libraryTab} resumeCheckout={resumeCheckout || currentPath === '/checkout'} pendingReaderService={pendingReaderService} /></HeaderAccountSlot.Provider>;
 }
 
 /** Age and privacy-notice confirmation shown before the sign-up form; recorded on the first profile sync. */

@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
+import { HeaderAccountSlot } from '../auth/headerAccountSlot';
 import { LanguagePicker } from '../i18n/LanguagePicker';
 import { useT } from '../i18n';
 import { tk } from '../i18n/core';
@@ -142,6 +143,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { t, tn, lang } = useT();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const accountSlot = useContext(HeaderAccountSlot);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
 
   useEffect(() => {
@@ -586,39 +588,8 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
 
-            {/* Account on phones: one icon opening a small menu (create account, sign in, help) instead of a separate strip */}
-            <PopoverPrimitive.Root>
-              <PopoverPrimitive.Trigger
-                className="grid min-h-12 min-w-12 place-items-center rounded-full text-slate-700 hover:bg-slate-100 data-[state=open]:bg-slate-100 sm:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                aria-label={registeredUser ? t('Account') : t('Sign in or create an account')}
-                data-testid="header-account">
-                <UserRound className="h-6 w-6" aria-hidden />
-              </PopoverPrimitive.Trigger>
-              <PopoverPrimitive.Portal>
-                <PopoverPrimitive.Content align="end" sideOffset={6} collisionPadding={8}
-                  className="z-50 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl data-[state=open]:animate-in data-[state=open]:fade-in-0">
-                  {registeredUser
-                    ? <>
-                      <p className="truncate px-2 pb-2 text-xs text-slate-500" title={registeredUser.email}>{registeredUser.email}</p>
-                      <PopoverPrimitive.Close asChild>
-                        <Link href="/user-portal" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-500"><BookOpen className="h-4 w-4" aria-hidden />{t('My Bookshelf')}</Link>
-                      </PopoverPrimitive.Close>
-                    </>
-                    : <div className="space-y-2.5">
-                      <PopoverPrimitive.Close asChild>
-                        <Link href="/sign-up" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-500"><UserPlus className="h-4 w-4" aria-hidden />{t('Create account')}</Link>
-                      </PopoverPrimitive.Close>
-                      <PopoverPrimitive.Close asChild>
-                        <Link href="/sign-in" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-slate-100 px-4 font-semibold text-slate-900 hover:bg-slate-200"><LogIn className="h-4 w-4" aria-hidden />{t('Sign in')}</Link>
-                      </PopoverPrimitive.Close>
-                    </div>}
-                  <div className="my-3 h-px bg-slate-200" />
-                  <PopoverPrimitive.Close asChild>
-                    <a href={enquiryHref('help')} className="flex min-h-11 items-center gap-3 rounded-lg px-2 font-medium text-slate-800 hover:bg-slate-50"><HelpCircle className="h-5 w-5 text-slate-500" aria-hidden />{t('Help')}</a>
-                  </PopoverPrimitive.Close>
-                </PopoverPrimitive.Content>
-              </PopoverPrimitive.Portal>
-            </PopoverPrimitive.Root>
+            {/* Account on phones: one icon with the whole account menu (drawn by the auth layer) */}
+            {accountSlot}
 
             {/* Mobile menu toggle */}
             <button

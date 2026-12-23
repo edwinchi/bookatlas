@@ -7,6 +7,7 @@ import { showRequirements, type RequirementsTab } from './utils/requirementsLink
 import { AuthorProfileModal } from './components/AuthorProfileModal';
 import { useEbookApi } from './components/ebook/ebookApi';
 import { MobileFooter } from './components/MobileFooter';
+import { SocialLinks } from './components/SocialLinks';
 import { AUDIO_SUFFIX, audioOnSale, audioProductOf, isAudioAddOn, isNarrated } from './audioEdition';
 import { fetchFullBook, needsFullRecord, useCatalogFacets, useCatalogSearch, useShelves } from './hooks/useCatalog';
 import { AppModal } from './components/ui/app-modal';
@@ -1453,7 +1454,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-8 hidden sm:block"><div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
+        <SocialLinks className="mt-10 hidden sm:block" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-8 hidden sm:block"><div className="pt-8 border-t border-slate-800 flex flex-col items-center text-center gap-4 text-[11px] text-slate-400">
           <p>{t('© 2026 Atlantean Globals Services (Netherlands), KvK 89423496. All rights reserved. BooksAtlas™ eBook Store & Reader.')}</p>
           <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
             <a href={`${import.meta.env.BASE_URL}privacy`} className="inline-flex min-h-6 items-center text-slate-400 hover:text-slate-200 underline">
