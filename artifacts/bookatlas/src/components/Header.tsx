@@ -259,7 +259,7 @@ export const Header: React.FC<HeaderProps> = ({
     { label: t('Products'), mega: true, groups: [
               { heading: t('Products'), items: [
                 { label: t('eBooks'), description: t('An EPUB, checked and made store-ready, sold here and worldwide. You keep 81%.'), icon: BookOpen, onSelect: () => onNavigateSection('pricing') },
-                { label: t('Audiobooks'), description: t('Your book narrated in a natural studio voice, from €24.99.'), icon: Headphones, onSelect: () => onNavigateSection('audiobook-publishing') },
+                { label: t('Audiobooks'), description: t('Your book narrated in a natural voice, from €49.'), icon: Headphones, onSelect: () => onNavigateSection('audiobook-publishing') },
                 { label: t('Printed books'), description: t('Paperback and hardcover on Amazon KDP and Lulu. Our step-by-step guides walk you through both.'), icon: BookCopy, onSelect: () => onNavigateSection('requirements:print') },
                 { label: t('Print-ready files'), description: t('Paperback and hardcover files for Amazon KDP and Lulu, from €99.'), icon: Ruler, onSelect: () => onNavigateSection('pricing') },
                 { label: t('Book pages'), description: t('One link for every edition of your book.'), icon: Link2, onSelect: () => onNavigateSection('book-pages') },
@@ -284,7 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
                 { label: t('Start a book'), description: t('Tell us about your book'), icon: Mail, href: enquiryHref('start') },
               ] },
               { items: [
-                { label: t('Audiobook publishing'), description: t('Natural studio voice, from €24.99'), icon: Headphones, badge: t('New'), onSelect: () => onNavigateSection('audiobook-publishing') },
+                { label: t('Audiobook publishing'), description: t('Natural voice, from €49'), icon: Headphones, badge: t('New'), onSelect: () => onNavigateSection('audiobook-publishing') },
               ] },
             ] },
     { label: t('menu::Author hub'), groups: [

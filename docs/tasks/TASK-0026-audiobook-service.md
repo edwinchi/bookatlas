@@ -37,3 +37,21 @@ routes are unchanged, so existing orders and the admin flow still work.
 - Invoices: send from your accounting tool; when paid, open the book's "Natural audiobook" panel as admin and start it,
   then run the narrator with the requested `--voice` (and `--cast` for character voices).
 - Decide whether finished MP3 chapter files are handed over to authors for other stores (not promised on the site).
+
+## Follow-up (same day): packages and comparison
+
+Owner: "yes, 49 euros standard and 89 euros complete. push it, $99 up to 150k, add this as sales speech …".
+
+- Prices (server `narration/plan.ts` and site `pricing/narration.ts`, kept equal by pricing.test.ts): Standard €49 up to
+  60,000 words, €99 up to 150,000, then €5 per extra 10,000; Complete (character voices and the MP3 chapter files)
+  €40 more (€89 / €139). The €139 follows the same +€40 rule; the owner set €49, €89 and the €99 band.
+- Enquiries carry the package (`tier`); the team email says "Standard/Complete package".
+- "How we compare" section with Apple Books, Google Play and Amazon KDP, verified on 2026-12-24 against their own help
+  pages (authors.apple.com 4519 and 4973, play.google.com/books/publish/autonarrated, KDP help G3QRL9HQNF273Q2H,
+  GJSXT4GZLP4PL62B and terms GWHSFAK69P2537YR). Corrected from the draft: Apple's partners are Draft2Digital, Ingram
+  CoreSource and PublishDrive (books in English, eBook on Apple Books); Amazon's beta is invite-only and US-only, Amazon
+  "retain[s] ownership in the AVV Edition file", and KDP Select makes the audio exclusive in 90-day periods. Re-check
+  the rows when those terms change (CHECKED_ON in AudiobookService.tsx). Competitors are named here on the owner's
+  explicit request, as a factual, dated comparison.
+- Old €24.99 / Gemini texts replaced in the header menus, pricing page, services overview, submission form,
+  index.html (structured data validated) and llms.txt.

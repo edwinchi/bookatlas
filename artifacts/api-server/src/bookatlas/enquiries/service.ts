@@ -25,7 +25,7 @@ export interface Enquiry {
   /** Translation enquiries: the languages asked for (absent on older enquiries). */
   languages?: string[];
   /** Audiobook requests: the narrator voice chosen from the samples, and whether characters get their own voices. */
-  voice?: string; characterVoices?: boolean;
+  voice?: string; characterVoices?: boolean; tier?: 'standard' | 'complete';
   status: 'new' | 'answered'; answeredAt: string | null; answeredBy: string | null;
 }
 
@@ -57,7 +57,7 @@ export async function submitEnquiry(body: Record<string, unknown>): Promise<{ id
     pages: Number.isInteger(pagesNum) && pagesNum > 0 && pagesNum < 5000 ? pagesNum : null, message,
     ...(topic === 'translation' ? { languages } : {}),
     ...(topic === 'audiobook' && isNarratorVoice(body.voice) ? { voice: body.voice } : {}),
-    ...(topic === 'audiobook' ? { characterVoices: body.characterVoices === true } : {}),
+    ...(topic === 'audiobook' ? { tier: body.tier === 'complete' ? 'complete' as const : 'standard' as const, characterVoices: body.characterVoices === true || body.tier === 'complete' } : {}),
     status: 'new', answeredAt: null, answeredBy: null,
   };
   await putObject(key(enquiry.id), new TextEncoder().encode(JSON.stringify(enquiry)), 'application/json');

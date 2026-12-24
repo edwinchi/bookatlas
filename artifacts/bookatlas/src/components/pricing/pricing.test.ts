@@ -4,7 +4,7 @@ import { audiobookPlan, ebookComparison, narrationPriceCents, printEarnings } fr
 import { narrationPrice } from '../../../../api-server/src/bookatlas/narration/plan';
 
 test('the calculator charges for narration exactly what the server charges', () => {
-  for (const words of [0, 10_000, 60_000, 60_001, 70_000, 80_000, 155_000, 280_000]) assert.equal(narrationPriceCents(words), narrationPrice(words), `${words} words`);
+  for (const words of [0, 10_000, 60_000, 60_001, 70_000, 80_000, 150_000, 155_000, 280_000]) for (const tier of ['standard', 'complete'] as const) assert.equal(narrationPriceCents(words, tier), narrationPrice(words, tier), `${words} words, ${tier}`);
 });
 
 test('an €8.99 eBook: BooksAtlas pays 81% of the price excluding VAT, more than every listed platform but Lulu’s own store', () => {
@@ -30,9 +30,9 @@ test('price thresholds: KDP drops to 35% above €9.99 and below €2.69; Kobo a
 
 test('audiobook: narration price, earnings per sale and the copies that pay it back', () => {
   const plan = audiobookPlan(80_000, 9.99, 9);
-  assert.equal(plan.narration, 32.97, '€24.99 + 2 × €3.99');
+  assert.equal(plan.narration, 99, 'Standard up to 150,000 words');
   assert.equal(plan.perSale, 7.42, '9.99 / 1.09 × 81%');
-  assert.equal(plan.paysBackAfter, 5);
+  assert.equal(plan.paysBackAfter, 14, '99 / 7.42');
   assert.equal(audiobookPlan(50_000, 0, 9).paysBackAfter, null);
 });
 

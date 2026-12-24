@@ -5,13 +5,15 @@ import { pcm16ToMp3, pcmSeconds, toPcm16 } from './mp3.js';
 
 const para = (n: number) => `<p>${'word '.repeat(n).trim()}.</p>`;
 
-test('the add-on price: €24.99 up to 60,000 words, then €3.99 per extra 10,000', () => {
-  assert.equal(narrationPrice(55_752), 2499);
-  assert.equal(narrationPrice(60_000), 2499);
-  assert.equal(narrationPrice(60_001), 2898);
-  assert.equal(narrationPrice(80_000), 3297, 'about 290 pages');
-  assert.equal(narrationPrice(96_000), 4095, 'about 350 pages');
-  assert.equal(narrationPrice(110_000), 4494, 'about 400 pages');
+test('the service price: Standard €49 up to 60,000 words, €99 up to 150,000, then €5 per extra 10,000; Complete €40 more', () => {
+  assert.equal(narrationPrice(55_752), 4900);
+  assert.equal(narrationPrice(60_000), 4900);
+  assert.equal(narrationPrice(60_001), 9900);
+  assert.equal(narrationPrice(150_000), 9900);
+  assert.equal(narrationPrice(150_001), 10400);
+  assert.equal(narrationPrice(175_000), 11400, '3 blocks of 10,000 over 150,000');
+  assert.equal(narrationPrice(60_000, 'complete'), 8900);
+  assert.equal(narrationPrice(150_000, 'complete'), 13900);
 });
 
 test('code examples and tables are not read aloud: one short cue each, and their words are not charged', () => {

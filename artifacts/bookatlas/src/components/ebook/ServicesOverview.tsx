@@ -65,12 +65,12 @@ export const SERVICES: Service[] = [
     ],
   },
   {
-    id: 'narration', icon: Headphones, name: tk('Natural audiobook narration'), price: tk('from €24.99'), priceTone: 'addon', badge: tk('New'),
+    id: 'narration', icon: Headphones, name: tk('Natural audiobook narration'), price: tk('from €49'), priceTone: 'addon', badge: tk('New'),
     summary: tk('Done for you: we narrate your eBook with a natural digital voice of your choice, check it and publish it next to your eBook.'),
     details: [
       tk('15 voices in English, Dutch, French, Spanish and Portuguese, each with a sample. On request, main characters get their own voices.'),
-      tk('Priced by length, incl. 21% VAT: €24.99 up to 60,000 words (about 220 pages), then €3.99 per extra 10,000 words.'),
-      tk('Examples: a 280–290-page book (about 80,000 words) €32.97; a 350-page professional or technical book (about 96,000 words) €40.95; a 400+ page book (about 110,000 words) €44.94. You see the exact price for your book before ordering.'),
+      tk('Standard, incl. 21% VAT: €49 up to 60,000 words (about 220 pages), €99 up to 150,000 words, then €5 per extra 10,000 words. Complete, with character voices and your MP3 chapter files: €40 more.'),
+      tk('Examples: a 200-page novel (about 55,000 words) €49, or €89 Complete; a 350-page book (about 96,000 words) €99, or €139 Complete. You see the exact price on your invoice before anything starts.'),
       tk('Technical books: code examples and tables are not read aloud; the narrator says “A code example follows in the book” or “A table follows in the book”, and their words are not charged. Diagrams and screenshots are pictures and are not narrated, so a 400-page PDF full of figures costs less than its page count suggests.'),
       tk('Readers hear it with the paragraph being read highlighted, chapter by chapter.'),
       tk('We email you an invoice; narration starts once it is paid, and you follow its progress under your book.'),

@@ -6,6 +6,7 @@ import { AudiobookSale } from './AudiobookSale';
 import type { NarrationQuote, NarrationVoice, useEbookApi } from './ebookApi';
 import { useT, LOCALES } from '../../i18n';
 import { VoiceGallery } from '../audiobook/VoiceGallery';
+import { NARRATION } from '../pricing/narration';
 import { openEnquiry } from '../StartBookDialog';
 import type { NarratorVoiceId } from '@workspace/bookatlas-catalog/voices';
 import { tk } from '../../i18n/core';
@@ -93,6 +94,7 @@ export function NarrationPanel({ api, bookId, title }: { api: ReturnType<typeof 
               <div key={k} className="rounded-lg bg-white px-2 py-1.5 ring-1 ring-amber-100"><dt className="text-[10px] uppercase tracking-wide text-slate-500">{k}</dt><dd className="text-sm font-bold text-slate-900">{v}</dd></div>
             ))}
           </dl>
+          <p className="text-[11px] text-slate-600">{t('That is the Standard price. Complete, with a voice for each main character and your MP3 chapter files: {price}.', { price: euro(quote.priceCents + NARRATION.completeExtraCents) })}</p>
           <VoiceGallery value={narrator} onChange={setNarrator} compact />
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => openEnquiry('audiobook', { voice: narrator, title: title ?? '' })} data-testid="narration-ask"

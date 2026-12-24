@@ -7,7 +7,6 @@ import { rich, useT } from '../i18n';
 import { tk } from '../i18n/core';
 import { NARRATOR_VOICES } from '@workspace/bookatlas-catalog/voices';
 import { SelectBox } from './ui/select-box';
-import * as Switch from '@radix-ui/react-switch';
 
 /**
  * "Start my book" and the other contact buttons (owner request 2026-11-18). They were mailto links, which do
@@ -29,7 +28,7 @@ export type Topic = typeof TOPICS[number]['id'] | 'help';
 /** The link that opens the form on a topic. */
 export const enquiryHref = (topic: Topic = 'start') => (topic === 'start' ? '#start-book' : `#enquiry-${topic}`);
 /** What a page already knows about the book, filled into the form (e.g. from the dropped manuscript). */
-export interface EnquiryPrefill { title?: string; pages?: number; formats?: string[]; trimSize?: string; paper?: string; message?: string; voice?: string }
+export interface EnquiryPrefill { title?: string; pages?: number; formats?: string[]; trimSize?: string; paper?: string; message?: string; voice?: string; tier?: 'standard' | 'complete' }
 const PREFILL_EVENT = 'bookatlas:enquiry';
 /** Opens the form on a topic with some answers already filled in. */
 export const openEnquiry = (topic: Topic, prefill: EnquiryPrefill = {}) =>
@@ -60,7 +59,7 @@ export function StartBookDialog() {
   const [formats, setFormats] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
   const [voice, setVoice] = useState<string>('af_heart');
-  const [characterVoices, setCharacterVoices] = useState(false);
+  const [tier, setTier] = useState<'standard' | 'complete'>('standard');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -75,6 +74,7 @@ export function StartBookDialog() {
         pages: prefill.pages ? String(prefill.pages) : f.pages, message: prefill.message ?? f.message,
       }));
       if (prefill.voice) setVoice(prefill.voice);
+      if (prefill.tier) setTier(prefill.tier);
       if (prefill.formats) setFormats(prefill.formats);
       setTopic(t); setState('idle'); setError('');
     };
@@ -101,7 +101,7 @@ export function StartBookDialog() {
     try {
       const res = await fetch('/api/book-enquiries', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], ...(audiobook ? { voice, characterVoices } : {}), pages: form.pages ? Number(form.pages) : null }),
+        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], ...(audiobook ? { voice, tier, characterVoices: tier === 'complete' } : {}), pages: form.pages ? Number(form.pages) : null }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || (res.status === 429 ? t('Too many messages in a minute. Please wait a moment and try again.') : t('Your message could not be sent. Please try again.')));
       setState('sent');
@@ -164,11 +164,13 @@ export function StartBookDialog() {
                         </SelectBox>
                       </label>
                       <a href="/#audiobook-publishing" className="-mt-2 block text-xs font-semibold text-indigo-700 underline underline-offset-2">{t('Hear the voices first')}</a>
-                      <label className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">{t('Give the main characters their own voices')}
-                        <Switch.Root checked={characterVoices} onCheckedChange={setCharacterVoices} className="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition-colors data-[state=checked]:bg-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">
-                          <Switch.Thumb className="block h-5 w-5 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[22px]" />
-                        </Switch.Root>
-                      </label>
+                      <fieldset>
+                        <legend className={label}>{t('Package')}</legend>
+                        <ToggleGroup.Root type="single" value={tier} onValueChange={(v) => v && setTier(v as 'standard' | 'complete')} className="mt-2 flex flex-wrap gap-2" aria-label={t('Package')}>
+                          <ToggleGroup.Item value="standard" className={chip}>{t('Standard')}</ToggleGroup.Item>
+                          <ToggleGroup.Item value="complete" className={chip}>{t('Complete: character voices and MP3 files')}</ToggleGroup.Item>
+                        </ToggleGroup.Root>
+                      </fieldset>
                       <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-200">{t('We email you an invoice with the exact price and delivery date. Then reply with your manuscript as PDF, EPUB or Word (or tell us the book on BooksAtlas), and we prepare, narrate and publish it for you.')}</p>
                     </>
                   ) : translation ? (

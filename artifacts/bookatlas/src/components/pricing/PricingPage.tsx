@@ -8,6 +8,7 @@ import { monthlyEarnings } from '../landing/earnings';
 import { enquiryHref } from '../StartBookDialog';
 import { OPERATOR } from '../LegalDocument';
 import { PRINT_PACKAGES, RATES_CHECKED_ON, audiobookPlan, ebookComparison, excludingVat, printEarnings } from './pricing';
+import { NARRATION } from './narration';
 import { SelectBox } from '../ui/select-box';
 import { useT } from '../../i18n';
 import { tk } from '../../i18n/core';
@@ -15,7 +16,7 @@ import { tk } from '../../i18n/core';
 type Product = 'ebook' | 'audiobook' | 'paperback' | 'hardcover';
 const PRODUCTS: { id: Product; label: string; hint: string; icon: React.ElementType }[] = [
   { id: 'ebook', label: tk('eBook'), hint: tk('Sell worldwide, keep 81%'), icon: BookOpen },
-  { id: 'audiobook', label: tk('Audiobook'), hint: tk('Natural voice, from €24.99'), icon: Headphones },
+  { id: 'audiobook', label: tk('Audiobook'), hint: tk('Natural voice, from €49'), icon: Headphones },
   { id: 'paperback', label: tk('Paperback'), hint: tk('Print-ready for KDP and Lulu'), icon: BookMarked },
   { id: 'hardcover', label: tk('Hardcover'), hint: tk('Case-bound print files'), icon: Library },
 ];
@@ -169,7 +170,7 @@ export default function PricingPage() {
                   <div><dt className="text-xs text-slate-600">{t('You earn per sale')}</dt><dd className="font-bold text-slate-900">{euro(audio.perSale)}</dd></div>
                   <div><dt className="text-xs text-slate-600">{t('Paid back after')}</dt><dd className="font-bold text-slate-900">{audio.paysBackAfter === null ? '—' : tn(audio.paysBackAfter, '{n} sales', '{n} sales')}</dd></div>
                 </dl>
-                <p className="text-xs text-slate-600">{t('{base} up to {words} words, then {step} for every further {more} words, VAT included. Readers can also buy the eBook and audiobook together.', { base: euro(24.99), words: formatNumber(60000), step: euro(3.99), more: formatNumber(10000) })}</p>
+                <p className="text-xs text-slate-600">{t('{base} up to {words} words, {long} up to {longWords} words, then {step} for every further {more} words, VAT included. Readers can also buy the eBook and audiobook together.', { base: euro(NARRATION.baseCents / 100), words: formatNumber(NARRATION.baseWords), long: euro(NARRATION.longCents / 100), longWords: formatNumber(NARRATION.longWords), step: euro(NARRATION.extraCents / 100), more: formatNumber(NARRATION.extraWords) })}</p>
               </Section>
             )}
 

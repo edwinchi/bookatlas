@@ -11,13 +11,16 @@ export type NarrationVoice = typeof NARRATION_VOICES[number];
 export const VOICE_LABELS: Record<NarrationVoice, string> = { Sulafat: 'Sulafat: warm, female', Charon: 'Charon: informative, male' };
 
 /**
- * Owner decision N4 (revised 2026-11-14, length-based): €24.99 incl. 21% VAT up to 60,000 narrated words
- * (about 220 pages), €3.99 per extra 10,000, so long books carry their Gemini cost.
+ * Owner decision 2026-12-24 (done-for-you service, replaces N4): Standard €49 incl. VAT up to 60,000 narrated words,
+ * €99 up to 150,000, then €5 per extra 10,000. Complete (character voices and the MP3 chapter files) costs €40 more.
  */
-export const BASE_PRICE_CENTS = 2499;
+export const BASE_PRICE_CENTS = 4900;
 export const BASE_WORDS = 60_000;
-export const EXTRA_PRICE_CENTS = 399;
+export const LONG_PRICE_CENTS = 9900;
+export const LONG_WORDS = 150_000;
+export const EXTRA_PRICE_CENTS = 500;
 export const EXTRA_WORDS = 10_000;
+export const COMPLETE_EXTRA_CENTS = 4000;
 export const SERVICE_VAT_BP = 2100;
 
 export const SEGMENT_CHARS = 1_200;
@@ -69,9 +72,10 @@ export function spokenParagraphs(chapter: Chapter, language: SpeakableLanguage =
 export const wordCount = (chapters: Chapter[]) => chapters.reduce((n, c) => n + spokenParagraphs(c)
   .filter((t) => t !== CODE_CUE && t !== TABLE_CUE).reduce((m, t) => m + (t.match(/\S+/g)?.length ?? 0), 0), 0);
 
-export function narrationPrice(words: number) {
-  const extra = Math.max(0, Math.ceil((words - BASE_WORDS) / EXTRA_WORDS));
-  return BASE_PRICE_CENTS + extra * EXTRA_PRICE_CENTS;
+export function narrationPrice(words: number, tier: 'standard' | 'complete' = 'standard') {
+  const w = Math.max(0, words);
+  const standard = w <= BASE_WORDS ? BASE_PRICE_CENTS : LONG_PRICE_CENTS + Math.max(0, Math.ceil((w - LONG_WORDS) / EXTRA_WORDS)) * EXTRA_PRICE_CENTS;
+  return standard + (tier === 'complete' ? COMPLETE_EXTRA_CENTS : 0);
 }
 
 /** Hours of audio and the Gemini cost in micro-dollars (a reservation adds a 50% safety margin). */

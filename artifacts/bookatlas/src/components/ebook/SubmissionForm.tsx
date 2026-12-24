@@ -359,7 +359,7 @@ export const SubmissionForm: React.FC<{
             <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-4">
               <Headphones className="h-5 w-5 text-indigo-700" aria-hidden />
               <p className="mt-2 text-sm font-bold text-slate-900">{t('Audiobook')}</p>
-              <p className="mt-0.5 text-xs text-slate-600">{t('Add a natural-voice narration once your eBook is live, from {price}.', { price: formatPrice(24.99) })}</p>
+              <p className="mt-0.5 text-xs text-slate-600">{t('Add a natural-voice narration once your eBook is live, from {price}.', { price: formatPrice(49) })}</p>
               <p className="mt-2 text-[11px] font-semibold text-slate-500">{t('After publishing')}</p>
             </div>
           </div>

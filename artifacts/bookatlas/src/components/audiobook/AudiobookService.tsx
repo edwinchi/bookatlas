@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowRight, AudioLines, BadgeCheck, BookOpenCheck, FileUp, Headphones, Mail, Mic2, ShieldCheck, Sparkles, UsersRound } from 'lucide-react';
+import { Check, ArrowRight, AudioLines, BadgeCheck, BookOpenCheck, FileUp, Headphones, Mail, Mic2, ShieldCheck, Sparkles, UsersRound } from 'lucide-react';
 import type { NarratorVoiceId } from '@workspace/bookatlas-catalog/voices';
-import { NARRATION } from '../pricing/narration';
+import { NARRATION, narrationPriceCents } from '../pricing/narration';
 import { openEnquiry } from '../StartBookDialog';
 import { VoiceGallery } from './VoiceGallery';
 import { useT } from '../../i18n';
+import { tk } from '../../i18n/core';
 
 /**
  * The audiobook service, done for you (owner request 2026-12-24). Authors and readers choose a voice from real
@@ -14,8 +15,24 @@ import { useT } from '../../i18n';
  * length (done-for-you AI narration), a check before release and a clear digital-narration label (Apple Books), and
  * the rights rule (Google Play). Prices are the narration table in pricing/narration.ts.
  */
+/** When the comparison below was checked against Apple, Google and Amazon's own help pages. */
+const CHECKED_ON = '2026-12-24';
+const ROWS = [
+  { label: tk('Who can use it'), us: tk('Every author, from today'), them: [tk('Through a partner; eBook on Apple Books'), tk('eBook on Google Play'), tk('By invitation (beta)')] },
+  { label: tk('Languages'), us: tk('English, Dutch, French, Spanish, Portuguese'), them: [tk('English books only'), tk('Six, including Hindi'), tk('English, Spanish, Italian, French')] },
+  { label: tk('Where it sells'), us: tk('Worldwide, including Africa with mobile money'), them: [tk('Apple Books'), tk('Google Play, and wherever you choose'), tk('US store only')] },
+  { label: tk('Your share of each sale'), us: tk('81% of the price excluding VAT'), them: [tk('Not published'), tk('52%'), tk('40%')] },
+  { label: tk('The audio files'), us: tk('Yours, as MP3 chapters (Complete)'), them: [tk('Not stated'), tk('Downloadable after publishing'), tk('Amazon keeps them')] },
+  { label: tk('Price'), us: tk('From €49, one invoice'), them: [tk('Free'), tk('Free for a limited time'), tk('Free')] },
+] as const;
+
+const TIERS = [
+  { id: 'standard', name: tk('Standard'), points: [tk('The voice you choose'), tk('Your eBook prepared and published'), tk('Checked before release')] },
+  { id: 'complete', name: tk('Complete'), points: [tk('Everything in Standard'), tk('A voice for each main character'), tk('Your MP3 chapter files')] },
+] as const;
+
 export function AudiobookService({ onOpenPublish }: { onOpenPublish: () => void }) {
-  const { t, formatPrice, formatNumber } = useT();
+  const { t, formatPrice, formatNumber, formatDate } = useT();
   const [voice, setVoice] = useState<NarratorVoiceId>('af_heart');
   const request = () => openEnquiry('audiobook', { voice });
 
@@ -27,7 +44,7 @@ export function AudiobookService({ onOpenPublish }: { onOpenPublish: () => void 
   ];
   const included = [
     [Mic2, t('Narration in the voice you choose'), t('{n} voices in English, Dutch, French, Spanish and Portuguese.', { n: 15 })],
-    [UsersRound, t('A voice for every character'), t('On request, dialogue is read in a different voice for each main character.')],
+    [UsersRound, t('A voice for every character'), t('With Complete, dialogue is read in a different voice for each main character.')],
     [BookOpenCheck, t('Your eBook prepared and published'), t('Formatted for every screen and listed in the BooksAtlas store, at no extra cost.')],
     [BadgeCheck, t('Checked before release'), t('We listen through the recording and fix names and pronunciation before readers hear it.')],
     [AudioLines, t('A real player for your listeners'), t('Chapter by chapter, 0.5x to 3x, with the paragraph being read highlighted.')],
@@ -49,12 +66,20 @@ export function AudiobookService({ onOpenPublish }: { onOpenPublish: () => void 
             <button type="button" onClick={onOpenPublish} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white/10 px-6 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/15 cursor-pointer">{t('My book is already on BooksAtlas')}</button>
           </div>
         </div>
-        <div className="rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
-          <p className="text-xs font-bold uppercase tracking-wide text-amber-300">{t('One clear price')}</p>
-          <p className="mt-2 font-serif text-4xl font-bold">{formatPrice(NARRATION.baseCents / 100)}</p>
-          <p className="text-sm text-slate-300">{t('up to {words} words (about {pages} pages), VAT included', { words: formatNumber(NARRATION.baseWords), pages: formatNumber(220) })}</p>
-          <p className="mt-3 border-t border-white/10 pt-3 text-sm text-slate-300">{t('Longer books: {price} for every further {words} words. You see the exact price on your invoice before anything starts.', { price: formatPrice(NARRATION.extraCents / 100), words: formatNumber(NARRATION.extraWords) })}</p>
-          <p className="mt-3 flex items-start gap-2 text-xs text-slate-400"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />{t('Nothing to pay on the site: you pay the invoice once you are happy with the quote.')}</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" data-testid="audiobook-tiers">
+          {TIERS.map((tier) => (
+            <div key={tier.id} className={`flex flex-col rounded-2xl p-5 ring-1 ${tier.id === 'complete' ? 'bg-white text-slate-900 ring-amber-300' : 'bg-white/5 ring-white/10'}`}>
+              <p className={`text-xs font-bold uppercase tracking-wide ${tier.id === 'complete' ? 'text-amber-700' : 'text-amber-300'}`}>{t(tier.name)}</p>
+              <p className="mt-1 font-serif text-4xl font-bold">{formatPrice(narrationPriceCents(NARRATION.baseWords, tier.id) / 100)}</p>
+              <p className={`text-xs ${tier.id === 'complete' ? 'text-slate-600' : 'text-slate-300'}`}>{t('up to {words} words · {long} up to {longWords} words', { words: formatNumber(NARRATION.baseWords), long: formatPrice(narrationPriceCents(NARRATION.longWords, tier.id) / 100), longWords: formatNumber(NARRATION.longWords) })}</p>
+              <ul className={`mt-3 flex-1 space-y-1.5 text-xs ${tier.id === 'complete' ? 'text-slate-700' : 'text-slate-300'}`}>
+                {tier.points.map((p) => <li key={p} className="flex gap-1.5"><Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${tier.id === 'complete' ? 'text-indigo-600' : 'text-amber-400'}`} aria-hidden />{t(p)}</li>)}
+              </ul>
+              <button type="button" onClick={() => openEnquiry('audiobook', { voice, tier: tier.id })} data-testid={`audiobook-choose-${tier.id}`}
+                className={`mt-4 inline-flex min-h-10 items-center justify-center rounded-full px-4 text-xs font-bold transition cursor-pointer ${tier.id === 'complete' ? 'bg-indigo-600 text-white hover:bg-indigo-500' : 'bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20'}`}>{t('Choose {tier}', { tier: t(tier.name) })}</button>
+            </div>
+          ))}
+          <p className="flex items-start gap-2 text-xs text-slate-400 sm:col-span-2 lg:col-span-1 xl:col-span-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />{t('VAT included. Longer books: {price} for every further {words} words. Nothing to pay on the site: you pay the invoice once you are happy with the quote.', { price: formatPrice(NARRATION.extraCents / 100), words: formatNumber(NARRATION.extraWords) })}</p>
         </div>
       </div>
 
@@ -93,6 +118,41 @@ export function AudiobookService({ onOpenPublish }: { onOpenPublish: () => void 
           ))}
         </ul>
         <p className="mt-6 rounded-xl bg-slate-50 p-4 text-xs leading-relaxed text-slate-600 ring-1 ring-slate-200">{t('You need the audiobook rights to your book: as its author you usually have them, unless you gave them to a publisher. Our narration uses natural digital voices, not a human narrator.')}</p>
+      </div>
+
+      {/* How we compare (owner request 2026-12-24). Facts from each company's own help pages, checked 2026-12-24;
+          update CHECKED_ON and the rows if their terms change. */}
+      <div className="border-t border-slate-200 bg-slate-950 p-6 text-white sm:p-10" data-testid="audiobook-compare">
+        <p className="text-xs font-bold uppercase tracking-wide text-amber-300">{t('How we compare')}</p>
+        <h3 className="mt-2 max-w-3xl font-serif text-2xl font-bold sm:text-3xl">{t('Apple, Google and Amazon narrate for free, but with strings attached. Ours has none of them.')}</h3>
+        <ul className="mt-5 grid gap-3 md:grid-cols-3">
+          {[
+            ['Apple', t('English books only, through partners such as Draft2Digital, and only for eBooks already on Apple Books. It takes one to two months.')],
+            ['Google', t('Free “for a limited time”. If the audiobook is sold anywhere else, it must also be sold on Google Play.')],
+            ['Amazon', t('By invitation only, in the US store only. Amazon keeps the audio file, and with KDP Select the audiobook can be sold only through Amazon.')],
+          ].map(([who, text]) => (
+            <li key={who} className="rounded-2xl bg-white/5 p-4 ring-1 ring-white/10"><p className="text-sm font-bold text-white">{who}</p><p className="mt-1 text-xs leading-relaxed text-slate-300">{text}</p></li>
+          ))}
+        </ul>
+        <div className="mt-6 overflow-x-auto rounded-2xl ring-1 ring-white/10">
+          <table className="w-full min-w-[44rem] text-left text-xs">
+            <caption className="sr-only">{t('Audiobook narration compared')}</caption>
+            <thead className="bg-white/5 text-slate-300">
+              <tr><th scope="col" className="px-4 py-3 font-semibold"><span className="sr-only">{t('Feature')}</span></th><th scope="col" className="px-4 py-3 font-bold text-amber-300">BooksAtlas</th><th scope="col" className="px-4 py-3 font-semibold">Apple Books</th><th scope="col" className="px-4 py-3 font-semibold">Google Play</th><th scope="col" className="px-4 py-3 font-semibold">Amazon KDP</th></tr>
+            </thead>
+            <tbody className="divide-y divide-white/10">
+              {ROWS.map((r) => (
+                <tr key={r.label}>
+                  <th scope="row" className="px-4 py-3 font-semibold text-slate-200">{t(r.label)}</th>
+                  <td className="bg-amber-400/10 px-4 py-3 font-semibold text-white">{t(r.us)}</td>
+                  {r.them.map((x, i) => <td key={i} className="px-4 py-3 text-slate-400">{t(x)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-4 text-[11px] leading-relaxed text-slate-500">{t('Checked on {date} against each company’s own help pages; their terms can change. Apple Books, Google Play and Amazon KDP are trademarks of their owners.', { date: formatDate(CHECKED_ON, { dateStyle: 'long' }) })}</p>
+        <button type="button" onClick={request} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-amber-400 px-6 text-sm font-bold text-slate-950 hover:bg-amber-300 cursor-pointer">{t('Ask for your audiobook')}<ArrowRight className="h-4 w-4" aria-hidden /></button>
       </div>
     </div>
   );

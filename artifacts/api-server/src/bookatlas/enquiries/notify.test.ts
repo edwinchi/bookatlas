@@ -23,6 +23,6 @@ test('older enquiries without languages still read normally', () => {
 });
 
 test('an audiobook request names the chosen voice and character voices for the narrator', () => {
-  const mail = enquiryEmail({ ...base, topic: 'audiobook', languages: undefined, voice: 'bf_emma', characterVoices: true }, 'https://booksatlas.app');
-  assert.match(mail.text, /voice Emma \(British, female; --voice bf_emma\) · character voices/);
+  const mail = enquiryEmail({ ...base, topic: 'audiobook', languages: undefined, voice: 'bf_emma', characterVoices: true, tier: 'complete' }, 'https://booksatlas.app');
+  assert.match(mail.text, /Complete package · voice Emma \(British, female; --voice bf_emma\) · character voices/);
 });
