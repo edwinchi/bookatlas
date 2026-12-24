@@ -63,3 +63,13 @@ plus the print-ready package, €19 less than both apart: €129 up to 60,000 wo
 (`launchBundleCents` in pricing/narration.ts, tested against the print package price). A gold band under the packages
 opens the request with the Dutch voice and the bundle; the team email and the inbox name it. Owner also decided to keep
 the 81% author share (no 70/30).
+
+## Follow-up (2026-12-25): author review requests
+
+Owner: "add the author review request to the bundle orders". Audiobook enquiries in the admin inbox get "Ask for a
+review": a mailto with a ready email (Dutch, formal u, for the bundle and Dutch voices; English otherwise) linking to
+`/nl#enquiry-review`. That opens the form as a review (enquiry topic `review`): book, name, email, one or two
+sentences, and an unticked consent box to use the review with first name and book title in ads and on the site. The
+team email says "MAY BE PUBLISHED … (consent given)" or "not for publication"; the inbox shows the same. Nothing is
+sent automatically and no review is ever published without consent. Enquiries are deleted after 12 months, so copy a
+consented review into the ad material you keep.

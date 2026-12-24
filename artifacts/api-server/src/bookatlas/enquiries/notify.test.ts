@@ -36,3 +36,11 @@ test('the Dutch launch bundle is named in the team email', () => {
   const mail = enquiryEmail({ ...base, topic: 'audiobook', languages: undefined, voice: 'nl_BE-nathalie-medium', tier: 'standard', bundle: 'nl-launch' }, 'https://booksatlas.app');
   assert.match(mail.text, /Dutch launch bundle \(audiobook \+ print-ready package\) · voice Nathalie/);
 });
+
+test('a review says plainly whether it may be published', () => {
+  const yes = enquiryEmail({ ...base, topic: 'review', languages: undefined, consent: true, message: 'Prachtig luisterboek, snel geleverd.' }, 'https://booksatlas.app');
+  assert.match(yes.subject, /^New book enquiry: Author review/);
+  assert.match(yes.text, /MAY BE PUBLISHED with first name and book title \(consent given\)/);
+  const no = enquiryEmail({ ...base, topic: 'review', languages: undefined, consent: false }, 'https://booksatlas.app');
+  assert.match(no.text, /not for publication/);
+});

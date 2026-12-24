@@ -13,7 +13,7 @@ export class EnquiryError extends Error { constructor(message: string, readonly 
 export const ENQUIRY_FORMATS = ['ebook', 'paperback', 'hardcover', 'audiobook'] as const;
 // 'copyright': a rights holder reports a book (notice and action, EU Digital Services Act art. 16).
 // 'translation': an author asks for a quote to translate their book (owner request 2026-12-24); the team replies by email.
-export const ENQUIRY_TOPICS = ['start', 'print', 'premium', 'ebook', 'audiobook', 'question', 'help', 'copyright', 'translation'] as const;
+export const ENQUIRY_TOPICS = ['start', 'print', 'premium', 'ebook', 'audiobook', 'question', 'help', 'copyright', 'translation', 'review'] as const;
 /** Languages an author can ask a translation into. */
 export const ENQUIRY_LANGUAGES = ['en', 'nl', 'fr', 'de', 'es', 'pt', 'other'] as const;
 export type EnquiryTopic = typeof ENQUIRY_TOPICS[number];
@@ -30,6 +30,8 @@ export interface Enquiry {
   campaign?: string;
   /** 'nl-launch': the Dutch launch bundle (Standard audiobook in Dutch + print-ready package). */
   bundle?: 'nl-launch';
+  /** Reviews: whether the author lets BooksAtlas publish the review with their first name and book title. */
+  consent?: boolean;
   status: 'new' | 'answered'; answeredAt: string | null; answeredBy: string | null;
 }
 
@@ -62,6 +64,7 @@ export async function submitEnquiry(body: Record<string, unknown>): Promise<{ id
     ...(topic === 'translation' ? { languages } : {}),
     ...(topic === 'audiobook' && isNarratorVoice(body.voice) ? { voice: body.voice } : {}),
     ...(topic === 'audiobook' ? { tier: body.tier === 'complete' ? 'complete' as const : 'standard' as const, characterVoices: body.characterVoices === true || body.tier === 'complete' } : {}),
+    ...(topic === 'review' ? { consent: body.consent === true } : {}),
     ...(topic === 'audiobook' && body.bundle === 'nl-launch' ? { bundle: 'nl-launch' as const } : {}),
     ...(/^[\w-]{1,60}$/.test(String(body.campaign ?? '')) ? { campaign: String(body.campaign) } : {}),
     status: 'new', answeredAt: null, answeredBy: null,

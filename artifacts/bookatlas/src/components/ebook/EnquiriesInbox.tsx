@@ -1,17 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { Check, Inbox, Mail, RefreshCw, RotateCcw } from 'lucide-react';
+import { Check, Inbox, Mail, RefreshCw, RotateCcw, Star } from 'lucide-react';
 import { useEbookApi, type BookEnquiry } from './ebookApi';
 import { useT, LOCALES } from '../../i18n';
 import { tk } from '../../i18n/core';
 import { useVoiceLabel } from '../audiobook/VoiceGallery';
+import { reviewRequestMailto } from './reviewRequest';
 
 /** Translation enquiry languages (enquiries/service.ts ENQUIRY_LANGUAGES). */
 const LANGUAGE_NAMES: Record<string, string> = { en: tk('English'), nl: tk('Dutch'), fr: tk('French'), de: tk('German'), es: tk('Spanish'), pt: tk('Portuguese'), other: tk('Another language') };
 
 const TOPIC: Record<string, string> = {
   start: tk('Start a book'), print: tk('Print-ready files (€99)'), premium: tk('Premium with cover (€249)'), ebook: tk('Sell my eBook'),
-  audiobook: tk('Audiobook'), question: tk('Question'), help: tk('Help'), copyright: tk('Copyright report'), translation: tk('Translate my book'),
+  audiobook: tk('Audiobook'), question: tk('Question'), help: tk('Help'), copyright: tk('Copyright report'), translation: tk('Translate my book'), review: tk('Author review'),
 };
 
 /**
@@ -81,6 +82,7 @@ export function EnquiriesInbox() {
                 {e.characterVoices && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">{t('Character voices')}</span>}
                 {e.tier && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t(e.tier === 'complete' ? 'Complete' : 'Standard')}</span>}
                 {e.bundle === 'nl-launch' && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">{t('Dutch launch bundle')}</span>}
+                {e.topic === 'review' && <span className={e.consent ? 'rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-900' : 'rounded-full bg-slate-100 px-2 py-0.5 text-slate-700'}>{e.consent ? t('May be published') : t('Not for publication')}</span>}
                 {e.campaign && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{t('Campaign: {name}', { name: e.campaign })}</span>}
                 {e.trimSize && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{e.trimSize}</span>}
                 {e.paper && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{t('{paper} paper', { paper: e.paper })}</span>}
@@ -89,6 +91,7 @@ export function EnquiriesInbox() {
               <p className="mt-2 whitespace-pre-wrap">{e.message}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <a href={reply(e)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white hover:bg-slate-700"><Mail className="h-3.5 w-3.5" />{t('Reply by email')}</a>
+                {e.topic === 'audiobook' && <a href={reviewRequestMailto(e)} data-testid="ask-review" title={t('Send this after the audiobook is live')} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-400 px-3 text-xs font-bold text-slate-950 hover:bg-amber-300"><Star className="h-3.5 w-3.5" aria-hidden />{t('Ask for a review')}</a>}
                 {e.status === 'new'
                   ? <button type="button" onClick={() => void mark(e, true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"><Check className="h-3.5 w-3.5" />{t('Mark answered')}</button>
                   : <button type="button" onClick={() => void mark(e, false)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"><RotateCcw className="h-3.5 w-3.5" />{t('Move back to answer')}</button>}

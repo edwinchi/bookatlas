@@ -193,7 +193,7 @@ export interface Definition { word: string; pronunciation: string; partOfSpeech:
 
 /** A visitor's message from the "Start my book" form (owner request 2026-11-18). */
 export interface BookEnquiry {
-  id: string; createdAt: string; topic: string; name: string; email: string; title: string; formats: string[]; languages?: string[]; voice?: string; characterVoices?: boolean; tier?: string; campaign?: string; bundle?: string;
+  id: string; createdAt: string; topic: string; name: string; email: string; title: string; formats: string[]; languages?: string[]; voice?: string; characterVoices?: boolean; tier?: string; campaign?: string; bundle?: string; consent?: boolean;
   trimSize: string; paper: string; pages: number | null; message: string; status: 'new' | 'answered'; answeredAt: string | null;
 }
 

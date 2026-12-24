@@ -7,7 +7,7 @@ import { rich, useT } from '../i18n';
 import { tk } from '../i18n/core';
 import { NARRATOR_VOICES } from '@workspace/bookatlas-catalog/voices';
 import { NARRATION, launchBundleCents } from './pricing/narration';
-import { SelectBox } from './ui/select-box';
+import { CheckBox, SelectBox } from './ui/select-box';
 
 /**
  * "Start my book" and the other contact buttons (owner request 2026-11-18). They were mailto links, which do
@@ -24,7 +24,8 @@ export const TOPICS = [
   { id: 'question', label: tk('A question') },
   { id: 'copyright', label: tk('Copyright problem') },
 ] as const;
-export type Topic = typeof TOPICS[number]['id'] | 'help';
+/** 'review' (owner request 2026-12-25): an author's review after a delivered order, opened from the link in our email; not a chip. */
+export type Topic = typeof TOPICS[number]['id'] | 'help' | 'review';
 
 /** The link that opens the form on a topic. */
 export const enquiryHref = (topic: Topic = 'start') => (topic === 'start' ? '#start-book' : `#enquiry-${topic}`);
@@ -45,7 +46,7 @@ export const openEnquiry = (topic: Topic, prefill: EnquiryPrefill = {}) =>
 const topicFromHash = (hash: string): Topic | null => {
   if (hash === '#start-book') return 'start';
   const m = /^#enquiry-([a-z]+)$/.exec(hash);
-  return m && ([...TOPICS.map((t) => t.id), 'help'] as string[]).includes(m[1]!) ? m[1] as Topic : null;
+  return m && ([...TOPICS.map((t) => t.id), 'help', 'review'] as string[]).includes(m[1]!) ? m[1] as Topic : null;
 };
 
 const FORMATS = [{ id: 'ebook', label: tk('eBook') }, { id: 'paperback', label: tk('Paperback') }, { id: 'hardcover', label: tk('Hardcover') }, { id: 'audiobook', label: tk('Audiobook') }];
@@ -69,6 +70,7 @@ export function StartBookDialog() {
   const [voice, setVoice] = useState<string>('af_heart');
   const [tier, setTier] = useState<'standard' | 'complete'>('standard');
   const [bundle, setBundle] = useState<'nl-launch' | null>(null);
+  const [publishConsent, setPublishConsent] = useState(false);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -102,7 +104,8 @@ export function StartBookDialog() {
   const copyright = topic === 'copyright';
   const translation = topic === 'translation';
   const audiobook = topic === 'audiobook';
-  const bookTopic = topic !== 'question' && topic !== 'help' && !copyright;
+  const review = topic === 'review';
+  const bookTopic = topic !== 'question' && topic !== 'help' && !copyright && !review;
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -111,7 +114,7 @@ export function StartBookDialog() {
     try {
       const res = await fetch('/api/book-enquiries', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], ...(audiobook ? { voice, tier, characterVoices: tier === 'complete', ...(bundle ? { bundle } : {}) } : {}), pages: form.pages ? Number(form.pages) : null, campaign: campaign() }),
+        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], ...(audiobook ? { voice, tier, characterVoices: tier === 'complete', ...(bundle ? { bundle } : {}) } : {}), ...(review ? { consent: publishConsent } : {}), pages: form.pages ? Number(form.pages) : null, campaign: campaign() }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || (res.status === 429 ? t('Too many messages in a minute. Please wait a moment and try again.') : t('Your message could not be sent. Please try again.')));
       setState('sent');
@@ -132,10 +135,10 @@ export function StartBookDialog() {
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-5 pb-4 pt-5 sm:px-6">
             <div>
               <Dialog.Title className="flex items-center gap-2 font-serif text-xl font-bold text-slate-900">
-                <BookOpenCheck className="h-5 w-5 text-indigo-600" aria-hidden />{copyright ? t('Report a copyright problem') : bookTopic ? t('Tell us about your book') : t('Ask us a question')}
+                <BookOpenCheck className="h-5 w-5 text-indigo-600" aria-hidden />{review ? t('Share your experience') : copyright ? t('Report a copyright problem') : bookTopic ? t('Tell us about your book') : t('Ask us a question')}
               </Dialog.Title>
               <Dialog.Description id={`${id}-desc`} className="mt-1 text-sm text-slate-600">
-                {copyright ? t('Tell us which book, what it copies and why you hold the rights. We review every report, may take the book down while we check, and reply by email.') : bookTopic ? t('We reply by email with what your book needs and what it costs, before any work starts.') : t('We reply by email.')}
+                {review ? t('A sentence or two about how BooksAtlas did for you helps other authors decide. Thank you.') : copyright ? t('Tell us which book, what it copies and why you hold the rights. We review every report, may take the book down while we check, and reply by email.') : bookTopic ? t('We reply by email with what your book needs and what it costs, before any work starts.') : t('We reply by email.')}
               </Dialog.Description>
             </div>
             <Dialog.Close aria-label={t('Close')} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"><X className="h-5 w-5" /></Dialog.Close>
@@ -144,18 +147,19 @@ export function StartBookDialog() {
           {state === 'sent' ? (
             <div role="status" className="space-y-4 px-5 py-8 text-center sm:px-6">
               <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-emerald-700"><Check className="h-7 w-7" /></span>
-              <h3 className="font-serif text-lg font-bold text-slate-900">{t('Thank you, we have your message')}</h3>
-              <p className="text-sm text-slate-600">{rich(t('We will reply to <0>{email}</0>.', { email: form.email }), [(c) => <strong className="text-slate-900">{c}</strong>])} {copyright ? t('We review the report and tell you what we decide.') : t('Nothing is charged until you agree to a quote.')}</p>
+              <h3 className="font-serif text-lg font-bold text-slate-900">{review ? t('Thank you for your review') : t('Thank you, we have your message')}</h3>
+              <p className="text-sm text-slate-600">{rich(t('We will reply to <0>{email}</0>.', { email: form.email }), [(c) => <strong className="text-slate-900">{c}</strong>])} {review ? (publishConsent ? t('We may use it in our ads and on our website with your first name and book title. Ask us any time to remove it.') : t('We will not publish it.')) : copyright ? t('We review the report and tell you what we decide.') : t('Nothing is charged until you agree to a quote.')}</p>
               <button type="button" onClick={close} className="h-11 rounded-xl bg-slate-900 px-6 text-sm font-bold text-white hover:bg-slate-700 cursor-pointer">{t('Done')}</button>
             </div>
           ) : (
             <form onSubmit={send} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6" noValidate={false}>
-              <fieldset>
+              {!review && <fieldset>
                 <legend className={label}>{t('What can we help with?')}</legend>
                 <ToggleGroup.Root type="single" value={topic === 'help' ? 'question' : topic ?? 'start'} onValueChange={(v) => v && setTopic(v as Topic)} className="mt-2 flex flex-wrap gap-2" aria-label={t('Topic')}>
                   {TOPICS.map((x) => <ToggleGroup.Item key={x.id} value={x.id} className={chip}>{t(x.label)}</ToggleGroup.Item>)}
                 </ToggleGroup.Root>
-              </fieldset>
+              </fieldset>}
+              {review && <label className={label}>{t('Your book')}<input required value={form.title} onChange={set('title')} className={field} /></label>}
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={label}>{t('Your name')}<input required autoComplete="name" value={form.name} onChange={set('name')} className={field} /></label>
                 <label className={label}>{t('Email for our reply')}<input required type="email" autoComplete="email" inputMode="email" value={form.email} onChange={set('email')} className={field} /></label>
@@ -229,14 +233,20 @@ export function StartBookDialog() {
                   </>)}
                 </>
               )}
-              <label className={label}>{copyright ? t('What is copied, and the original work it comes from') : bookTopic ? t('About your book') : t('Your question')}
+              <label className={label}>{review ? t('Your review (one or two sentences)') : copyright ? t('What is copied, and the original work it comes from') : bookTopic ? t('About your book') : t('Your question')}
                 <textarea required minLength={10} rows={4} value={form.message} onChange={set('message')} className={field}
-                  placeholder={copyright ? t('Which pages or passages, the original title and author, and that you are the rights holder or act for them…') : bookTopic ? t('Genre, where the manuscript is now (Word, PDF, EPUB), any deadline…') : ''} />
+                  placeholder={review ? t('What did you like, and what would you tell another author?') : copyright ? t('Which pages or passages, the original title and author, and that you are the rights holder or act for them…') : bookTopic ? t('Genre, where the manuscript is now (Word, PDF, EPUB), any deadline…') : ''} />
               </label>
+              {review && (
+                <label className="flex items-start gap-3 rounded-xl bg-white p-3 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200">
+                  <CheckBox checked={publishConsent} onChange={(e) => setPublishConsent(e.target.checked)} className="mt-0.5" data-testid="review-consent" />
+                  {t('BooksAtlas may use my review, my first name and my book title in its ads and on its website. I can ask for it to be removed at any time.')}
+                </label>
+              )}
               {/* Bots fill in fields people never see. */}
               <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={set('website')} name="website" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
               {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800 ring-1 ring-inset ring-rose-200">{error}</p>}
-              <p className="text-[11px] leading-relaxed text-slate-500">{rich(t('We use your details only to reply to you about this enquiry and delete them after 12 months. See the <0>privacy notice</0>.'), [(c) => <a href="/privacy" className="underline underline-offset-2">{c}</a>])}</p>
+              <p className="text-[11px] leading-relaxed text-slate-500">{rich(review ? t('Without your permission your review is never published. With it, it stays in our ads until you ask us to remove it; this message itself is deleted after 12 months. See the <0>privacy notice</0>.') : t('We use your details only to reply to you about this enquiry and delete them after 12 months. See the <0>privacy notice</0>.'), [(c) => <a href="/privacy" className="underline underline-offset-2">{c}</a>])}</p>
               <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                   <Mail className="h-3.5 w-3.5" aria-hidden />{t('Prefer email?')} <a href={`mailto:${OPERATOR.email}`} className="font-semibold text-indigo-700 underline underline-offset-2">{OPERATOR.email}</a>
