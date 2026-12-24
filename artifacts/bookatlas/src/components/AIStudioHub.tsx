@@ -69,7 +69,7 @@ export function AIStudioHub({
   };
 
   return (
-    <AppModal onClose={onClose} label={t('AI studio')} overlayClassName="z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
+    <AppModal onClose={onClose} label={t('Reading Companion')} overlayClassName="z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
       <div className="bg-slate-900 text-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-800 flex flex-col overflow-hidden">
         
         {/* Header */}
@@ -81,10 +81,10 @@ export function AIStudioHub({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                  {t('BooksAtlas AI Studio & Multi-Modal Hub')}
+                  {t('BooksAtlas Reading Companion')}
                 </h2>
                 <span className="bg-indigo-500/20 text-indigo-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-400/30">
-                  {t('Google Gemini Ecosystem')}
+                  {t('AI-assisted')}
                 </span>
               </div>
               <p className="text-xs text-slate-400">

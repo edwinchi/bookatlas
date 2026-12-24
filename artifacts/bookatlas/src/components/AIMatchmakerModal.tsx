@@ -204,7 +204,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
   };
 
   return (
-    <AppModal onClose={onClose} label={t('AI book matchmaker')} overlayClassName="z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
+    <AppModal onClose={onClose} label={t('BooksAtlas Matchmaker')} overlayClassName="z-50 overflow-y-auto bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
       <div 
         className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col border border-slate-200"
         onClick={(e) => e.stopPropagation()}
@@ -220,7 +220,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
 
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">
             <Bot className="w-4 h-4 text-amber-400 animate-pulse" />
-            <span>{t('BooksAtlas AI Matchmaker')}</span>
+            <span>{t('BooksAtlas Matchmaker')}</span>
           </div>
 
           <h2 className="text-xl sm:text-3xl font-serif font-extrabold text-white">
@@ -283,7 +283,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
           {matchedResults.length === 0 ? (
             <div className="py-12 text-center text-slate-500 space-y-2">
               <Compass className="w-10 h-10 text-indigo-400 mx-auto opacity-70" />
-              <p className="text-sm font-medium">{t('Type your prompt above or click one of the quick suggestions to let the AI Matchmaker search our catalogue.')}</p>
+              <p className="text-sm font-medium">{t('Type your prompt above or click one of the quick suggestions to let the Matchmaker search our catalogue. Suggestions are AI-assisted.')}</p>
             </div>
           ) : (
             <div className="space-y-4">

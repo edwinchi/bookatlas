@@ -1,7 +1,7 @@
 import { lazyPage } from './utils/lazyPage';
 import { sharedVisit, withoutShareMarks } from './components/share/socialKit';
 import { useLang, useT, type Vars } from './i18n';
-import { tk } from './i18n/core';
+import { pathForLang, tk } from './i18n/core';
 import { ErrorBoundary } from './components/error-boundary';
 import { showRequirements, type RequirementsTab } from './utils/requirementsLink';
 import { AuthorProfileModal } from './components/AuthorProfileModal';
@@ -566,9 +566,37 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
     setTryTool(tool);
     void handleReadSample(book, { listen: tool === 'listen' });
   }, [books.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Reading Studio (owner request 2026-12-24): /?open=<book id>&tool=<tool>&back=ri opens that book in the reader on
+  // that tool (none: plain reading); closing the reader goes back to the Studio on the Reading Intelligence page.
+  const backToStudio = useRef(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('open');
+    if (!id) return;
+    const tool = parseTryTool(params.get('tool'));
+    backToStudio.current = params.get('back') === 'ri';
+    for (const k of ['open', 'tool', 'back']) params.delete(k);
+    window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`);
+    void (async () => {
+      const book = booksRef.current.find((b) => b.id === id) ?? (await fetchFullBook(id).catch(() => null));
+      if (!book) { setCheckoutNotice({ tone: 'info', text: tk('That book is no longer in the store.') }); return; }
+      setTryTool(tool);
+      await handleReadSample(book, { listen: tool === 'listen' });
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Closing the reader ends the "try" (the next book opens normally); only after it was open.
   const readerWasOpen = useRef(false);
-  useEffect(() => { if (activeReadingBook) readerWasOpen.current = true; else if (readerWasOpen.current) { readerWasOpen.current = false; setTryTool(null); } }, [activeReadingBook]);
+  useEffect(() => {
+    if (activeReadingBook) { readerWasOpen.current = true; return; }
+    if (!readerWasOpen.current) return;
+    readerWasOpen.current = false;
+    setTryTool(null);
+    if (backToStudio.current) {
+      backToStudio.current = false;
+      const root = import.meta.env.BASE_URL.replace(/\/$/, '');
+      window.location.assign(`${pathForLang(`${root}/reading-intelligence`, siteLang, root)}#studio`);
+    }
+  }, [activeReadingBook]);
   // Reader Phase 3 (cycle 10): an invite link (?join=CODE) joins the reading group and opens its book.
   const readerApi = useEbookApi();
   const [joinGroupId, setJoinGroupId] = useState<string | null>(null);
@@ -825,8 +853,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         onOpenCart={() => setIsCartOpen(true)}
         onOpenWishlist={openWishlist}
         onOpenArchitectureGuide={() => setIsArchitectureGuideOpen(true)}
-        onOpenAIMatchmaker={() => requireAiAccess(tk('AI Matchmaker'), tk('Get personalized reading recommendations, matched by mood and theme, powered by AI.'), () => setIsAIMatchmakerOpen(true))}
-        onOpenAIHub={() => requireAiAccess(tk('AI Studio'), tk('Open personalized AI tools for your reading.'), () => setIsAIHubOpen(true))}
+        onOpenAIMatchmaker={() => requireAiAccess(tk('BooksAtlas Matchmaker'), tk('Personal book suggestions, matched to your mood and favourite themes.'), () => setIsAIMatchmakerOpen(true))}
+        onOpenAIHub={() => requireAiAccess(tk('Reading Companion'), tk('Talk about books, hear them read aloud, and explore ideas with a companion that knows your taste.'), () => setIsAIHubOpen(true))}
         onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Chat with our persona-driven AI literary companion.'), () => setIsChatOpen(true))}
         onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Have a real-time spoken conversation with our AI voice companion.'), () => setIsVoiceOpen(true))}
         onOpenVideo={() => setIsVideoOpen(true)}
@@ -867,7 +895,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
               onDeleteBook={handleDeleteBook}
               onPreviewBook={handleReadSample}
               onReturnToStore={() => setActiveTab('store')}
-              onOpenAIHub={() => requireAiAccess(tk('AI Studio'), tk('Open personalized AI tools for your reading.'), () => setIsAIHubOpen(true))}
+              onOpenAIHub={() => requireAiAccess(tk('Reading Companion'), tk('Talk about books, hear them read aloud, and explore ideas with a companion that knows your taste.'), () => setIsAIHubOpen(true))}
               onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Chat with our persona-driven AI literary companion.'), () => setIsChatOpen(true))}
               onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Have a real-time spoken conversation with our AI voice companion.'), () => setIsVoiceOpen(true))}
               onOpenVideo={() => setIsVideoOpen(true)}
@@ -1200,7 +1228,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                 {/* Editorial Content Blocks */}
                 <EditorialCuratorBlock
                   onExploreGenre={(genre) => handleViewAllCategory(genre)}
-                  onOpenMatchmaker={() => requireAiAccess(tk('AI Matchmaker'), tk('Get personalized reading recommendations, matched by mood and theme, powered by AI.'), () => setIsAIMatchmakerOpen(true))}
+                  onOpenMatchmaker={() => requireAiAccess(tk('BooksAtlas Matchmaker'), tk('Personal book suggestions, matched to your mood and favourite themes.'), () => setIsAIMatchmakerOpen(true))}
                 />
 
                 {/* Carousel 4: Immersive Audiobooks with Narrator Previews */}
@@ -1381,11 +1409,9 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
               { label: t('Audiobooks'), onSelect: () => setActiveTab('audiobooks') },
               { label: t('BooksAtlas Plus Unlimited'), onSelect: () => setActiveTab('bookatlasplus') },
               { label: t('Daily Deals Under {price}', { price: formatPrice(4.99) }), onSelect: () => setActiveTab('deals') },
-              { label: t('Single Manager Studio'), accent: isAdminAuthenticated ? <Unlock className="h-4 w-4 text-emerald-400" aria-hidden /> : <Lock className="h-4 w-4 text-amber-400" aria-hidden />,
-                onSelect: () => { if (isAdminAuthenticated) setActiveTab('manager'); else openAdminAuthForFeature(t('BooksAtlas Master Operations Studio'), () => setActiveTab('manager')); } },
             ] },
             { title: t('Reading Experience'), links: [
-              { label: t('AI Matchmaker'), accent: <Sparkles className="h-4 w-4 text-purple-400" aria-hidden />, onSelect: () => requireAiAccess(tk('AI Matchmaker'), tk('Get personalized reading recommendations, matched by mood and theme, powered by AI.'), () => setIsAIMatchmakerOpen(true)) },
+              { label: t('BooksAtlas Matchmaker'), accent: <Sparkles className="h-4 w-4 text-purple-400" aria-hidden />, onSelect: () => requireAiAccess(tk('BooksAtlas Matchmaker'), tk('Personal book suggestions, matched to your mood and favourite themes.'), () => setIsAIMatchmakerOpen(true)) },
               { label: t('My Bookshelf & Reading Progress'), onSelect: () => setActiveTab('library') },
               { label: t('BooksAtlas Architecture Blueprint'), onSelect: () => setIsArchitectureGuideOpen(true) },
             ] },
@@ -1409,33 +1435,13 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
               <li><button onClick={() => setActiveTab('audiobooks')} className="hover:text-white cursor-pointer">{t('Audiobooks')}</button></li>
               <li><button onClick={() => setActiveTab('bookatlasplus')} className="hover:text-white cursor-pointer">{t('BooksAtlas Plus Unlimited')}</button></li>
               <li><button onClick={() => setActiveTab('deals')} className="hover:text-white cursor-pointer">{t('Daily Deals Under {price}', { price: formatPrice(4.99) })}</button></li>
-              <li>
-                <button 
-                  onClick={() => {
-                    if (isAdminAuthenticated) {
-                      setActiveTab('manager');
-                    } else {
-                      openAdminAuthForFeature(t('BooksAtlas Master Operations Studio'), () => setActiveTab('manager'));
-                    }
-                  }} 
-                  className="text-amber-400 hover:text-amber-300 font-bold cursor-pointer flex items-center gap-1"
-                >
-                  {isAdminAuthenticated ? <Unlock className="w-3.5 h-3.5 text-emerald-400" /> : <Lock className="w-3.5 h-3.5 text-amber-400" />}
-                  <span>{t('Single Manager Studio')}</span>
-                  {!isAdminAuthenticated && (
-                    <span className="text-[9px] bg-amber-950 text-amber-300 px-1.5 py-0.2 rounded-full border border-amber-800">
-                      {t('PIN')}
-                    </span>
-                  )}
-                </button>
-              </li>
             </ul>
           </div>
 
           <div className="space-y-2">
             <h4 className="font-bold text-white uppercase tracking-wider text-[11px]">{t('Reading Experience')}</h4>
             <ul className="space-y-0.5 [&>li>button]:min-h-6">
-              <li><button onClick={() => requireAiAccess(tk('AI Matchmaker'), tk('Get personalized reading recommendations, matched by mood and theme, powered by AI.'), () => setIsAIMatchmakerOpen(true))} className="hover:text-white cursor-pointer flex items-center gap-1"><Sparkles className="w-3 h-3 text-purple-400" /> {t('AI Matchmaker')}</button></li>
+              <li><button onClick={() => requireAiAccess(tk('BooksAtlas Matchmaker'), tk('Personal book suggestions, matched to your mood and favourite themes.'), () => setIsAIMatchmakerOpen(true))} className="hover:text-white cursor-pointer flex items-center gap-1"><Sparkles className="w-3 h-3 text-purple-400" /> {t('BooksAtlas Matchmaker')}</button></li>
               <li><button onClick={() => setActiveTab('library')} className="hover:text-white cursor-pointer">{t('My Bookshelf & Reading Progress')}</button></li>
               <li><button onClick={() => setIsArchitectureGuideOpen(true)} className="hover:text-amber-400 cursor-pointer font-semibold">{t('BooksAtlas Architecture Blueprint')}</button></li>
             </ul>
@@ -1615,7 +1621,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         />
       </Deferred>
 
-      {/* AI Studio Unified Hub */}
+      {/* Reading Companion (formerly AI Studio) */}
       <Deferred when={isAIHubOpen}>
         <AIStudioHub
           isOpen={isAIHubOpen}

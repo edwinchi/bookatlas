@@ -229,8 +229,8 @@ export const Header: React.FC<HeaderProps> = ({
               { label: t('Audiobooks'), icon: Headphones, onSelect: () => setActiveTab('audiobooks') },
               { label: t('Deals under €4.99'), icon: Tag, onSelect: () => setActiveTab('deals') },
               { label: t('BooksAtlas Plus'), icon: Compass, onSelect: () => setActiveTab('bookatlasplus') },
-              { label: t('AI Matchmaker'), icon: Sparkles, onSelect: onOpenAIMatchmaker },
-              { label: t('AI Studio'), icon: Bot, onSelect: onOpenAIHub },
+              { label: t('BooksAtlas Matchmaker'), icon: Sparkles, onSelect: onOpenAIMatchmaker },
+              { label: t('Reading Companion'), icon: Bot, onSelect: onOpenAIHub },
               { label: t('Live Voice companion'), icon: Headphones, onSelect: onOpenVoice },
             ], groups: CATEGORY_COLUMNS.map((column) => ({
               heading: t(column.heading),
@@ -537,10 +537,10 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onOpenAIMatchmaker}
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-semibold hover:bg-white/25 hover:border-amber-300/70 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-              title={t('AI Matchmaker: find your next book by mood')}
+              title={t('BooksAtlas Matchmaker: find your next book by mood')}
             >
               <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
-              <span className="hidden md:inline">{t('AI Matchmaker')}</span>
+              <span className="hidden md:inline">{t('BooksAtlas Matchmaker')}</span>
               <span className="md:hidden">{t('AI Match')}</span>
             </button>
 
@@ -670,14 +670,14 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{t('Deals Under €4.99')}</span>
             </button>
 
-            {/* AI Studio Hub in Subnav */}
+            {/* Reading Companion in Subnav */}
             <button
               onClick={onOpenAIHub}
               className="flex items-center gap-1.5 rounded-t-lg px-3 py-2.5 font-bold text-indigo-700 hover:bg-indigo-50 hover:text-indigo-900 border-b-2 border-transparent hover:border-indigo-500 whitespace-nowrap transition-colors cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>{t('AI Studio')}</span>
-              <span className="text-[9px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full font-bold">{t('4 Modalities')}</span>
+              <span>{t('Reading Companion')}</span>
+              <span className="text-[9px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full font-bold">{t('Talk & listen')}</span>
             </button>
 
             {/* Live Search Radar in Subnav */}

@@ -163,15 +163,15 @@ export const EditorialCuratorBlock: React.FC<{
         </button>
       </div>
 
-      {/* Editorial 3: AI Matchmaker */}
+      {/* Editorial 3: BooksAtlas Matchmaker */}
       <div className="bg-gradient-to-br from-indigo-900 to-slate-900 text-white p-5 rounded-2xl border border-indigo-500/30 flex flex-col justify-between space-y-4 shadow-md hover:border-indigo-400/50 transition-all">
         <div className="space-y-2">
           <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 bg-indigo-800/80 px-2.5 py-0.5 rounded-full flex items-center gap-1 w-fit">
             <Sparkles className="w-3 h-3 text-amber-400" />
-            {t('AI Reader Intelligence')}
+            {t('Reading Intelligence')}
           </span>
           <h3 className="text-base font-serif font-extrabold text-white">
-            {t('AI Matchmaker & Literary Companion')}
+            {t('BooksAtlas Matchmaker')}
           </h3>
           <p className="text-xs text-slate-300 leading-relaxed">
             {t('Powered by Google Gemini. Discover tailored books matching your spiritual growth, preferred literary atmosphere, or philosophical questions.')}
@@ -181,7 +181,7 @@ export const EditorialCuratorBlock: React.FC<{
           onClick={onOpenMatchmaker}
           className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center justify-between cursor-pointer transition-colors shadow-sm"
         >
-          <span>{t('Launch AI Matchmaker')}</span>
+          <span>{t('Open the Matchmaker')}</span>
           <ArrowRight className="w-3.5 h-3.5 text-amber-300" />
         </button>
       </div>

@@ -3,7 +3,7 @@ import { Link } from 'wouter';
 import * as Toggle from '@radix-ui/react-toggle';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { SelectBox } from '../ui/select-box';
-import { Accessibility, ArrowLeft, AudioLines, Baby, Bold, BookOpen, Brain, Flame, Focus, Gauge, GraduationCap, FileText, Star, Headphones, Languages, Library, Loader2, MessageSquareText, Rows3, School, Sparkles, Target, Timer, TrendingUp, Type, Users, Zap, Clock, CalendarDays, Activity, Layers, ChevronRight, MousePointerClick, Network, Wind } from 'lucide-react';
+import { Accessibility, ArrowLeft, AudioLines, Baby, Bold, BookOpen, Brain, Flame, Focus, Gauge, GraduationCap, FileText, Star, Headphones, Languages, Library, Loader2, MessageSquareText, Rows3, School, Sparkles, Target, Timer, TrendingUp, Type, Users, Zap, Clock, CalendarDays, Activity, Layers, ChevronRight, MousePointerClick, Network, Wind, LibraryBig } from 'lucide-react';
 import { useAccount } from '../../auth/AuthContext';
 import { useEbookApi, type CheckpointSummary, type ReadingStats } from '../ebook/ebookApi';
 import { BANDS } from '../reader/checkpoints';
@@ -17,6 +17,7 @@ import { WEEKDAY_NAMES, aggregateHeatmapData, consistencyLabel, consistencyScore
 import { FastReadPlayer, SpeedCheck, useSpeedTests } from '../reader/FastReadPanel';
 import { ReaderAchievements } from '../reader/ReaderAchievements';
 import { BoldStarts } from '../reader/readingAids';
+import { ReadingStudio } from './ReadingStudio';
 import { samplePassage, speedPlan, summarizeTests } from '../reader/fastRead';
 import { FamilyPanel, NextStepCard, WhoIsReading, useFamily } from './FamilySection';
 import { OwnText } from './OwnTextPanel';
@@ -30,6 +31,7 @@ const STORE = BASE;
 const SIGN_IN = `${BASE}sign-in?redirect_url=${encodeURIComponent(`${BASE}reading-intelligence#progress`)}`;
 
 const SECTIONS = [
+  { id: 'studio', label: tk('Reading Studio'), icon: LibraryBig },
   { id: 'fast-read', label: tk('Fast Read'), icon: Zap },
   { id: 'speed-check', label: tk('Speed check'), icon: Gauge },
   { id: 'listen', label: tk('Read and listen'), icon: Headphones },
@@ -288,8 +290,8 @@ export default function ReadingIntelligencePage() {
           <h1 className="mt-2 max-w-3xl font-serif text-3xl font-bold sm:text-5xl [hyphens:auto] sm:[hyphens:manual]">{t('Read faster, understand more, and listen to every book')}</h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-indigo-100 sm:text-base">{t('Tools built into the BooksAtlas reader that grow with you: Fast Read and a speed check, listening with every word lit up, an AI coach for each chapter, reading aids for dyslexia, attention and low vision, and a record of your progress. Free with every book you read here.')}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href="#fast-read" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300"><Zap className="h-4 w-4" aria-hidden />{t('Try Fast Read now')}</a>
-            <a href={STORE} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-5 text-sm font-bold text-white ring-1 ring-white/25 hover:bg-white/20"><BookOpen className="h-4 w-4" aria-hidden />{t('Open a book')}</a>
+            <a href="#studio" data-testid="hero-studio" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300"><LibraryBig className="h-4 w-4" aria-hidden />{t('Open the Reading Studio')}</a>
+            <a href="#fast-read" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-5 text-sm font-bold text-white ring-1 ring-white/25 hover:bg-white/20"><Zap className="h-4 w-4" aria-hidden />{t('Try Fast Read now')}</a>
             <WhoIsReading family={fam.family} accountName={fam.accountName} dark />
           </div>
         </div>
@@ -304,6 +306,10 @@ export default function ReadingIntelligencePage() {
       </nav>
 
       <div className="mx-auto max-w-6xl divide-y divide-slate-200 px-4 sm:px-6">
+        <Section id="studio" icon={LibraryBig} eyebrow={t('Reading Studio')} title={t('Open any book. Use every tool.')}
+          intro={t('Choose a book you are reading, any book in the store, a free classic, or a text of your own. Then read it, listen to it, Fast Read it, check your speed, ask the AI coach, or turn on the reading aids that help you most.')}>
+          <ReadingStudio />
+        </Section>
         <Section id="fast-read" icon={Zap} eyebrow={t('Fast Read')} title={t('One word at a time, at the speed you choose')}
           intro={t('Your eyes stay in one place while the words come to them, so there is no time lost moving along the line. Start slow, then raise the speed a little each day. In any book, open Fast Read from the lightning button in the reader and it starts where you are.')}>
           <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
