@@ -32,6 +32,8 @@ export interface Enquiry {
   bundle?: 'nl-launch';
   /** Reviews: whether the author lets BooksAtlas publish the review with their first name and book title. */
   consent?: boolean;
+  /** Reviews the owner chose to show on the site (only possible with consent). */
+  featured?: boolean;
   status: 'new' | 'answered'; answeredAt: string | null; answeredBy: string | null;
 }
 
@@ -91,11 +93,37 @@ export async function setAnswered(id: string, answered: boolean, by: string): Pr
   return next;
 }
 
-/** Retention: 12 months after the enquiry arrived. */
+/** Shows or hides a review on the site. Only a review the author allowed to be published can be shown. */
+export async function setFeatured(id: string, featured: boolean): Promise<Enquiry> {
+  const e = await read(id);
+  if (e.topic !== 'review') throw new EnquiryError('Only reviews can be shown on the site.', 400);
+  if (featured && !e.consent) throw new EnquiryError('This author did not allow the review to be published.', 400);
+  const next: Enquiry = { ...e, featured };
+  await putObject(key(id), new TextEncoder().encode(JSON.stringify(next)), 'application/json');
+  reviewCache = null;
+  return next;
+}
+
+export interface PublicReview { id: string; firstName: string; title: string; text: string; at: string }
+/** What the site may show of a review: first name, book title and the words, nothing else (consent text 2026-12-25). */
+export const publicReview = (e: Enquiry): PublicReview => ({ id: e.id, firstName: e.name.trim().split(/\s+/)[0] ?? '', title: e.title, text: e.message, at: e.createdAt });
+export const showable = (e: Enquiry) => e.topic === 'review' && e.consent === true && e.featured === true;
+
+let reviewCache: { at: number; reviews: PublicReview[] } | null = null;
+/** The reviews shown on the site, newest first, cached for five minutes. */
+export async function featuredReviews(now = Date.now()): Promise<PublicReview[]> {
+  if (reviewCache && now - reviewCache.at < 300_000) return reviewCache.reviews;
+  const reviews = (await listEnquiries()).filter(showable).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12).map(publicReview);
+  reviewCache = { at: now, reviews };
+  return reviews;
+}
+
+/** Retention: 12 months after the enquiry arrived, except reviews shown on the site with the author's consent, which
+ * stay until the author asks to remove them (then the owner hides or deletes them). */
 export async function purgeOldEnquiries(now = Date.now()) {
   const year = 365 * 86_400_000;
   for (const e of await listEnquiries()) {
     const age = now - Date.parse(e.createdAt);
-    if (age > year) await removeObject(key(e.id)).catch(() => undefined);
+    if (age > year && !showable(e)) await removeObject(key(e.id)).catch(() => undefined);
   }
 }

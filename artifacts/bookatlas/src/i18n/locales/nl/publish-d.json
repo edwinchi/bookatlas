@@ -272,5 +272,9 @@
   "Ask for a review": "Vraag om een review",
   "May be published": "Mag gepubliceerd worden",
   "Not for publication": "Niet voor publicatie",
-  "Author review": "Review van auteur"
+  "Author review": "Review van auteur",
+  "What authors say": "Wat auteurs zeggen",
+  "{name}, author of “{title}”": "{name}, auteur van “{title}”",
+  "Show on the site": "Op de site tonen",
+  "Hide from the site": "Van de site halen"
 }

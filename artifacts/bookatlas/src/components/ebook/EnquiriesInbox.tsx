@@ -41,6 +41,13 @@ export function EnquiriesInbox() {
     } catch (err) { setError(err instanceof Error ? err.message : t('Could not update the enquiry.')); }
   };
 
+  const feature = async (e: BookEnquiry, featured: boolean) => {
+    try {
+      const next = await api.setReviewFeatured(e.id, featured);
+      setItems((list) => list?.map((x) => (x.id === e.id ? next : x)) ?? null);
+    } catch (err) { setError(err instanceof Error ? err.message : t('Could not update the enquiry.')); }
+  };
+
   const shown = (items ?? []).filter((e) => e.status === tab);
   const newCount = (items ?? []).filter((e) => e.status === 'new').length;
   const reply = (e: BookEnquiry) => `mailto:${e.email}?subject=${encodeURIComponent(`Re: ${e.title || TOPIC[e.topic] || 'Your BooksAtlas enquiry'}`)}`;
@@ -91,6 +98,7 @@ export function EnquiriesInbox() {
               <p className="mt-2 whitespace-pre-wrap">{e.message}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <a href={reply(e)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white hover:bg-slate-700"><Mail className="h-3.5 w-3.5" />{t('Reply by email')}</a>
+                {e.topic === 'review' && e.consent && <button type="button" onClick={() => void feature(e, !e.featured)} data-testid="feature-review" className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold cursor-pointer ${e.featured ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' : 'bg-indigo-600 text-white hover:bg-indigo-500'}`}><Star className="h-3.5 w-3.5" aria-hidden />{e.featured ? t('Hide from the site') : t('Show on the site')}</button>}
                 {e.topic === 'audiobook' && <a href={reviewRequestMailto(e)} data-testid="ask-review" title={t('Send this after the audiobook is live')} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-400 px-3 text-xs font-bold text-slate-950 hover:bg-amber-300"><Star className="h-3.5 w-3.5" aria-hidden />{t('Ask for a review')}</a>}
                 {e.status === 'new'
                   ? <button type="button" onClick={() => void mark(e, true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"><Check className="h-3.5 w-3.5" />{t('Mark answered')}</button>

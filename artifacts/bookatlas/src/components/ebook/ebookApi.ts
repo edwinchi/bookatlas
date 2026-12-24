@@ -193,7 +193,7 @@ export interface Definition { word: string; pronunciation: string; partOfSpeech:
 
 /** A visitor's message from the "Start my book" form (owner request 2026-11-18). */
 export interface BookEnquiry {
-  id: string; createdAt: string; topic: string; name: string; email: string; title: string; formats: string[]; languages?: string[]; voice?: string; characterVoices?: boolean; tier?: string; campaign?: string; bundle?: string; consent?: boolean;
+  id: string; createdAt: string; topic: string; name: string; email: string; title: string; formats: string[]; languages?: string[]; voice?: string; characterVoices?: boolean; tier?: string; campaign?: string; bundle?: string; consent?: boolean; featured?: boolean;
   trimSize: string; paper: string; pages: number | null; message: string; status: 'new' | 'answered'; answeredAt: string | null;
 }
 
@@ -401,6 +401,7 @@ export function useEbookApi() {
     reject: (id: string, reason: string) => json<Submission>(`/api/ebook-submissions/${id}/reject`, 'POST', { reason }),
     feedback: () => json<FeedbackOverview>('/api/ebook-prep/feedback'),
     enquiries: () => json<{ enquiries: BookEnquiry[] }>('/api/manager/book-enquiries').then((r) => r.enquiries),
+    setReviewFeatured: (id: string, featured: boolean) => json<{ enquiry: BookEnquiry }>(`/api/manager/book-enquiries/${id}/featured`, 'POST', { featured }).then((r) => r.enquiry),
     setEnquiryAnswered: (id: string, answered: boolean) => json<{ enquiry: BookEnquiry }>(`/api/manager/book-enquiries/${id}/answered`, 'POST', { answered }).then((r) => r.enquiry),
     addFeedback: (store: string, message: string, submissionId?: string) =>
       json<{ matched_rules: string[] }>('/api/ebook-prep/feedback', 'POST', { store, message, submissionId }),

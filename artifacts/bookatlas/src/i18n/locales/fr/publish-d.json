@@ -272,5 +272,9 @@
   "Ask for a review": "Demander un avis",
   "May be published": "Publication autorisée",
   "Not for publication": "Pas pour publication",
-  "Author review": "Avis d’auteur"
+  "Author review": "Avis d’auteur",
+  "What authors say": "Ce qu’en disent les auteurs",
+  "{name}, author of “{title}”": "{name}, auteur de « {title} »",
+  "Show on the site": "Afficher sur le site",
+  "Hide from the site": "Retirer du site"
 }

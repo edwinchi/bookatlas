@@ -4,6 +4,7 @@ import type { NarratorVoiceId } from '@workspace/bookatlas-catalog/voices';
 import { NARRATION, NL_LAUNCH_BUNDLE, launchBundleCents, narrationPriceCents } from '../pricing/narration';
 import { openEnquiry } from '../StartBookDialog';
 import { VoiceGallery } from './VoiceGallery';
+import { AuthorReviews } from './AuthorReviews';
 import { useT } from '../../i18n';
 import { tk } from '../../i18n/core';
 
@@ -116,6 +117,8 @@ export function AudiobookService({ onOpenPublish }: { onOpenPublish: () => void 
         </div>
         <div className="mt-5"><VoiceGallery value={voice} onChange={setVoice} /></div>
       </div>
+
+      <AuthorReviews />
 
       {/* Included */}
       <div className="border-t border-slate-200 p-6 sm:p-10">

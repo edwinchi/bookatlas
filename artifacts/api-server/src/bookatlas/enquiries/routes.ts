@@ -1,7 +1,7 @@
 import express, { type Express, type Request, type Response } from 'express';
 import { logger } from '../../lib/logger.js';
 import { notifyTeam } from './notify.js';
-import { EnquiryError, listEnquiries, purgeOldEnquiries, setAnswered, submitEnquiry } from './service.js';
+import { EnquiryError, featuredReviews, listEnquiries, purgeOldEnquiries, setAnswered, setFeatured, submitEnquiry } from './service.js';
 
 function guarded(handler: (req: Request, res: Response) => Promise<void>) {
   return async (req: Request, res: Response) => {
@@ -35,6 +35,15 @@ export function mountEnquiries(app: Express, appUrl = 'https://booksatlas.app') 
     admin(req);
     await purgeOldEnquiries().catch(() => undefined);
     res.json({ enquiries: await listEnquiries() });
+  }));
+  // "Wat auteurs zeggen": reviews the owner chose to show, with the author's consent (public, cached).
+  app.get('/api/author-reviews', guarded(async (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json({ reviews: await featuredReviews() });
+  }));
+  app.post('/api/manager/book-enquiries/:id/featured', json, guarded(async (req, res) => {
+    admin(req);
+    res.json({ enquiry: await setFeatured(String(req.params.id), req.body?.featured !== false) });
   }));
   app.post('/api/manager/book-enquiries/:id/answered', json, guarded(async (req, res) => {
     const by = admin(req).id;

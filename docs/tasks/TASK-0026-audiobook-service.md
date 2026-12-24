@@ -73,3 +73,10 @@ sentences, and an unticked consent box to use the review with first name and boo
 team email says "MAY BE PUBLISHED … (consent given)" or "not for publication"; the inbox shows the same. Nothing is
 sent automatically and no review is ever published without consent. Enquiries are deleted after 12 months, so copy a
 consented review into the ad material you keep.
+
+## Follow-up (2026-12-25): "Wat auteurs zeggen"
+
+Reviews with consent get "Show on the site" in the admin inbox (`POST /api/manager/book-enquiries/:id/featured`,
+refused without consent). `GET /api/author-reviews` (public, cached 5 min) returns only first name, book title and the
+words of shown reviews; the strip on the audiobook service lists up to six and is hidden while there are none. Shown
+reviews are kept past the 12-month enquiry clean-up, as the consent text says; hide or delete one when the author asks.

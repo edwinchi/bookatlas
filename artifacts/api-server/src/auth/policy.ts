@@ -108,6 +108,7 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   if (method === 'GET' && normalized === '/api/internal/narration/cron') return 'self-service';
   // Book enquiries (owner request 2026-11-18): anyone may send one; reading them stays with administrators.
   if (method === 'POST' && normalized === '/api/book-enquiries') return 'public';
+  if (method === 'GET' && normalized === '/api/author-reviews') return 'public';
   // Visits from shared book links (TASK-0021): counts only, rate-limited.
   if (method === 'POST' && normalized === '/api/social/visits') return 'public';
   // Audio samples of every book, for everyone (owner request 2026-11-16).
