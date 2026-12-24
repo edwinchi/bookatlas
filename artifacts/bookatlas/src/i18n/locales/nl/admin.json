@@ -497,5 +497,6 @@
   "All digital operations comply with Dutch Consumer Rights legislation, the European Union General Data Protection Regulation (GDPR / EU 2016/679), and international W3C EPUB3 standard specifications. All payments and DRM operations are secured via Atlantean Globals Services (Zwolle, The Netherlands).": "Alle digitale activiteiten voldoen aan het Nederlandse consumentenrecht, de Algemene verordening gegevensbescherming (AVG / EU 2016/679) en de internationale W3C EPUB3-standaard. Alle betalingen en DRM-processen worden beveiligd door Atlantean Globals Services (Zwolle, Nederland).",
   "© 2026 Atlantean Globals Services (Zwolle, Netherlands) | Confidential Technical Report": "© 2026 Atlantean Globals Services (Zwolle, Nederland) | Vertrouwelijk technisch rapport",
   "Voice: {voice}": "Stem: {voice}",
-  "Character voices": "Stemmen per personage"
+  "Character voices": "Stemmen per personage",
+  "Campaign: {name}": "Campagne: {name}"
 }

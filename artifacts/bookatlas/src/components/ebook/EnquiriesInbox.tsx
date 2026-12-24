@@ -79,6 +79,8 @@ export function EnquiriesInbox() {
                 {e.languages?.length ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t('Into: {languages}', { languages: e.languages.map((l) => (LANGUAGE_NAMES[l] ? t(LANGUAGE_NAMES[l]) : l)).join(', ') })}</span> : null}
                 {e.voice && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">{t('Voice: {voice}', { voice: voiceLabel(e.voice) })}</span>}
                 {e.characterVoices && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">{t('Character voices')}</span>}
+                {e.tier && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t(e.tier === 'complete' ? 'Complete' : 'Standard')}</span>}
+                {e.campaign && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{t('Campaign: {name}', { name: e.campaign })}</span>}
                 {e.trimSize && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{e.trimSize}</span>}
                 {e.paper && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{t('{paper} paper', { paper: e.paper })}</span>}
                 {e.pages && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{t('{n} pages', { n: e.pages })}</span>}

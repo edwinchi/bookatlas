@@ -1,5 +1,5 @@
 import { coverProps } from '../../utils/coverImage';
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Accessibility, ArrowRight, ArrowUpRight, BadgeEuro, BookOpenCheck, Building2, Globe2, GraduationCap,
   AudioLines, Headphones, KeyRound, Library, Link2, Palette, PenTool, Ruler, ShieldCheck, Sparkles,
@@ -110,6 +110,13 @@ const SectionHeading: React.FC<{ eyebrow: string; title: string; intro?: string;
 const primaryButton = 'inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition-[background-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 cursor-pointer';
 
 export const PublishingLanding: React.FC<PublishingLandingProps> = ({ books, onOpenBook, onBrowseStore, onNavigateSection }) => {
+  // A link straight to a section (an ad to /nl#audiobook-publishing): scroll there once the page has rendered.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!/^[a-z-]+$/.test(id)) return;
+    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 350);
+    return () => window.clearTimeout(timer);
+  }, []);
   const hero = useRef<HTMLElement>(null);
   const frame = useRef(0);
   const sample = books.find((b) => b.coverImage);

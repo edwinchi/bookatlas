@@ -26,3 +26,8 @@ test('an audiobook request names the chosen voice and character voices for the n
   const mail = enquiryEmail({ ...base, topic: 'audiobook', languages: undefined, voice: 'bf_emma', characterVoices: true, tier: 'complete' }, 'https://booksatlas.app');
   assert.match(mail.text, /Complete package · voice Emma \(British, female; --voice bf_emma\) · character voices/);
 });
+
+test('an enquiry from an ad says which campaign brought it', () => {
+  const mail = enquiryEmail({ ...base, topic: 'audiobook', languages: undefined, voice: 'nl_BE-nathalie-medium', tier: 'standard', campaign: 'luisterboek-nl' }, 'https://booksatlas.app');
+  assert.match(mail.text, /Standard package · voice Nathalie \(Flemish, female; --voice nl_BE-nathalie-medium\) · campaign luisterboek-nl/);
+});

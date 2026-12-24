@@ -30,6 +30,13 @@ export const enquiryHref = (topic: Topic = 'start') => (topic === 'start' ? '#st
 /** What a page already knows about the book, filled into the form (e.g. from the dropped manuscript). */
 export interface EnquiryPrefill { title?: string; pages?: number; formats?: string[]; trimSize?: string; paper?: string; message?: string; voice?: string; tier?: 'standard' | 'complete' }
 const PREFILL_EVENT = 'bookatlas:enquiry';
+/** The ad campaign a visitor came from (utm_campaign), kept for this visit so an enquiry says which campaign brought it. */
+const CAMPAIGN_KEY = 'bookatlas:campaign';
+if (typeof window !== 'undefined') {
+  const c = new URLSearchParams(window.location.search).get('utm_campaign');
+  if (c && /^[\w-]{1,60}$/.test(c)) try { sessionStorage.setItem(CAMPAIGN_KEY, c); } catch { /* storage blocked */ }
+}
+const campaign = () => { try { return sessionStorage.getItem(CAMPAIGN_KEY) ?? undefined; } catch { return undefined; } };
 /** Opens the form on a topic with some answers already filled in. */
 export const openEnquiry = (topic: Topic, prefill: EnquiryPrefill = {}) =>
   window.dispatchEvent(new CustomEvent(PREFILL_EVENT, { detail: { topic, prefill } }));
@@ -101,7 +108,7 @@ export function StartBookDialog() {
     try {
       const res = await fetch('/api/book-enquiries', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], ...(audiobook ? { voice, tier, characterVoices: tier === 'complete' } : {}), pages: form.pages ? Number(form.pages) : null }),
+        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], ...(audiobook ? { voice, tier, characterVoices: tier === 'complete' } : {}), pages: form.pages ? Number(form.pages) : null, campaign: campaign() }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || (res.status === 429 ? t('Too many messages in a minute. Please wait a moment and try again.') : t('Your message could not be sent. Please try again.')));
       setState('sent');
