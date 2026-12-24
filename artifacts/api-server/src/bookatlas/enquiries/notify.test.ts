@@ -21,3 +21,8 @@ test('older enquiries without languages still read normally', () => {
   const mail = enquiryEmail({ ...old, topic: 'print' }, 'https://booksatlas.app');
   assert.doesNotMatch(mail.text, /into /);
 });
+
+test('an audiobook request names the chosen voice and character voices for the narrator', () => {
+  const mail = enquiryEmail({ ...base, topic: 'audiobook', languages: undefined, voice: 'bf_emma', characterVoices: true }, 'https://booksatlas.app');
+  assert.match(mail.text, /voice Emma \(British, female; --voice bf_emma\) · character voices/);
+});

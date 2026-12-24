@@ -5,6 +5,9 @@ import { ProgressBar } from './ManuscriptPicker';
 import { AudiobookSale } from './AudiobookSale';
 import type { NarrationQuote, NarrationVoice, useEbookApi } from './ebookApi';
 import { useT, LOCALES } from '../../i18n';
+import { VoiceGallery } from '../audiobook/VoiceGallery';
+import { openEnquiry } from '../StartBookDialog';
+import type { NarratorVoiceId } from '@workspace/bookatlas-catalog/voices';
 import { tk } from '../../i18n/core';
 
 const VOICES: Record<NarrationVoice, { label: string; style: string }> = {
@@ -16,7 +19,8 @@ const VOICES: Record<NarrationVoice, { label: string; style: string }> = {
  * "Add a natural audiobook" on a published book (TASK-0008): what it is, the price and length, voice samples,
  * ordering through Stripe, then the order's progress until readers can listen.
  */
-export function NarrationPanel({ api, bookId }: { api: ReturnType<typeof useEbookApi>; bookId: string }) {
+export function NarrationPanel({ api, bookId, title }: { api: ReturnType<typeof useEbookApi>; bookId: string; title?: string }) {
+  const [narrator, setNarrator] = useState<NarratorVoiceId>('af_heart');
   const [quote, setQuote] = useState<NarrationQuote | null>(null);
   const [error, setError] = useState('');
   const [voice, setVoice] = useState<NarrationVoice>('Sulafat');
@@ -79,7 +83,28 @@ export function NarrationPanel({ api, bookId }: { api: ReturnType<typeof useEboo
       {!quote && !error && <p className="mt-2 flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{t('Loading…')}</p>}
       {error && <p role="alert" className="mt-2 flex items-start gap-1.5 text-xs text-rose-700"><AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{error}</p>}
 
-      {quote && !current && (
+      {/* Authors (owner decision 2026-12-24): choose a voice from the real samples and ask; BooksAtlas sends an invoice,
+          then narrates on its own computer. Administrators keep the direct start below. */}
+      {quote && !current && !quote.free && (
+        <div className="mt-2 space-y-3" data-testid="narration-request">
+          <p className="text-xs leading-relaxed text-slate-700">{t('We narrate your book with a natural digital voice, check it and publish it next to your eBook. Readers listen chapter by chapter with the paragraph being read highlighted; readers without the book hear the free preview part.')}</p>
+          <dl className="grid grid-cols-3 gap-2 text-center">
+            {[[t('Words'), quote.words.toLocaleString(lang === 'en' ? undefined : LOCALES[lang])], [t('About'), length(quote.hours * 3600)], [t('Price'), euro(quote.priceCents)]].map(([k, v]) => (
+              <div key={k} className="rounded-lg bg-white px-2 py-1.5 ring-1 ring-amber-100"><dt className="text-[10px] uppercase tracking-wide text-slate-500">{k}</dt><dd className="text-sm font-bold text-slate-900">{v}</dd></div>
+            ))}
+          </dl>
+          <VoiceGallery value={narrator} onChange={setNarrator} compact />
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => openEnquiry('audiobook', { voice: narrator, title: title ?? '' })} data-testid="narration-ask"
+              className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 cursor-pointer">
+              <Headphones className="h-3.5 w-3.5" aria-hidden />{t('Ask for this audiobook')}
+            </button>
+            <p className="text-[11px] text-slate-500">{t('Incl. 21% VAT. We email you an invoice; narration starts once it is paid. You can follow the progress here.')}</p>
+          </div>
+        </div>
+      )}
+
+      {quote && !current && quote.free && (
         <div className="mt-2 space-y-3">
           <p className="text-xs leading-relaxed text-slate-700">
             {t('Your book read aloud by a natural Google Gemini studio voice instead of the robotic device voice. It is recorded once, then every reader can listen, chapter by chapter, with the paragraph being read highlighted. Readers without the book hear the free preview part. Code examples and tables are not read aloud (a short spoken note points to them), and diagrams and screenshots are not narrated; only the words read aloud are counted in the price.')}

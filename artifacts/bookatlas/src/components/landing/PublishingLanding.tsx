@@ -9,6 +9,7 @@ import { OPERATOR } from '../LegalDocument';
 import { AtlasStar } from './AtlasStar';
 import { CoverMarquee } from './CoverMarquee';
 import { EarningsEstimator } from './EarningsEstimator';
+import { AudiobookService } from '../audiobook/AudiobookService';
 import { HowItWorks } from './HowItWorks';
 import { Reveal } from './Reveal';
 import { enquiryHref } from '../StartBookDialog';
@@ -234,36 +235,7 @@ export const PublishingLanding: React.FC<PublishingLandingProps> = ({ books, onO
 
       {/* Audiobook publishing: natural narration of a published eBook */}
       <section id="audiobook-publishing" aria-labelledby="landing-audiobook" className="scroll-mt-36 lg:scroll-mt-44 bg-white px-4 pt-6 pb-14 sm:pb-20 sm:px-6">
-        <Reveal className="mx-auto max-w-6xl">
-          <div className="grid grid-cols-1 gap-8 rounded-3xl bg-amber-50 p-5 ring-1 ring-amber-200 sm:gap-10 sm:rounded-[2rem] sm:p-12 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">
-            <div className="space-y-4">
-              <span className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-950"><Headphones className="h-3.5 w-3.5" aria-hidden />{t('New · Audiobook publishing')}</span>
-              <h2 id="landing-audiobook" className="font-serif text-3xl font-bold text-slate-950 sm:text-4xl">{t('Turn your book into a professional audiobook')}</h2>
-              <p className="max-w-lg text-sm leading-relaxed text-slate-700 sm:text-base">
-                {t('Your written work becomes an audiobook readers enjoy at home, in the car or on the go. Our AI studio narrator reads clearly and naturally, and lets the emotion of each passage colour the voice (tender, tense, joyful or solemn) so it sounds like a storyteller, not a robot. No studio, no microphone.')}
-              </p>
-              <button type="button" onClick={() => onNavigateSection('publish')} className={`${primaryButton} bg-slate-950 text-white hover:bg-slate-800`}>
-                {t('Publish and add narration')} <ArrowRight className="h-4 w-4" />
-              </button>
-              <p className="text-xs text-slate-500">{t('Publish your eBook first, then open “Natural audiobook” under it to hear the voices and order.')}</p>
-            </div>
-            <ul className="grid gap-3 text-sm text-slate-800">
-              {[
-                [t('Two voices to choose from'), t('Sulafat (warm, female) or Charon (informative, male): play a sample before you order.')],
-                [t('From {price}, incl. 21% VAT', { price: formatPrice(24.99) }), t('Up to 60,000 words (about 220 pages), then {price} per extra 10,000 words. You see the exact price first.', { price: formatPrice(3.99) })],
-                [t('Fair for technical books'), t('Code examples and tables are announced, not read out, and their words are not charged.')],
-                [t('Checked before it starts'), t('An administrator approves each order; you follow its progress and get an invoice.')],
-                [t('A real player for listeners'), t('Play, pause, back and forward, chapter by chapter, at any speed from 0.5x to 3x, with the paragraph being read highlighted.')],
-                [t('Other languages too'), t('Readers can hear any book in another language with their own device’s voice: each paragraph is translated as they listen.')],
-              ].map(([title, text]) => (
-                <li key={title} className="flex gap-3 rounded-2xl bg-white p-4 ring-1 ring-amber-100">
-                  <AudioLines className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden />
-                  <span><span className="block font-bold text-slate-950">{title}</span><span className="mt-0.5 block text-xs leading-relaxed text-slate-600">{text}</span></span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Reveal>
+        <Reveal className="mx-auto max-w-6xl"><AudiobookService onOpenPublish={() => onNavigateSection('publish')} /></Reveal>
       </section>
 
       {/* One page for every edition */}

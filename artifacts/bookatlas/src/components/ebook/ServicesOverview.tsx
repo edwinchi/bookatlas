@@ -66,15 +66,15 @@ export const SERVICES: Service[] = [
   },
   {
     id: 'narration', icon: Headphones, name: tk('Natural audiobook narration'), price: tk('from €24.99'), priceTone: 'addon', badge: tk('New'),
-    summary: tk('Your eBook read aloud by a natural Google Gemini studio voice instead of the robotic device voice, recorded once and played to every reader.'),
+    summary: tk('Done for you: we narrate your eBook with a natural digital voice of your choice, check it and publish it next to your eBook.'),
     details: [
-      tk('Choose Sulafat (warm, female) or Charon (informative, male) after hearing a short sample.'),
+      tk('15 voices in English, Dutch, French, Spanish and Portuguese, each with a sample. On request, main characters get their own voices.'),
       tk('Priced by length, incl. 21% VAT: €24.99 up to 60,000 words (about 220 pages), then €3.99 per extra 10,000 words.'),
       tk('Examples: a 280–290-page book (about 80,000 words) €32.97; a 350-page professional or technical book (about 96,000 words) €40.95; a 400+ page book (about 110,000 words) €44.94. You see the exact price for your book before ordering.'),
       tk('Technical books: code examples and tables are not read aloud; the narrator says “A code example follows in the book” or “A table follows in the book”, and their words are not charged. Diagrams and screenshots are pictures and are not narrated, so a 400-page PDF full of figures costs less than its page count suggests.'),
       tk('Readers hear it with the paragraph being read highlighted, chapter by chapter.'),
-      tk('An administrator approves each order before narration starts; you see its progress.'),
-      tk('How to add one: publish your eBook below, then open “Natural audiobook” under the book in “Your eBooks”, play the samples, choose a voice and order.'),
+      tk('We email you an invoice; narration starts once it is paid, and you follow its progress under your book.'),
+      tk('How to ask: open “Natural audiobook” under your book in “Your eBooks”, play the samples, choose a voice and ask for it. Not published yet? Ask from the Audiobook service on the home page and send us your manuscript.'),
     ],
   },
 ];

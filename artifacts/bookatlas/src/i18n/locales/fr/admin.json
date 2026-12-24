@@ -495,5 +495,7 @@
   "5. Active Bookstore Catalog (Top Titles)": "5. Catalogue actif (meilleurs titres)",
   "6. Dutch & European Compliance Assurance": "6. Conformité aux règles néerlandaises et européennes",
   "All digital operations comply with Dutch Consumer Rights legislation, the European Union General Data Protection Regulation (GDPR / EU 2016/679), and international W3C EPUB3 standard specifications. All payments and DRM operations are secured via Atlantean Globals Services (Zwolle, The Netherlands).": "Toutes les opérations numériques respectent le droit néerlandais de la consommation, le règlement général sur la protection des données (RGPD / UE 2016/679) et la norme internationale W3C EPUB3. Tous les paiements et opérations DRM sont sécurisés par Atlantean Globals Services (Zwolle, Pays-Bas).",
-  "© 2026 Atlantean Globals Services (Zwolle, Netherlands) | Confidential Technical Report": "© 2026 Atlantean Globals Services (Zwolle, Pays-Bas) | Rapport technique confidentiel"
+  "© 2026 Atlantean Globals Services (Zwolle, Netherlands) | Confidential Technical Report": "© 2026 Atlantean Globals Services (Zwolle, Pays-Bas) | Rapport technique confidentiel",
+  "Voice: {voice}": "Voix : {voice}",
+  "Character voices": "Voix des personnages"
 }

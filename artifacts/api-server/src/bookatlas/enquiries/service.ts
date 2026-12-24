@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isNarratorVoice } from '@workspace/bookatlas-catalog/voices';
 import { getObject, listObjects, putObject, removeObject } from '../ebookPrep/store.js';
 
 /**
@@ -23,6 +24,8 @@ export interface Enquiry {
   trimSize: string; paper: string; pages: number | null; message: string;
   /** Translation enquiries: the languages asked for (absent on older enquiries). */
   languages?: string[];
+  /** Audiobook requests: the narrator voice chosen from the samples, and whether characters get their own voices. */
+  voice?: string; characterVoices?: boolean;
   status: 'new' | 'answered'; answeredAt: string | null; answeredBy: string | null;
 }
 
@@ -53,6 +56,8 @@ export async function submitEnquiry(body: Record<string, unknown>): Promise<{ id
     title: clean(body.title, 200), formats: [...new Set(formats)], trimSize: clean(body.trimSize, 40), paper: clean(body.paper, 40),
     pages: Number.isInteger(pagesNum) && pagesNum > 0 && pagesNum < 5000 ? pagesNum : null, message,
     ...(topic === 'translation' ? { languages } : {}),
+    ...(topic === 'audiobook' && isNarratorVoice(body.voice) ? { voice: body.voice } : {}),
+    ...(topic === 'audiobook' ? { characterVoices: body.characterVoices === true } : {}),
     status: 'new', answeredAt: null, answeredBy: null,
   };
   await putObject(key(enquiry.id), new TextEncoder().encode(JSON.stringify(enquiry)), 'application/json');

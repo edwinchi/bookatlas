@@ -5,6 +5,9 @@ import { BookOpenCheck, Check, Copy, Loader2, Mail, X } from 'lucide-react';
 import { OPERATOR } from './LegalDocument';
 import { rich, useT } from '../i18n';
 import { tk } from '../i18n/core';
+import { NARRATOR_VOICES } from '@workspace/bookatlas-catalog/voices';
+import { SelectBox } from './ui/select-box';
+import * as Switch from '@radix-ui/react-switch';
 
 /**
  * "Start my book" and the other contact buttons (owner request 2026-11-18). They were mailto links, which do
@@ -26,7 +29,7 @@ export type Topic = typeof TOPICS[number]['id'] | 'help';
 /** The link that opens the form on a topic. */
 export const enquiryHref = (topic: Topic = 'start') => (topic === 'start' ? '#start-book' : `#enquiry-${topic}`);
 /** What a page already knows about the book, filled into the form (e.g. from the dropped manuscript). */
-export interface EnquiryPrefill { title?: string; pages?: number; formats?: string[]; trimSize?: string; paper?: string; message?: string }
+export interface EnquiryPrefill { title?: string; pages?: number; formats?: string[]; trimSize?: string; paper?: string; message?: string; voice?: string }
 const PREFILL_EVENT = 'bookatlas:enquiry';
 /** Opens the form on a topic with some answers already filled in. */
 export const openEnquiry = (topic: Topic, prefill: EnquiryPrefill = {}) =>
@@ -56,6 +59,8 @@ export function StartBookDialog() {
   const [form, setForm] = useState({ name: '', email: '', title: '', trimSize: '', paper: '', pages: '', message: '', website: '' });
   const [formats, setFormats] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
+  const [voice, setVoice] = useState<string>('af_heart');
+  const [characterVoices, setCharacterVoices] = useState(false);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -69,6 +74,7 @@ export function StartBookDialog() {
         ...f, title: prefill.title ?? f.title, trimSize: prefill.trimSize ?? f.trimSize, paper: prefill.paper ?? f.paper,
         pages: prefill.pages ? String(prefill.pages) : f.pages, message: prefill.message ?? f.message,
       }));
+      if (prefill.voice) setVoice(prefill.voice);
       if (prefill.formats) setFormats(prefill.formats);
       setTopic(t); setState('idle'); setError('');
     };
@@ -85,6 +91,7 @@ export function StartBookDialog() {
   const print = formats.includes('paperback') || formats.includes('hardcover') || topic === 'print' || topic === 'premium';
   const copyright = topic === 'copyright';
   const translation = topic === 'translation';
+  const audiobook = topic === 'audiobook';
   const bookTopic = topic !== 'question' && topic !== 'help' && !copyright;
 
   async function send(e: React.FormEvent) {
@@ -94,7 +101,7 @@ export function StartBookDialog() {
     try {
       const res = await fetch('/api/book-enquiries', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], pages: form.pages ? Number(form.pages) : null }),
+        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], ...(audiobook ? { voice, characterVoices } : {}), pages: form.pages ? Number(form.pages) : null }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || (res.status === 429 ? t('Too many messages in a minute. Please wait a moment and try again.') : t('Your message could not be sent. Please try again.')));
       setState('sent');
@@ -149,7 +156,22 @@ export function StartBookDialog() {
               {bookTopic && (
                 <>
                   <label className={label}>{t('Book title')} <span className="font-normal text-slate-500">{t('(working title is fine)')}</span><input value={form.title} onChange={set('title')} className={field} /></label>
-                  {translation ? (
+                  {audiobook ? (
+                    <>
+                      <label className={label}>{t('Narrator voice')}
+                        <SelectBox className={`${field} flex items-center justify-between gap-2`} value={voice} onChange={(e) => setVoice(String(e.target.value))} aria-label={t('Narrator voice')}>
+                          {NARRATOR_VOICES.map((v) => <option key={v.id} value={v.id}>{`${v.name} · ${t(v.accent)}, ${t(v.gender === 'Female' ? 'female' : 'male')}`}</option>)}
+                        </SelectBox>
+                      </label>
+                      <a href="/#audiobook-publishing" className="-mt-2 block text-xs font-semibold text-indigo-700 underline underline-offset-2">{t('Hear the voices first')}</a>
+                      <label className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">{t('Give the main characters their own voices')}
+                        <Switch.Root checked={characterVoices} onCheckedChange={setCharacterVoices} className="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition-colors data-[state=checked]:bg-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">
+                          <Switch.Thumb className="block h-5 w-5 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-[22px]" />
+                        </Switch.Root>
+                      </label>
+                      <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-200">{t('We email you an invoice with the exact price and delivery date. Then reply with your manuscript as PDF, EPUB or Word (or tell us the book on BooksAtlas), and we prepare, narrate and publish it for you.')}</p>
+                    </>
+                  ) : translation ? (
                     <>
                       <fieldset>
                         <legend className={label}>{t('Translate into')}</legend>

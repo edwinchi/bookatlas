@@ -238,7 +238,7 @@ export const EbookPublishing: React.FC = () => {
                       : fix === 'original' ? api.originalCover(s.id) : api.replaceCover(s.id, fix.upload))}
                     onPublish={async () => handle(() => api.publish(s.id))}
                     onReject={async (reason) => handle(() => api.reject(s.id, reason))}
-                    extra={s.status === 'published' && s.bookId ? <><EditBookTextButton api={api} bookId={s.bookId} title={s.intake.title} /><NarrationPanel api={api} bookId={s.bookId} /></> : null}
+                    extra={s.status === 'published' && s.bookId ? <><EditBookTextButton api={api} bookId={s.bookId} title={s.intake.title} /><NarrationPanel api={api} bookId={s.bookId} title={s.intake.title} /></> : null}
                   />
                 ))}
           </section>

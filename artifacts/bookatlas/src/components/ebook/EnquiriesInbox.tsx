@@ -4,6 +4,7 @@ import { Check, Inbox, Mail, RefreshCw, RotateCcw } from 'lucide-react';
 import { useEbookApi, type BookEnquiry } from './ebookApi';
 import { useT, LOCALES } from '../../i18n';
 import { tk } from '../../i18n/core';
+import { useVoiceLabel } from '../audiobook/VoiceGallery';
 
 /** Translation enquiry languages (enquiries/service.ts ENQUIRY_LANGUAGES). */
 const LANGUAGE_NAMES: Record<string, string> = { en: tk('English'), nl: tk('Dutch'), fr: tk('French'), de: tk('German'), es: tk('Spanish'), pt: tk('Portuguese'), other: tk('Another language') };
@@ -23,6 +24,7 @@ export function EnquiriesInbox() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'new' | 'answered'>('new');
   const { t, lang } = useT();
+  const voiceLabel = useVoiceLabel();
 
   const load = useCallback(async () => {
     setError('');
@@ -75,6 +77,8 @@ export function EnquiriesInbox() {
                 {e.title && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{t('“{excerpt}”', { excerpt: e.title })}</span>}
                 {e.formats.map((f) => <span key={f} className="rounded-full bg-slate-100 px-2 py-0.5 capitalize text-slate-700">{f}</span>)}
                 {e.languages?.length ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t('Into: {languages}', { languages: e.languages.map((l) => (LANGUAGE_NAMES[l] ? t(LANGUAGE_NAMES[l]) : l)).join(', ') })}</span> : null}
+                {e.voice && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">{t('Voice: {voice}', { voice: voiceLabel(e.voice) })}</span>}
+                {e.characterVoices && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">{t('Character voices')}</span>}
                 {e.trimSize && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{e.trimSize}</span>}
                 {e.paper && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{t('{paper} paper', { paper: e.paper })}</span>}
                 {e.pages && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{t('{n} pages', { n: e.pages })}</span>}
