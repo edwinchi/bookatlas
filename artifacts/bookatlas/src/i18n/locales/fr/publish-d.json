@@ -250,5 +250,6 @@
   "Examples: a 200-page novel (about 55,000 words) €49, or €89 Complete; a 350-page book (about 96,000 words) €99, or €139 Complete. You see the exact price on your invoice before anything starts.": "Exemples : un roman de 200 pages (environ 55 000 mots) 49 €, ou 89 € en Complet ; un livre de 350 pages (environ 96 000 mots) 99 €, ou 139 € en Complet. Vous voyez le prix exact sur votre facture avant que quoi que ce soit ne commence.",
   "Natural voice, from €49": "Voix naturelle, à partir de 49 €",
   "{base} up to {words} words, {long} up to {longWords} words, then {step} for every further {more} words, VAT included. Readers can also buy the eBook and audiobook together.": "{base} jusqu’à {words} mots, {long} jusqu’à {longWords} mots, puis {step} par tranche supplémentaire de {more} mots, TVA incluse. Les lecteurs peuvent aussi acheter l’e-book et le livre audio ensemble.",
-  "Your book narrated in a natural voice, from €49.": "Votre livre lu par une voix naturelle, à partir de 49 €."
+  "Your book narrated in a natural voice, from €49.": "Votre livre lu par une voix naturelle, à partir de 49 €.",
+  "BooksAtlas is the only one of the four that narrates in Dutch.": "BooksAtlas est le seul des quatre à proposer la narration en néerlandais."
 }

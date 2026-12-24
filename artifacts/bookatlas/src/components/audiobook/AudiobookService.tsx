@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, ArrowRight, AudioLines, BadgeCheck, BookOpenCheck, FileUp, Headphones, Mail, Mic2, ShieldCheck, Sparkles, UsersRound } from 'lucide-react';
+import { Check, Languages, ArrowRight, AudioLines, BadgeCheck, BookOpenCheck, FileUp, Headphones, Mail, Mic2, ShieldCheck, Sparkles, UsersRound } from 'lucide-react';
 import type { NarratorVoiceId } from '@workspace/bookatlas-catalog/voices';
 import { NARRATION, narrationPriceCents } from '../pricing/narration';
 import { openEnquiry } from '../StartBookDialog';
@@ -125,6 +125,7 @@ export function AudiobookService({ onOpenPublish }: { onOpenPublish: () => void 
       <div className="border-t border-slate-200 bg-slate-950 p-6 text-white sm:p-10" data-testid="audiobook-compare">
         <p className="text-xs font-bold uppercase tracking-wide text-amber-300">{t('How we compare')}</p>
         <h3 className="mt-2 max-w-3xl font-serif text-2xl font-bold sm:text-3xl">{t('Apple, Google and Amazon narrate for free, but with strings attached. Ours has none of them.')}</h3>
+        <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-1.5 text-sm font-bold text-slate-950" data-testid="audiobook-dutch"><Languages className="h-4 w-4" aria-hidden />{t('BooksAtlas is the only one of the four that narrates in Dutch.')}</p>
         <ul className="mt-5 grid gap-3 md:grid-cols-3">
           {[
             ['Apple', t('English books only, through partners such as Draft2Digital, and only for eBooks already on Apple Books. It takes one to two months.')],
