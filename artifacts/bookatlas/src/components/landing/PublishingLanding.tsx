@@ -289,7 +289,7 @@ export const PublishingLanding: React.FC<PublishingLandingProps> = ({ books, onO
               <div className="relative rotate-1 rounded-2xl bg-white p-5 text-slate-900 shadow-2xl transition-transform duration-500 hover:rotate-0">
                 <div className="mb-4 flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /><span className="h-2.5 w-2.5 rounded-full bg-amber-400" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                  <span className="ml-2 flex flex-1 items-center gap-1.5 truncate rounded-full bg-slate-100 px-3 py-1 text-[10px] text-slate-500"><Link2 className="h-3 w-3" /> booksatlas.app/books/your-book</span>
+                  <span className="ml-2 flex flex-1 items-center gap-1.5 truncate rounded-full bg-slate-100 px-3 py-1 text-[10px] text-slate-500"><Link2 className="h-3 w-3" /> booksatlas.app/books/{t('your-book')}</span>
                 </div>
                 <div className="flex gap-4">
                   {sample

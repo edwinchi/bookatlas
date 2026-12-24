@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthlyEarnings, PLANS, saleBreakdown } from './earnings';
+import { estimate, monthlyEarnings, PLANS, saleBreakdown } from './earnings';
 
 test('the author keeps 81% of eBook sales with no monthly fee', () => {
   assert.deepEqual(monthlyEarnings(9.99, 10), { sales: 99.9, commission: 18.98, fee: 0, net: 80.92 });
@@ -30,4 +30,28 @@ test('rounds the VAT the way invoices do', () => {
 test('no VAT (readers outside the EU): the share is 81% of the full price', () => {
   assert.equal(saleBreakdown(10, 0).share, 8.1);
   assert.equal(saleBreakdown(-3).share, 0);
+});
+
+test('estimate: eBook only, all readers in the EU', () => {
+  const e = estimate({ price: 7.99, copies: 40, outsideEu: 0 });
+  assert.equal(e.ebookPerSale, 5.94);
+  assert.equal(e.month, 237.6);
+  assert.equal(e.year, 2851.2);
+  assert.equal(e.paybackMonth, null);
+  assert.equal(e.cumulative[11], 2851.2);
+});
+
+test('estimate: readers outside the EU pay no Dutch VAT, so the share rises', () => {
+  assert.equal(estimate({ price: 10, copies: 1, outsideEu: 1 }).ebookPerSale, 8.1);
+  assert.ok(estimate({ price: 7.99, copies: 1, outsideEu: 0.5 }).ebookPerSale > 5.94);
+});
+
+test('estimate: the audiobook adds sales and pays back its narration', () => {
+  const e = estimate({ price: 7.99, copies: 40, outsideEu: 0, audio: { price: 4.99, takeRate: 0.25, words: 60000, narration: 24.99 } });
+  // €4.99 incl. VAT → 41 cents VAT, €4.58 net, author share round(370.98) = €3.71; 10 audio sales a month.
+  assert.equal(e.audioPerSale, 3.71);
+  assert.equal(e.audioSales, 10);
+  assert.equal(e.month, 274.7);
+  assert.equal(e.paybackMonth, 1);
+  assert.equal(e.firstYear, 3271.41);
 });

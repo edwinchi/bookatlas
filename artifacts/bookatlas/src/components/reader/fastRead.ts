@@ -153,3 +153,25 @@ export const SAMPLE_PASSAGE = [
   'She read the line twice, then a third time. The lighthouse had fallen into the sea before she was born. Yet the map showed it standing, its beam drawn in faded yellow ink across the water, pointing at a cove she had never heard of.',
   'By noon she had closed the shop, packed a torch, a notebook and a spare jumper, and walked to the end of the harbour wall. The tide was going out. If the map was right, she had four hours before it came back.',
 ].join('\n\n');
+
+/** The same passage written in Dutch and French, so the speed check reads in the visitor's language. */
+const SAMPLE_PASSAGES: Record<string, string> = {
+  en: SAMPLE_PASSAGE,
+  nl: [
+    'Het havenstadje werd die lente langzaam wakker. Vissersboten kwamen voor zonsopgang terug, hun dekken nat en zilverig, en de bakkers openden hun luiken voor de geur van zout en warm brood.',
+    'Amara woonde al drie jaar boven de boekwinkel. Elke ochtend zette ze een stoel op het smalle balkon en een kop thee op de reling, en las ze één hoofdstuk voordat de straat zich met stemmen vulde. Het was het enige uur van de dag dat van niemand anders was.',
+    'Die ochtend lag er een brief op de deurmat. De envelop was dik en het handschrift ouderwets, met lange lussen aan elke letter. Erin zat een met de hand getekende kaart van de kust, en één regel: het laatste hoofdstuk ligt begraven waar ooit de vuurtoren stond.',
+    'Ze las de regel twee keer, en toen nog een derde keer. De vuurtoren was in zee gestort voordat zij geboren was. Toch stond hij op de kaart overeind, zijn lichtbundel in verbleekte gele inkt over het water getekend, gericht op een baai waar ze nog nooit van had gehoord.',
+    'Tegen de middag had ze de winkel gesloten, een zaklamp, een notitieboekje en een extra trui ingepakt en was ze naar het eind van de havenmuur gelopen. Het was eb. Als de kaart klopte, had ze vier uur voordat het water terugkwam.',
+  ].join('\n\n'),
+  fr: [
+    'Ce printemps-là, la petite ville portuaire s’éveillait lentement. Les bateaux de pêche rentraient avant l’aube, le pont mouillé et argenté, et les boulangers ouvraient leurs volets sur l’odeur du sel et du pain chaud.',
+    'Amara vivait au-dessus de la librairie depuis trois ans. Chaque matin, elle installait une chaise sur l’étroit balcon, posait une tasse de thé sur la rambarde et lisait un chapitre avant que la rue ne se remplisse de voix. C’était la seule heure de la journée qui n’appartenait à personne d’autre.',
+    'Ce matin-là, une lettre attendait sur le paillasson. L’enveloppe était épaisse et l’écriture démodée, chaque lettre ornée de longues boucles. À l’intérieur se trouvaient une carte de la côte, dessinée à la main, et une seule ligne : le dernier chapitre est enterré là où se dressait autrefois le phare.',
+    'Elle relut la ligne deux fois, puis une troisième. Le phare s’était effondré dans la mer avant sa naissance. Pourtant, sur la carte, il se dressait encore, son faisceau tracé à l’encre jaune pâlie au-dessus de l’eau, pointé vers une crique dont elle n’avait jamais entendu parler.',
+    'À midi, elle avait fermé la boutique, emporté une lampe torche, un carnet et un pull de rechange, et marché jusqu’au bout de la digue. La marée descendait. Si la carte disait vrai, elle avait quatre heures avant son retour.',
+  ].join('\n\n'),
+};
+
+/** The speed-check passage in `lang`, English when there is no version in that language. */
+export const samplePassage = (lang: string) => SAMPLE_PASSAGES[lang] ?? SAMPLE_PASSAGE;

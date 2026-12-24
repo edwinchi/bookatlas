@@ -17,7 +17,7 @@ import { WEEKDAY_NAMES, aggregateHeatmapData, consistencyLabel, consistencyScore
 import { FastReadPlayer, SpeedCheck, useSpeedTests } from '../reader/FastReadPanel';
 import { ReaderAchievements } from '../reader/ReaderAchievements';
 import { BoldStarts } from '../reader/readingAids';
-import { SAMPLE_PASSAGE, speedPlan, summarizeTests } from '../reader/fastRead';
+import { samplePassage, speedPlan, summarizeTests } from '../reader/fastRead';
 import { FamilyPanel, NextStepCard, WhoIsReading, useFamily } from './FamilySection';
 import { OwnText } from './OwnTextPanel';
 import { SchoolsSection } from './SchoolsSection';
@@ -28,7 +28,6 @@ import { tk } from '../../i18n/core';
 const BASE = import.meta.env.BASE_URL;
 const STORE = BASE;
 const SIGN_IN = `${BASE}sign-in?redirect_url=${encodeURIComponent(`${BASE}reading-intelligence#progress`)}`;
-const SAMPLE_PARAS = SAMPLE_PASSAGE.split('\n\n');
 
 const SECTIONS = [
   { id: 'fast-read', label: tk('Fast Read'), icon: Zap },
@@ -276,7 +275,8 @@ export default function ReadingIntelligencePage() {
   const speed = useSpeedTests();
   const fam = useFamily();
   const [boldDemo, setBoldDemo] = useState(true);
-  const demoParas = useMemo(() => SAMPLE_PARAS, []);
+  const sampleText = samplePassage(lang);
+  const demoParas = useMemo(() => sampleText.split('\n\n'), [sampleText]);
 
   return (
     <Tooltip.Provider>
@@ -319,7 +319,7 @@ export default function ReadingIntelligencePage() {
               <p className="flex items-center gap-2 text-sm font-bold text-slate-900"><Bold className="h-4 w-4 text-indigo-600" aria-hidden />{t('Bold word starts')}</p>
               <Toggle.Root pressed={boldDemo} onPressedChange={setBoldDemo} className="min-h-10 rounded-full bg-slate-100 px-4 text-xs font-bold text-slate-700 hover:bg-slate-200 data-[state=on]:bg-indigo-600 data-[state=on]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer">{boldDemo ? t('Bold starts on') : t('Bold starts off')}</Toggle.Root>
             </div>
-            <p className="mt-3 font-serif-book text-[17px] leading-relaxed text-slate-800">{boldDemo ? <BoldStarts text={SAMPLE_PARAS[1]!} /> : SAMPLE_PARAS[1]}</p>
+            <p className="mt-3 font-serif-book text-[17px] leading-relaxed text-slate-800">{boldDemo ? <BoldStarts text={demoParas[1]!} /> : demoParas[1]}</p>
             <p className="mt-2 text-[11px] text-slate-500">{t('The start of each word in bold leads the eye along the line. Turn it on in the reader under Aa → Aids.')}</p>
           </div>
         </Section>
@@ -327,7 +327,7 @@ export default function ReadingIntelligencePage() {
         <Section id="speed-check" icon={Gauge} eyebrow={t('Speed check')} title={t('How fast do you read today?')}
           intro={t('Read a short passage at your usual pace and press Done. Your words per minute are kept, so you can see yourself improve. Most adults read 200 to 300 words a minute; what matters is that you still understand what you read.')}>
           <div className="grid gap-6 lg:grid-cols-2">
-            <SpeedCheck text={SAMPLE_PASSAGE} source="sample" onResult={speed.add} />
+            <SpeedCheck text={sampleText} source="sample" onResult={speed.add} />
             <SpeedSummary tests={speed.tests} />
           </div>
         </Section>

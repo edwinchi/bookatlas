@@ -53,3 +53,50 @@ export function monthlyEarnings(price: number, copies: number, plan: PlanId = 's
   const cut = cents(sales * commission);
   return { sales, commission: cut, fee: monthlyFee, net: cents(sales - cut - monthlyFee) };
 }
+
+export interface EstimateInput {
+  /** eBook shelf price, VAT included. */
+  price: number;
+  copies: number;
+  /** Share of readers outside the EU (0–1): no Dutch VAT is charged to them, so the author's share is higher. */
+  outsideEu: number;
+  audio?: { price: number; /** Share of eBook buyers who also buy the audiobook (0–1). */ takeRate: number; words: number; narration: number };
+}
+
+export interface Estimate {
+  ebookPerSale: number;
+  audioPerSale: number;
+  audioSales: number;
+  month: number;
+  year: number;
+  narration: number;
+  /** Earnings in the first year after paying the narration once. */
+  firstYear: number;
+  /** The month (1-based) in which audiobook earnings have covered the narration; null without audio or sales. */
+  paybackMonth: number | null;
+  /** Earnings so far at the end of each of the first 12 months, before the narration cost. */
+  cumulative: number[];
+}
+
+const blended = (price: number, outsideEu: number) => {
+  const o = Math.min(1, Math.max(0, outsideEu));
+  return saleBreakdown(price).share * (1 - o) + saleBreakdown(price, 0).share * o;
+};
+
+/** A first-year estimate for one book: eBook sales, an optional audiobook add-on and its one-off narration. */
+export function estimate({ price, copies, outsideEu, audio }: EstimateInput): Estimate {
+  const n = Math.max(0, Math.floor(copies));
+  const ebookPerSale = cents(blended(price, outsideEu));
+  const audioSales = audio ? Math.round(n * Math.min(1, Math.max(0, audio.takeRate))) : 0;
+  const audioPerSale = audio ? cents(blended(audio.price, outsideEu)) : 0;
+  const audioMonth = cents(audioSales * audioPerSale);
+  const month = cents(n * ebookPerSale + audioMonth);
+  const narration = audio ? Math.max(0, audio.narration) : 0;
+  const year = cents(month * 12);
+  return {
+    ebookPerSale, audioPerSale, audioSales, month, year, narration,
+    firstYear: cents(year - narration),
+    paybackMonth: audio && audioMonth > 0 ? Math.max(1, Math.ceil(narration / audioMonth)) : null,
+    cumulative: Array.from({ length: 12 }, (_, i) => cents(month * (i + 1))),
+  };
+}
