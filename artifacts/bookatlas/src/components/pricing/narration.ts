@@ -10,3 +10,10 @@ export function narrationPriceCents(words: number, tier: NarrationTier = 'standa
   const standard = w <= NARRATION.baseWords ? NARRATION.baseCents : NARRATION.longCents + Math.max(0, Math.ceil((w - NARRATION.longWords) / NARRATION.extraWords)) * NARRATION.extraCents;
   return standard + (tier === 'complete' ? NARRATION.completeExtraCents : 0);
 }
+
+/**
+ * Dutch launch bundle (owner decision 2026-12-25): for books in Dutch, a Standard audiobook in the Dutch voice plus the
+ * print-ready package for €19 less than both apart: €129 up to 60,000 words (€49 + €99), €179 up to 150,000.
+ */
+export const NL_LAUNCH_BUNDLE = { voice: 'nl_BE-nathalie-medium', printReadyCents: 9900, savingCents: 1900 } as const;
+export const launchBundleCents = (words: number) => narrationPriceCents(words, 'standard') + NL_LAUNCH_BUNDLE.printReadyCents - NL_LAUNCH_BUNDLE.savingCents;

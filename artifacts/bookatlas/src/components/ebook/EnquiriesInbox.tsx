@@ -80,6 +80,7 @@ export function EnquiriesInbox() {
                 {e.voice && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">{t('Voice: {voice}', { voice: voiceLabel(e.voice) })}</span>}
                 {e.characterVoices && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">{t('Character voices')}</span>}
                 {e.tier && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t(e.tier === 'complete' ? 'Complete' : 'Standard')}</span>}
+                {e.bundle === 'nl-launch' && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">{t('Dutch launch bundle')}</span>}
                 {e.campaign && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{t('Campaign: {name}', { name: e.campaign })}</span>}
                 {e.trimSize && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{e.trimSize}</span>}
                 {e.paper && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{t('{paper} paper', { paper: e.paper })}</span>}

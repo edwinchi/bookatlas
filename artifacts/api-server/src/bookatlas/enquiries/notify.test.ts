@@ -31,3 +31,8 @@ test('an enquiry from an ad says which campaign brought it', () => {
   const mail = enquiryEmail({ ...base, topic: 'audiobook', languages: undefined, voice: 'nl_BE-nathalie-medium', tier: 'standard', campaign: 'luisterboek-nl' }, 'https://booksatlas.app');
   assert.match(mail.text, /Standard package · voice Nathalie \(Flemish, female; --voice nl_BE-nathalie-medium\) · campaign luisterboek-nl/);
 });
+
+test('the Dutch launch bundle is named in the team email', () => {
+  const mail = enquiryEmail({ ...base, topic: 'audiobook', languages: undefined, voice: 'nl_BE-nathalie-medium', tier: 'standard', bundle: 'nl-launch' }, 'https://booksatlas.app');
+  assert.match(mail.text, /Dutch launch bundle \(audiobook \+ print-ready package\) · voice Nathalie/);
+});

@@ -6,6 +6,7 @@ import { OPERATOR } from './LegalDocument';
 import { rich, useT } from '../i18n';
 import { tk } from '../i18n/core';
 import { NARRATOR_VOICES } from '@workspace/bookatlas-catalog/voices';
+import { NARRATION, launchBundleCents } from './pricing/narration';
 import { SelectBox } from './ui/select-box';
 
 /**
@@ -28,7 +29,7 @@ export type Topic = typeof TOPICS[number]['id'] | 'help';
 /** The link that opens the form on a topic. */
 export const enquiryHref = (topic: Topic = 'start') => (topic === 'start' ? '#start-book' : `#enquiry-${topic}`);
 /** What a page already knows about the book, filled into the form (e.g. from the dropped manuscript). */
-export interface EnquiryPrefill { title?: string; pages?: number; formats?: string[]; trimSize?: string; paper?: string; message?: string; voice?: string; tier?: 'standard' | 'complete' }
+export interface EnquiryPrefill { title?: string; pages?: number; formats?: string[]; trimSize?: string; paper?: string; message?: string; voice?: string; tier?: 'standard' | 'complete'; bundle?: 'nl-launch' }
 const PREFILL_EVENT = 'bookatlas:enquiry';
 /** The ad campaign a visitor came from (utm_campaign), kept for this visit so an enquiry says which campaign brought it. */
 const CAMPAIGN_KEY = 'bookatlas:campaign';
@@ -60,13 +61,14 @@ const label = 'block text-xs font-semibold text-slate-700';
 const chip = 'rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-400 data-[state=on]:border-indigo-600 data-[state=on]:bg-indigo-600 data-[state=on]:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer';
 
 export function StartBookDialog() {
-  const { t } = useT();
+  const { t, formatPrice, formatNumber } = useT();
   const [topic, setTopic] = useState<Topic | null>(() => (typeof window === 'undefined' ? null : topicFromHash(window.location.hash)));
   const [form, setForm] = useState({ name: '', email: '', title: '', trimSize: '', paper: '', pages: '', message: '', website: '' });
   const [formats, setFormats] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
   const [voice, setVoice] = useState<string>('af_heart');
   const [tier, setTier] = useState<'standard' | 'complete'>('standard');
+  const [bundle, setBundle] = useState<'nl-launch' | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -82,6 +84,7 @@ export function StartBookDialog() {
       }));
       if (prefill.voice) setVoice(prefill.voice);
       if (prefill.tier) setTier(prefill.tier);
+      setBundle(prefill.bundle ?? null);
       if (prefill.formats) setFormats(prefill.formats);
       setTopic(t); setState('idle'); setError('');
     };
@@ -108,7 +111,7 @@ export function StartBookDialog() {
     try {
       const res = await fetch('/api/book-enquiries', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], ...(audiobook ? { voice, tier, characterVoices: tier === 'complete' } : {}), pages: form.pages ? Number(form.pages) : null, campaign: campaign() }),
+        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], ...(audiobook ? { voice, tier, characterVoices: tier === 'complete', ...(bundle ? { bundle } : {}) } : {}), pages: form.pages ? Number(form.pages) : null, campaign: campaign() }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || (res.status === 429 ? t('Too many messages in a minute. Please wait a moment and try again.') : t('Your message could not be sent. Please try again.')));
       setState('sent');
@@ -171,13 +174,19 @@ export function StartBookDialog() {
                         </SelectBox>
                       </label>
                       <a href="/#audiobook-publishing" className="-mt-2 block text-xs font-semibold text-indigo-700 underline underline-offset-2">{t('Hear the voices first')}</a>
-                      <fieldset>
+                      {bundle && (
+                        <p className="flex items-start justify-between gap-3 rounded-xl bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-950 ring-1 ring-inset ring-amber-300" data-testid="enquiry-bundle">
+                          {t('Dutch launch bundle: a Standard audiobook in Dutch and the print-ready package, {price} up to {words} words.', { price: formatPrice(launchBundleCents(NARRATION.baseWords) / 100), words: formatNumber(NARRATION.baseWords) })}
+                          <button type="button" onClick={() => setBundle(null)} className="shrink-0 underline underline-offset-2 cursor-pointer">{t('Remove')}</button>
+                        </p>
+                      )}
+                      {!bundle && <fieldset>
                         <legend className={label}>{t('Package')}</legend>
                         <ToggleGroup.Root type="single" value={tier} onValueChange={(v) => v && setTier(v as 'standard' | 'complete')} className="mt-2 flex flex-wrap gap-2" aria-label={t('Package')}>
                           <ToggleGroup.Item value="standard" className={chip}>{t('Standard')}</ToggleGroup.Item>
                           <ToggleGroup.Item value="complete" className={chip}>{t('Complete: character voices and MP3 files')}</ToggleGroup.Item>
                         </ToggleGroup.Root>
-                      </fieldset>
+                      </fieldset>}
                       <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-200">{t('We email you an invoice with the exact price and delivery date. Then reply with your manuscript as PDF, EPUB or Word (or tell us the book on BooksAtlas), and we prepare, narrate and publish it for you.')}</p>
                     </>
                   ) : translation ? (

@@ -28,6 +28,8 @@ export interface Enquiry {
   voice?: string; characterVoices?: boolean; tier?: 'standard' | 'complete';
   /** The ad campaign (utm_campaign) the visitor arrived from, if any. */
   campaign?: string;
+  /** 'nl-launch': the Dutch launch bundle (Standard audiobook in Dutch + print-ready package). */
+  bundle?: 'nl-launch';
   status: 'new' | 'answered'; answeredAt: string | null; answeredBy: string | null;
 }
 
@@ -60,6 +62,7 @@ export async function submitEnquiry(body: Record<string, unknown>): Promise<{ id
     ...(topic === 'translation' ? { languages } : {}),
     ...(topic === 'audiobook' && isNarratorVoice(body.voice) ? { voice: body.voice } : {}),
     ...(topic === 'audiobook' ? { tier: body.tier === 'complete' ? 'complete' as const : 'standard' as const, characterVoices: body.characterVoices === true || body.tier === 'complete' } : {}),
+    ...(topic === 'audiobook' && body.bundle === 'nl-launch' ? { bundle: 'nl-launch' as const } : {}),
     ...(/^[\w-]{1,60}$/.test(String(body.campaign ?? '')) ? { campaign: String(body.campaign) } : {}),
     status: 'new', answeredAt: null, answeredBy: null,
   };

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Languages, ArrowRight, AudioLines, BadgeCheck, BookOpenCheck, FileUp, Headphones, Mail, Mic2, ShieldCheck, Sparkles, UsersRound } from 'lucide-react';
 import type { NarratorVoiceId } from '@workspace/bookatlas-catalog/voices';
-import { NARRATION, narrationPriceCents } from '../pricing/narration';
+import { NARRATION, NL_LAUNCH_BUNDLE, launchBundleCents, narrationPriceCents } from '../pricing/narration';
 import { openEnquiry } from '../StartBookDialog';
 import { VoiceGallery } from './VoiceGallery';
 import { useT } from '../../i18n';
@@ -81,6 +81,17 @@ export function AudiobookService({ onOpenPublish }: { onOpenPublish: () => void 
           ))}
           <p className="flex items-start gap-2 text-xs text-slate-400 sm:col-span-2 lg:col-span-1 xl:col-span-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />{t('VAT included. Longer books: {price} for every further {words} words. Nothing to pay on the site: you pay the invoice once you are happy with the quote.', { price: formatPrice(NARRATION.extraCents / 100), words: formatNumber(NARRATION.extraWords) })}</p>
         </div>
+      </div>
+
+      {/* Dutch launch bundle (owner decision 2026-12-25) */}
+      <div className="flex flex-col gap-4 bg-amber-400 px-6 py-5 text-slate-950 sm:flex-row sm:items-center sm:justify-between sm:px-10" data-testid="audiobook-bundle">
+        <div>
+          <p className="text-[11px] font-extrabold uppercase tracking-wider">{t('Dutch launch bundle · for books in Dutch')}</p>
+          <p className="mt-1 font-serif text-2xl font-bold">{t('Audiobook in Dutch + print-ready files: {price}', { price: formatPrice(launchBundleCents(NARRATION.baseWords) / 100) })}</p>
+          <p className="mt-1 text-sm">{t('A Standard audiobook in the Dutch voice and our print-ready package for Amazon KDP and Lulu, together {saving} less. Up to {words} words; longer books save {saving} too.', { saving: formatPrice(NL_LAUNCH_BUNDLE.savingCents / 100), words: formatNumber(NARRATION.baseWords) })}</p>
+        </div>
+        <button type="button" onClick={() => openEnquiry('audiobook', { voice: NL_LAUNCH_BUNDLE.voice, tier: 'standard', bundle: 'nl-launch' })} data-testid="audiobook-choose-bundle"
+          className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-slate-950 px-6 text-sm font-bold text-white hover:bg-slate-800 cursor-pointer">{t('Choose the bundle')}<ArrowRight className="h-4 w-4" aria-hidden /></button>
       </div>
 
       {/* How it works */}

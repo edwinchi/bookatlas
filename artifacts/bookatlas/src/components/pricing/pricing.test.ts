@@ -43,3 +43,11 @@ test('print: KDP pays 60% of the price excluding VAT less printing; Lulu 80% of 
   assert.equal(p.kdpMinimumPrice, 7.9, 'below this KDP pays nothing');
   assert.equal(printEarnings(5, 9, 10).kdp, 0, 'never negative');
 });
+
+test('Dutch launch bundle: Standard audiobook + print-ready package, €19 off', async () => {
+  const { launchBundleCents, NL_LAUNCH_BUNDLE } = await import('./narration');
+  const { PRINT_PACKAGES } = await import('./pricing');
+  assert.equal(NL_LAUNCH_BUNDLE.printReadyCents, PRINT_PACKAGES.find((p) => p.id === 'print')!.price * 100, 'same as the print-ready package');
+  assert.equal(launchBundleCents(55_000), 12900);
+  assert.equal(launchBundleCents(150_000), 17900);
+});

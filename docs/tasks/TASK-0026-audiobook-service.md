@@ -55,3 +55,11 @@ Owner: "yes, 49 euros standard and 89 euros complete. push it, $99 up to 150k, a
   explicit request, as a factual, dated comparison.
 - Old €24.99 / Gemini texts replaced in the header menus, pricing page, services overview, submission form,
   index.html (structured data validated) and llms.txt.
+
+## Follow-up (2026-12-25): Dutch launch bundle
+
+Owner: "add the dutch language bundle for 129 and push it". For books in Dutch: a Standard audiobook in the Dutch voice
+plus the print-ready package, €19 less than both apart: €129 up to 60,000 words (€49 + €99), €179 up to 150,000
+(`launchBundleCents` in pricing/narration.ts, tested against the print package price). A gold band under the packages
+opens the request with the Dutch voice and the bundle; the team email and the inbox name it. Owner also decided to keep
+the 81% author share (no 70/30).
