@@ -3,8 +3,9 @@ import type { Enquiry } from './service.js';
 
 const TOPIC: Record<string, string> = {
   start: 'Start a book', print: 'Print-ready files', premium: 'Premium with cover', ebook: 'Sell my eBook',
-  audiobook: 'Audiobook', question: 'Question', help: 'Help',
+  audiobook: 'Audiobook', question: 'Question', help: 'Help', copyright: 'Copyright problem', translation: 'Translate my book',
 };
+const LANGUAGE: Record<string, string> = { en: 'English', nl: 'Dutch', fr: 'French', de: 'German', es: 'Spanish', pt: 'Portuguese', other: 'another language' };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
@@ -14,7 +15,7 @@ export const enquiryRecipient = () => (process.env.ENQUIRY_NOTIFY_TO || process.
 /** The notice to the team. Reply-to is the visitor, so answering the email answers them. */
 export function enquiryEmail(e: Enquiry, appUrl: string) {
   const what = TOPIC[e.topic] ?? e.topic;
-  const details = [e.title && `“${e.title}”`, e.formats.join(', '), e.trimSize, e.paper && `${e.paper} paper`, e.pages && `${e.pages} pages`].filter(Boolean) as string[];
+  const details = [e.title && `“${e.title}”`, e.formats.join(', '), e.trimSize, e.paper && `${e.paper} paper`, e.pages && `${e.pages} pages`, e.languages?.length && `into ${e.languages.map((l) => LANGUAGE[l] ?? l).join(', ')}`].filter(Boolean) as string[];
   return {
     subject: oneLine(`New book enquiry: ${what}${e.title ? ` – ${e.title}` : ''} (from ${e.name})`).slice(0, 200),
     reply_to: e.email,

@@ -424,5 +424,11 @@
   "In the first month": "In de eerste maand",
   "In month {n}": "In maand {n}",
   "Each audiobook sale: you get {amount}. About {n} audiobook sales a month.": "Per verkocht luisterboek ontvangt u {amount}. Ongeveer {n} luisterboeken per maand.",
-  "your-book": "uw-boek"
+  "your-book": "uw-boek",
+  "Translate my book": "Mijn boek laten vertalen",
+  "Narrate my book": "Mijn boek laten inspreken",
+  "Another language": "Een andere taal",
+  "Into: {languages}": "Naar: {languages}",
+  "You need the translation rights to your book: as its author you usually have them, unless you gave them to a publisher. We reply with a quote and a timeline before any work starts.": "U heeft de vertaalrechten van uw boek nodig: als auteur heeft u die meestal, tenzij u ze aan een uitgever heeft overgedragen. Wij sturen u een offerte en een planning voordat er iets gebeurt.",
+  "A translated edition reaches readers in their own language. Ask for a quote; there is no obligation.": "Een vertaalde editie bereikt lezers in hun eigen taal. Vraag vrijblijvend een offerte aan."
 }

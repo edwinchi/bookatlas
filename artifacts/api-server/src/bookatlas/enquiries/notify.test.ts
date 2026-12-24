@@ -1,0 +1,23 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { enquiryEmail } from './notify';
+import type { Enquiry } from './service';
+
+const base: Enquiry = {
+  id: '20261224120000-abcdef12', createdAt: '2026-12-24T12:00:00.000Z', topic: 'translation', name: 'Ada', email: 'ada@example.com',
+  title: 'The Lake', formats: [], trimSize: '', paper: '', pages: 220, message: 'Please translate my novel.',
+  status: 'new', answeredAt: null, answeredBy: null, languages: ['nl', 'fr'],
+};
+
+test('a translation enquiry tells the team which languages are asked for', () => {
+  const mail = enquiryEmail(base, 'https://booksatlas.app');
+  assert.match(mail.subject, /^New book enquiry: Translate my book – The Lake \(from Ada\)$/);
+  assert.match(mail.text, /into Dutch, French/);
+  assert.equal(mail.reply_to, 'ada@example.com');
+});
+
+test('older enquiries without languages still read normally', () => {
+  const { languages: _omit, ...old } = base;
+  const mail = enquiryEmail({ ...old, topic: 'print' }, 'https://booksatlas.app');
+  assert.doesNotMatch(mail.text, /into /);
+});

@@ -17,6 +17,7 @@ export const TOPICS = [
   { id: 'premium', label: tk('Premium with cover (€249)') },
   { id: 'ebook', label: tk('Sell my eBook') },
   { id: 'audiobook', label: tk('Audiobook') },
+  { id: 'translation', label: tk('Translate my book') },
   { id: 'question', label: tk('A question') },
   { id: 'copyright', label: tk('Copyright problem') },
 ] as const;
@@ -40,6 +41,8 @@ const topicFromHash = (hash: string): Topic | null => {
 const FORMATS = [{ id: 'ebook', label: tk('eBook') }, { id: 'paperback', label: tk('Paperback') }, { id: 'hardcover', label: tk('Hardcover') }, { id: 'audiobook', label: tk('Audiobook') }];
 // The values are sent as they are (in English); only the labels on the chips are translated.
 const NOT_SURE = tk('Not sure yet');
+/** Languages for a translation enquiry; the server accepts the same codes (enquiries/service.ts). */
+const LANGUAGES = [{ id: 'en', label: tk('English') }, { id: 'nl', label: tk('Dutch') }, { id: 'fr', label: tk('French') }, { id: 'de', label: tk('German') }, { id: 'es', label: tk('Spanish') }, { id: 'pt', label: tk('Portuguese') }, { id: 'other', label: tk('Another language') }];
 const TRIMS = ['5 × 8 in', '5.5 × 8.5 in', '6 × 9 in', '8.5 × 11 in', NOT_SURE];
 const PAPERS = [tk('White'), tk('Cream'), NOT_SURE];
 
@@ -52,6 +55,7 @@ export function StartBookDialog() {
   const [topic, setTopic] = useState<Topic | null>(() => (typeof window === 'undefined' ? null : topicFromHash(window.location.hash)));
   const [form, setForm] = useState({ name: '', email: '', title: '', trimSize: '', paper: '', pages: '', message: '', website: '' });
   const [formats, setFormats] = useState<string[]>([]);
+  const [languages, setLanguages] = useState<string[]>([]);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -80,6 +84,7 @@ export function StartBookDialog() {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const print = formats.includes('paperback') || formats.includes('hardcover') || topic === 'print' || topic === 'premium';
   const copyright = topic === 'copyright';
+  const translation = topic === 'translation';
   const bookTopic = topic !== 'question' && topic !== 'help' && !copyright;
 
   async function send(e: React.FormEvent) {
@@ -89,7 +94,7 @@ export function StartBookDialog() {
     try {
       const res = await fetch('/api/book-enquiries', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...form, topic, formats, pages: form.pages ? Number(form.pages) : null }),
+        body: JSON.stringify({ ...form, topic, formats: translation ? [] : formats, languages: translation ? languages : [], pages: form.pages ? Number(form.pages) : null }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || (res.status === 429 ? t('Too many messages in a minute. Please wait a moment and try again.') : t('Your message could not be sent. Please try again.')));
       setState('sent');
@@ -144,6 +149,18 @@ export function StartBookDialog() {
               {bookTopic && (
                 <>
                   <label className={label}>{t('Book title')} <span className="font-normal text-slate-500">{t('(working title is fine)')}</span><input value={form.title} onChange={set('title')} className={field} /></label>
+                  {translation ? (
+                    <>
+                      <fieldset>
+                        <legend className={label}>{t('Translate into')}</legend>
+                        <ToggleGroup.Root type="multiple" value={languages} onValueChange={setLanguages} className="mt-2 flex flex-wrap gap-2" aria-label={t('Translate into')} data-testid="enquiry-languages">
+                          {LANGUAGES.map((l) => <ToggleGroup.Item key={l.id} value={l.id} className={chip}>{t(l.label)}</ToggleGroup.Item>)}
+                        </ToggleGroup.Root>
+                      </fieldset>
+                      <label className={label}>{t('Pages, about')}<input type="number" inputMode="numeric" min={1} max={4999} value={form.pages} onChange={set('pages')} className={field} /></label>
+                      <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-200">{t('You need the translation rights to your book: as its author you usually have them, unless you gave them to a publisher. We reply with a quote and a timeline before any work starts.')}</p>
+                    </>
+                  ) : (<>
                   <fieldset>
                     <legend className={label}>{t('Formats you want')}</legend>
                     <ToggleGroup.Root type="multiple" value={formats} onValueChange={setFormats} className="mt-2 flex flex-wrap gap-2" aria-label={t('Formats')}>
@@ -169,6 +186,7 @@ export function StartBookDialog() {
                       </div>
                     </div>
                   )}
+                  </>)}
                 </>
               )}
               <label className={label}>{copyright ? t('What is copied, and the original work it comes from') : bookTopic ? t('About your book') : t('Your question')}

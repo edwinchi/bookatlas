@@ -11,13 +11,18 @@ export class EnquiryError extends Error { constructor(message: string, readonly 
 
 export const ENQUIRY_FORMATS = ['ebook', 'paperback', 'hardcover', 'audiobook'] as const;
 // 'copyright': a rights holder reports a book (notice and action, EU Digital Services Act art. 16).
-export const ENQUIRY_TOPICS = ['start', 'print', 'premium', 'ebook', 'audiobook', 'question', 'help', 'copyright'] as const;
+// 'translation': an author asks for a quote to translate their book (owner request 2026-12-24); the team replies by email.
+export const ENQUIRY_TOPICS = ['start', 'print', 'premium', 'ebook', 'audiobook', 'question', 'help', 'copyright', 'translation'] as const;
+/** Languages an author can ask a translation into. */
+export const ENQUIRY_LANGUAGES = ['en', 'nl', 'fr', 'de', 'es', 'pt', 'other'] as const;
 export type EnquiryTopic = typeof ENQUIRY_TOPICS[number];
 
 export interface Enquiry {
   id: string; createdAt: string; topic: EnquiryTopic;
   name: string; email: string; title: string; formats: string[];
   trimSize: string; paper: string; pages: number | null; message: string;
+  /** Translation enquiries: the languages asked for (absent on older enquiries). */
+  languages?: string[];
   status: 'new' | 'answered'; answeredAt: string | null; answeredBy: string | null;
 }
 
@@ -41,11 +46,13 @@ export async function submitEnquiry(body: Record<string, unknown>): Promise<{ id
   if (message.length < 10) throw new EnquiryError('Please tell us a little about your book or question (at least 10 characters).');
   const topic = (ENQUIRY_TOPICS as readonly string[]).includes(String(body.topic)) ? body.topic as EnquiryTopic : 'start';
   const formats = Array.isArray(body.formats) ? body.formats.map(String).filter((f) => (ENQUIRY_FORMATS as readonly string[]).includes(f)) : [];
+  const languages = topic === 'translation' && Array.isArray(body.languages) ? [...new Set(body.languages.map(String).filter((l) => (ENQUIRY_LANGUAGES as readonly string[]).includes(l)))] : [];
   const pagesNum = Number(body.pages);
   const enquiry: Enquiry = {
     id: newId(), createdAt: new Date().toISOString(), topic, name, email,
     title: clean(body.title, 200), formats: [...new Set(formats)], trimSize: clean(body.trimSize, 40), paper: clean(body.paper, 40),
     pages: Number.isInteger(pagesNum) && pagesNum > 0 && pagesNum < 5000 ? pagesNum : null, message,
+    ...(topic === 'translation' ? { languages } : {}),
     status: 'new', answeredAt: null, answeredBy: null,
   };
   await putObject(key(enquiry.id), new TextEncoder().encode(JSON.stringify(enquiry)), 'application/json');

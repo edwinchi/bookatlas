@@ -424,5 +424,11 @@
   "In the first month": "Dès le premier mois",
   "In month {n}": "Au mois {n}",
   "Each audiobook sale: you get {amount}. About {n} audiobook sales a month.": "Pour chaque livre audio vendu, vous recevez {amount}. Environ {n} livres audio vendus par mois.",
-  "your-book": "votre-livre"
+  "your-book": "votre-livre",
+  "Translate my book": "Faire traduire mon livre",
+  "Narrate my book": "Faire lire mon livre",
+  "Another language": "Une autre langue",
+  "Into: {languages}": "En : {languages}",
+  "You need the translation rights to your book: as its author you usually have them, unless you gave them to a publisher. We reply with a quote and a timeline before any work starts.": "Vous devez détenir les droits de traduction de votre livre : en tant qu’auteur, vous les avez généralement, sauf si vous les avez cédés à un éditeur. Nous vous envoyons un devis et un calendrier avant tout travail.",
+  "A translated edition reaches readers in their own language. Ask for a quote; there is no obligation.": "Une édition traduite touche les lecteurs dans leur propre langue. Demandez un devis, sans engagement."
 }

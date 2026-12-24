@@ -320,7 +320,7 @@ export const PublishingLanding: React.FC<PublishingLandingProps> = ({ books, onO
       {/* Earnings */}
       <section id="earnings" aria-labelledby="landing-earnings" className="scroll-mt-36 lg:scroll-mt-44 bg-white px-4 py-14 sm:py-20 sm:px-6">
         <SectionHeading id="landing-earnings" eyebrow={t('Earnings')} title={t('What could your eBook earn?')} intro={t('Move the sliders to see what you keep at your price and sales.')} />
-        <Reveal className="mx-auto mt-8 sm:mt-12 max-w-5xl"><EarningsEstimator /></Reveal>
+        <Reveal className="mx-auto mt-8 sm:mt-12 max-w-5xl"><EarningsEstimator onNarrate={() => onNavigateSection('audiobook-publishing')} /></Reveal>
       </section>
 
       {/* Commitments */}

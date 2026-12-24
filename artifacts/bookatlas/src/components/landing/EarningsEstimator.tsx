@@ -1,11 +1,12 @@
 import React, { useId, useState } from 'react';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import * as SwitchPrimitive from '@radix-ui/react-switch';
-import { BadgeCheck, Banknote, CreditCard, Headphones, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, Banknote, CreditCard, Headphones, Languages, ShieldCheck } from 'lucide-react';
 import { MIN_AUDIO_PRICE } from '@workspace/bookatlas-catalog/publishing';
 import { AUTHOR_SHARE, EBOOK_VAT_PERCENT, PLANS, estimate, saleBreakdown } from './earnings';
 import { narrationPriceCents } from '../pricing/narration';
 import { useT } from '../../i18n';
+import { enquiryHref } from '../StartBookDialog';
 
 interface RangeProps {
   label: string;
@@ -86,7 +87,7 @@ const YearChart: React.FC<{ values: number[]; format: (n: number) => string }> =
  * What an author earns from one book: eBook price and copies, where readers live (VAT), and an optional audiobook
  * with its one-off narration. All amounts follow the server's rounding (earnings.ts), with one sale worked out.
  */
-export const EarningsEstimator: React.FC = () => {
+export const EarningsEstimator: React.FC<{ /** Opens the narration service (Publish page when signed in). */ onNarrate: () => void }> = ({ onNarrate }) => {
   const { t, formatPrice, formatNumber } = useT();
   const [price, setPrice] = useState(7.99);
   const [copies, setCopies] = useState(40);
@@ -162,6 +163,16 @@ export const EarningsEstimator: React.FC = () => {
               </div>
             </dl>
           </div>
+
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <button type="button" onClick={onNarrate} data-testid="earnings-narrate" className="inline-flex items-center justify-center gap-2 rounded-full bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition hover:-translate-y-0.5 hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 cursor-pointer">
+              <Headphones className="h-4 w-4" aria-hidden />{t('Narrate my book')}
+            </button>
+            <a href={enquiryHref('translation')} data-testid="earnings-translate" className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-slate-900 ring-1 ring-slate-300 transition hover:-translate-y-0.5 hover:ring-indigo-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200">
+              <Languages className="h-4 w-4 text-indigo-600" aria-hidden />{t('Translate my book')}
+            </a>
+          </div>
+          <p className="mt-2 text-center text-xs text-slate-500">{t('A translated edition reaches readers in their own language. Ask for a quote; there is no obligation.')}</p>
 
           <YearChart values={e.cumulative} format={formatPrice} />
 
