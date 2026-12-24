@@ -25,6 +25,7 @@ For a second campaign (Belgium, another message), change only `utm_campaign`, fo
 | `feed-1-uw-boek-in-het-nederlands-1080x1080.png` | Feed, main ad |
 | `feed-2-alleen-wij-spreken-nederlands-in-1080x1080.png` | Feed, comparison ad |
 | `story-uw-boek-als-luisterboek-1080x1920.png` | Stories and Reels |
+| `feed-3-lanceerbundel-129-1080x1080.png` | Feed, Dutch launch bundle (version D) |
 | `link-1200x628.png` | Link ads and right column |
 
 ## Ad texts (formal "u")
@@ -47,6 +48,12 @@ For a second campaign (Belgium, another message), change only `utm_campaign`, fo
 - Description: Standaard € 49 · Volledig € 89
 - Button: Meer informatie
 
+**Version D: the Dutch launch bundle** (with feed-3)
+- Primary text: Uw boek klaar voor lezers én luisteraars. Met de Nederlandse lanceerbundel krijgt u een luisterboek in het Nederlands én drukklare bestanden voor Amazon KDP en Lulu, samen voor € 129 in plaats van € 148. U houdt 81% van elke verkoop op BooksAtlas.
+- Headline: Luisterboek + drukklare bestanden: € 129
+- Description: Voor boeken in het Nederlands, tot 60.000 woorden.
+- Button: Meer informatie
+
 Be open about the voice: the Dutch voice has a Flemish accent. Version A can add "met een natuurlijke Vlaamse stem" for
 a Belgian audience; for the Netherlands, let people hear it on the site before they ask.
 
@@ -55,7 +62,7 @@ a Belgian audience; for the Netherlands, let people hear it on the site before t
 - Countries: Netherlands and Belgium (Flanders); language Dutch.
 - Age 25–65. Interests around writing and books: schrijven, creatief schrijven, zelf publiceren, e-books, luisterboeken,
   boekenclubs. Check the exact interest names in Ads Manager; they change.
-- Test: €10 a day for 14 days (€140), A, B and C running side by side; then keep the version with the most requests.
+- Test: €10 a day for 14 days (€140), A, B, C and D running side by side; then keep the version with the most requests.
 - Placement: automatic, but check that the story image shows uncropped.
 
 ## Measuring
