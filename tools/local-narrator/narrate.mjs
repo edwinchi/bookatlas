@@ -186,6 +186,12 @@ async function speakTimed(text, speed) {
   return { pcm, timing, seconds: total / SAMPLE_RATE };
 }
 
+/** "Expected part N+1, got part N": part N is already on the server; only its reply went missing. */
+export const alreadySaved = (err, n) => {
+  const m = /Expected part (\d+), got part (\d+)/.exec(String(err?.message ?? ''));
+  return !!m && err?.status === 409 && Number(m[2]) === n && Number(m[1]) === n + 1;
+};
+
 const minutes = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
 
 // ------------------------------------------------------------------------------------------ commands
@@ -361,10 +367,21 @@ async function narrate(redoBook, ownerFrom = []) {
     const pcm = await speak(next.text);
     const seconds = pcm.length / SAMPLE_RATE;
     const mp3 = toMp3(pcm);
-    const r = await api(`/api/internal/narration/local/${id}/parts/${next.n}`, {
-      method: 'PUT', body: mp3,
-      headers: { 'content-type': 'audio/mpeg', 'x-lease-token': lease, 'x-voice': voice, 'x-seconds': String(seconds) },
-    });
+    let r;
+    try {
+      r = await api(`/api/internal/narration/local/${id}/parts/${next.n}`, {
+        method: 'PUT', body: mp3,
+        headers: { 'content-type': 'audio/mpeg', 'x-lease-token': lease, 'x-voice': voice, 'x-seconds': String(seconds) },
+      });
+    } catch (e) {
+      // The part reached the server but its reply was lost (a site deploy cut the connection), so the retry was
+      // refused. Count it as saved, claim the book again for the next part and carry on (owner request 2026-12-25).
+      if (redoBook || !alreadySaved(e, next.n)) throw e;
+      console.log(`Part ${next.n + 1} was already saved (its reply was lost); continuing.`);
+      const again = await api(`/api/internal/narration/local/${id}/claim`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ voice, fromStart: false }) });
+      lease = again.leaseToken;
+      r = { done: next.n + 1, total: again.total, next: again.next };
+    }
     recorded += 1; audioSeconds += seconds;
     const speed = audioSeconds / ((Date.now() - started) / 1000);
     const left = (r.total - r.done) * (seconds / Math.max(0.01, speed));
