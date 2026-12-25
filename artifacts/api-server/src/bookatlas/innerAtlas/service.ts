@@ -9,8 +9,12 @@ import { sealJson, unsealJson } from '../payments/fieldCrypto.js';
 import { sanitize, type Entry, type InnerAtlasData } from './sanitize.js';
 
 let warned = false;
+const tableMissing = (error: { message?: string; code?: string }) =>
+  error.code === '42P01' || error.code === 'PGRST205' || /bookatlas_inner_atlas|does not exist|schema cache/i.test(error.message ?? '');
+/** True when the table has not been created yet; any other database error (a timeout, say) is thrown so the page retries. */
 const missing = (error: { message?: string; code?: string } | null) => {
   if (!error) return false;
+  if (!tableMissing(error)) throw new Error(`[inner-atlas] ${error.message ?? 'database error'}`);
   if (!warned) { warned = true; logger.warn({ err: error }, '[inner-atlas] Not saved to accounts; has migrations-2026-12-26-inner-atlas.sql run?'); }
   return true;
 };
@@ -48,5 +52,5 @@ export async function exportInnerAtlas(userId: string) {
 export async function eraseInnerAtlas(userId: string) {
   if (!bookatlasDb) return;
   const { error } = await bookatlasDb.from('inner_atlas').delete().eq('user_id', userId);
-  if (error && !/bookatlas_inner_atlas|does not exist|schema cache/i.test(error.message ?? '')) throw new Error(error.message);
+  if (error && !tableMissing(error)) throw new Error(error.message);
 }

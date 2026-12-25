@@ -45,3 +45,7 @@ export/delete. Phase 3: own-voice recording, narrator-voiced decks, more decks.
   removed (notes still go after a year), never shown as proof. Server keeps up to 100 own and 500 notes separately.
 - Own statements have one version (no Belief Bridge tiers); rating, repeat, read-aloud and the resonance grid work
   as for the built-in decks. Ratings use "mine:N" and numbers are never reused after a removal.
+- Sync reliability: a database timeout is now an error (503), not "not switched on"; only a missing table is. The page
+  retries (3 s, 10 s, 30 s, 60 s, and when the connection returns), always loading and merging the account's copy before
+  saving, and says so in the footer meanwhile. Checked against the live database with a test id (saved, read, exported,
+  erased).

@@ -85,5 +85,6 @@
   "Added: {n}": "Toegevoegd: {n}",
   "You can keep up to {max} statements.": "U kunt maximaal {max} uitspraken bewaren.",
   "Nothing new to add.": "Niets nieuws om toe te voegen.",
-  "That file is too large. Use a plain text file under 200 KB.": "Dat bestand is te groot. Gebruik een tekstbestand kleiner dan 200 KB."
+  "That file is too large. Use a plain text file under 200 KB.": "Dat bestand is te groot. Gebruik een tekstbestand kleiner dan 200 KB.",
+  "Saved on this device. Your account cannot be reached just now; it will be updated automatically.": "Opgeslagen op dit apparaat. Uw account is nu even niet bereikbaar; het wordt vanzelf bijgewerkt."
 }

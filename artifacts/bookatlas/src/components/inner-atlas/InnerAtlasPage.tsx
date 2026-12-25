@@ -39,29 +39,48 @@ export default function InnerAtlasPage() {
   const [saved, setSaved] = useState<Saved>(() => load());
   const { account } = useAccount();
   const api = useEbookApi();
-  // Account sync (phase 2): 'off' signed out, 'unavailable' until the migration has run, else 'synced'.
-  const [sync, setSync] = useState<'off' | 'loading' | 'synced' | 'unavailable'>('off');
+  // Account sync: 'off' signed out, 'unavailable' until the migration has run, 'retrying' while the account cannot be
+  // reached (everything stays on this device and is sent as soon as it can be), else 'synced'.
+  const [sync, setSync] = useState<'off' | 'loading' | 'synced' | 'retrying' | 'unavailable'>('off');
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
   const [reading, setReading] = useState<ReadingStats | null>(null);
   const pushTimer = useRef<number | null>(null);
+  const retryTimer = useRef<number | null>(null);
+  const attempt = useRef(0);
+  const retry = () => {
+    setSync('retrying');
+    if (retryTimer.current) window.clearTimeout(retryTimer.current);
+    retryTimer.current = window.setTimeout(connect, [3000, 10_000, 30_000, 60_000][Math.min(attempt.current++, 3)]);
+  };
+  // Loads the account's copy, joins it with this device's (innerAtlas.ts merge) and saves the result, so a device
+  // never overwrites what another device saved.
+  function connect() {
+    if (!account) return;
+    api.innerAtlas().then((r) => {
+      if (!r.available) { setSync('unavailable'); return; }
+      const merged = merge(load(), r.data);
+      setSaved(merged); store(merged);
+      return api.saveInnerAtlas(merged).then(() => { attempt.current = 0; setSync('synced'); });
+    }).catch(retry);
+  }
   const push = (next: Saved) => {
-    if (!account || sync === 'unavailable' || sync === 'off') return;
+    if (!account || syncRef.current === 'unavailable' || syncRef.current === 'off') return;
     if (pushTimer.current) window.clearTimeout(pushTimer.current);
-    pushTimer.current = window.setTimeout(() => { void api.saveInnerAtlas(next).then((r) => { if (!r.available) setSync('unavailable'); }).catch(() => undefined); }, 1500);
+    pushTimer.current = window.setTimeout(() => {
+      if (syncRef.current !== 'synced') { connect(); return; }
+      api.saveInnerAtlas(next).then((r) => { if (!r.available) setSync('unavailable'); }).catch(retry);
+    }, 1500);
   };
   const save = (next: Saved) => { setSaved(next); store(next); push(next); };
   useEffect(() => {
     if (!account) { setSync('off'); return; }
     let live = true;
-    setSync('loading');
-    api.innerAtlas().then((r) => {
-      if (!live) return;
-      if (!r.available) { setSync('unavailable'); return; }
-      const merged = merge(load(), r.data);
-      setSaved(merged); store(merged); setSync('synced');
-      void api.saveInnerAtlas(merged).catch(() => undefined);
-    }).catch(() => { if (live) setSync('unavailable'); });
+    setSync('loading'); attempt.current = 0; connect();
     api.readingStats().then((st) => { if (live) setReading(st); }).catch(() => undefined);
-    return () => { live = false; };
+    const retryNow = () => { if (syncRef.current === 'retrying') { attempt.current = 0; connect(); } };
+    window.addEventListener('online', retryNow);
+    return () => { live = false; window.removeEventListener('online', retryNow); if (retryTimer.current) window.clearTimeout(retryTimer.current); };
   }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<MindState>('grounded');
   const [energy, setEnergy] = useState(3);
@@ -382,7 +401,9 @@ export default function InnerAtlasPage() {
         <p className={`mt-6 flex items-start gap-2 text-xs ${muted}`} data-testid="sync-note">
           {sync === 'synced'
             ? <><Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{t('Saved to your account and on this device. Your notes are included when you download or delete your data.')}</>
-            : <><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{account ? t('Saved on this device. Saving to your account will be switched on soon.') : t('Saved on this device. Sign in to keep your Inner Atlas on all your devices.')}</>}
+            : sync === 'retrying'
+              ? <><Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{t('Saved on this device. Your account cannot be reached just now; it will be updated automatically.')}</>
+              : <><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{account ? t('Saved on this device. Saving to your account will be switched on soon.') : t('Saved on this device. Sign in to keep your Inner Atlas on all your devices.')}</>}
         </p>
       </div>
     </main>

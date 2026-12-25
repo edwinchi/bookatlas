@@ -15,7 +15,7 @@ export function mountInnerAtlas(app: Express) {
     res.setHeader('Cache-Control', 'private, no-store');
     try { res.json(await readInnerAtlas(id)); } catch (err) {
       logger.error({ err }, '[inner-atlas] read failed');
-      res.json({ available: false, data: null, updatedAt: null });
+      res.status(503).json({ error: 'Your Inner Atlas could not be loaded just now.' });
     }
   });
   app.put('/api/inner-atlas', json, async (req, res) => {

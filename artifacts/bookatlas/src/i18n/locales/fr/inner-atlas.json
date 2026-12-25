@@ -85,5 +85,6 @@
   "Added: {n}": "Ajoutées : {n}",
   "You can keep up to {max} statements.": "Vous pouvez garder jusqu’à {max} affirmations.",
   "Nothing new to add.": "Rien de nouveau à ajouter.",
-  "That file is too large. Use a plain text file under 200 KB.": "Ce fichier est trop volumineux. Utilisez un fichier texte de moins de 200 Ko."
+  "That file is too large. Use a plain text file under 200 KB.": "Ce fichier est trop volumineux. Utilisez un fichier texte de moins de 200 Ko.",
+  "Saved on this device. Your account cannot be reached just now; it will be updated automatically.": "Enregistré sur cet appareil. Votre compte est momentanément injoignable ; il sera mis à jour automatiquement."
 }
