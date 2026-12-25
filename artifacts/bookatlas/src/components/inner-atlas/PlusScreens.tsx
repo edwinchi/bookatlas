@@ -9,7 +9,7 @@ import { useT } from '../../i18n';
 const INCLUDED = [
   'Six decks with three steps each, and your own statements',
   'Read aloud and repeat up to 108 times',
-  'Breathing ring, pure tones from 174 to 963 Hz and the theta beat',
+  'Breathing ring, 22 pure tones from 111 to 1111 Hz and two binaural beats',
   'Today, tonight and wins, with your proof and the resonance grid',
   'Printable cards, and everything saved to your account',
 ] as const;

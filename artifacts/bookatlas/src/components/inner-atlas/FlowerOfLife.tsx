@@ -5,7 +5,7 @@ import { ALL_TONE_HZ, MORE_TONE_HZ, TONE_HZ, downloadSound, playSound, stopSound
 
 type Choice = ToneId | 'theta' | 'schumann';
 const BEATS: { id: 'theta' | 'schumann'; hz: number; label: string }[] = [
-  { id: 'schumann', hz: 7.83, label: tk('Schumann resonance, the Earth’s own rhythm (about 7.83 Hz beat)') },
+  { id: 'schumann', hz: 7.8, label: tk('Schumann resonance, the Earth’s own rhythm (7.8 Hz beat)') },
   { id: 'theta', hz: 6, label: tk('Theta, the drowsy edge of sleep (6 Hz beat)') },
 ];
 const byHz = (ids: string[]) => (ids as ToneId[]).sort((a, b) => ALL_TONE_HZ[a] - ALL_TONE_HZ[b]);

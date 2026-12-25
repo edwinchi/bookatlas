@@ -75,3 +75,18 @@ test('WAV files: the header is right, float32 keeps the samples exactly, 24-bit 
     }
   }
 });
+
+test('every tone and beat holds whole cycles in the 10 s playback loop and the 60 s download, and the labels match', async () => {
+  const { soundSamples, soundName } = await import('./ambient');
+  for (const id of [...Object.keys(ALL_TONE_HZ), 'theta', 'schumann'] as const) {
+    const hzs = id === 'theta' ? [THETA.left, THETA.right] : id === 'schumann' ? [SCHUMANN.left, SCHUMANN.right] : [ALL_TONE_HZ[id as keyof typeof ALL_TONE_HZ]];
+    for (const seconds of [10, 60]) for (const hz of hzs) assert.ok(Math.abs(hz * seconds - Math.round(hz * seconds)) < 1e-9, `${id} ${hz} Hz in ${seconds} s`);
+    assert.equal(soundSamples(id as never, 8_000, 10).length, hzs.length);
+  }
+  assert.equal(Number((SCHUMANN.right - SCHUMANN.left).toFixed(6)), 7.8);
+  assert.match(soundName('schumann'), /7\.8 Hz/);
+  assert.match(soundName('theta'), /6 Hz/);
+  assert.equal(Math.min(...Object.values(ALL_TONE_HZ)), 111);
+  assert.equal(Math.max(...Object.values(ALL_TONE_HZ)), 1111);
+  assert.equal(Object.keys(ALL_TONE_HZ).length, 22);
+});

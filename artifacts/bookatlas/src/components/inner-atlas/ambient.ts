@@ -67,7 +67,11 @@ export function pureTone(ctx: BaseAudioContext, hz: number) {
  * 206 Hz right, so the listener hears a slow 6 Hz beat (theta range). Headphones are needed; ambience only, no claims.
  */
 export const THETA = { left: 200, right: 206 } as const;
-/** About 7.83 Hz, the Earth's Schumann resonance (which itself drifts between about 7.8 and 8 Hz): 200 Hz left, 207.8 Hz right. */
+/**
+ * A 7.8 Hz beat, the Earth's Schumann resonance (usually quoted as 7.83 Hz; it drifts between about 7.8 and 8 Hz): 200 Hz
+ * left, 207.8 Hz right. Not 207.83: that needs a 100 s loop to hold whole cycles, so 10 s playback and 60 s downloads
+ * would click.
+ */
 export const SCHUMANN = { left: 200, right: 207.8 } as const;
 export function binauralBeat(ctx: BaseAudioContext, leftHz: number, rightHz: number) {
   const rate = ctx.sampleRate;
