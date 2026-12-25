@@ -417,7 +417,7 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
                 </ToggleGroup.Item>
               ))}
             </ToggleGroup.Root>
-            <p className={`mt-1.5 text-[11px] ${muted}`}>{t('Each tone is a single pure sine wave at exactly that frequency, made on your device with nothing added. The meanings come from tradition, not science.')}</p>
+            <p className={`mt-1.5 text-[11px] ${muted}`}>{t('Each tone is a single pure sine wave at exactly that frequency, made on your device with nothing added.')}</p>
             {sound !== 'off' && (
               <Slider.Root value={[volume]} min={0} max={1} step={0.05} onValueChange={([v]) => { setVolume(v!); setSoundVolume(sound, v!); }} aria-label={t('Volume')} className="relative mt-3 flex h-6 touch-none select-none items-center">
                 <Slider.Track className={`relative h-1.5 grow rounded-full ${dark ? 'bg-white/15' : 'bg-slate-200'}`}><Slider.Range className="absolute h-full rounded-full bg-amber-400" /></Slider.Track>
