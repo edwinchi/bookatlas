@@ -9,7 +9,7 @@ import {
   ShoppingBag, 
   Heart, 
   BookOpen, 
-  Sparkles, BookHeart, MessagesSquare, 
+  Sparkles, BookHeart, MessagesSquare, Sunrise, 
   HelpCircle, 
   Menu, 
   X, 
@@ -252,6 +252,7 @@ export const Header: React.FC<HeaderProps> = ({
               { feature: true, items: [
                 { label: t('Reading Intelligence'), description: t('All the reading tools in one place, with a Fast Read you can try right now.'), icon: Sparkle, badge: t('New'), href: `${import.meta.env.BASE_URL}reading-intelligence` },
                 { label: t('Young readers'), description: t('First words, stories read aloud, letter sounds and word games for children.'), icon: Star, badge: t('Kids'), href: `${import.meta.env.BASE_URL}reading-intelligence/young-readers` },
+                { label: t('Inner Atlas'), description: t('Affirmations for every part of your life, with your breath.'), icon: Sunrise, badge: t('New'), href: `${import.meta.env.BASE_URL}inner-atlas` },
                 { label: t('Open a book'), description: t('Every tool works inside the BooksAtlas reader.'), icon: BookOpen, onSelect: () => onNavigateSection('bookstore') },
               ] },
             ] },

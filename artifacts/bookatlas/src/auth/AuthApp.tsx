@@ -27,6 +27,7 @@ import { langFromPath } from '../i18n/core';
 const PricingPage = lazyPage(() => import('../components/pricing/PricingPage').then((m) => m.default));
 /** Reading Intelligence (owner request 2026-11-25): the reading tools and the reader's progress, loaded only when visited. */
 const ReadingIntelligencePage = lazyPage(() => import('../components/reading/ReadingIntelligencePage').then((m) => m.default));
+const InnerAtlasPage = lazyPage(() => import('../components/inner-atlas/InnerAtlasPage').then((m) => m.default));
 /** Young readers (Reading Intelligence phase 2): stories, letter sounds and word games for children. */
 const YoungReadersPage = lazyPage(() => import('../components/reading/YoungReadersPage').then((m) => m.default));
 const LittleOnesPage = lazyPage(() => import('../components/reading/LittleOnesPage').then((m) => m.default));
@@ -246,6 +247,7 @@ function ProviderWithRoutes() {
         <Route path="/refunds"><RefundPolicy /></Route>
         <Route path="/reading-intelligence/little-ones"><React.Suspense fallback={<main className="min-h-[100dvh] bg-[#fffaf0]" />}><LittleOnesPage /></React.Suspense></Route>
         <Route path="/reading-intelligence/young-readers"><React.Suspense fallback={<main className="min-h-[100dvh] bg-[#fffaf0]" />}><YoungReadersPage /></React.Suspense></Route>
+        <Route path="/inner-atlas"><React.Suspense fallback={<main className="min-h-[100dvh] bg-slate-50" />}><InnerAtlasPage /></React.Suspense></Route>
         <Route path="/reading-intelligence"><React.Suspense fallback={<main className="min-h-[100dvh] bg-slate-50" />}><ReadingIntelligencePage /></React.Suspense></Route>
         <Route path="/pricing"><React.Suspense fallback={<main className="min-h-[100dvh] bg-slate-50" />}><PricingPage /></React.Suspense></Route>
         <Route path="/user-portal"><Store portal resumeCheckout={new URLSearchParams(window.location.search).get('resume') === 'checkout'} /></Route>
