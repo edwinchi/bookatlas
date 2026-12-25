@@ -185,7 +185,6 @@
   "Beats need headphones: each ear hears its own pure tone, and the beat forms between them. Never use them while driving.": "Ritmes vragen om een koptelefoon: elk oor hoort zijn eigen zuivere toon, en het ritme ontstaat daartussen. Gebruik ze nooit tijdens het autorijden.",
   "Download (1 minute)": "Downloaden (1 minuut)",
   "It keeps playing with your screen locked or the browser in the background. To play it with no browser at all, download it: a one-minute 24-bit WAV that loops without a click when your music player is set to repeat.": "Het blijft spelen met uw scherm vergrendeld of de browser op de achtergrond. Om het helemaal zonder browser af te spelen, downloadt u het: een WAV-bestand van één minuut (24-bit) dat zonder tik herhaalt als uw muziekspeler op herhalen staat.",
-  "{d} d {h} h {m} min": "{d} d {h} u {m} min",
   "Tone Journey: every tone in turn": "Toonreis: alle tonen na elkaar",
   "Each pure tone plays for the time you choose, then fades softly into the next, until every tone has played. Choose how many rounds.": "Elke zuivere toon klinkt zo lang als u kiest en gaat dan zacht over in de volgende, tot alle tonen zijn gespeeld. Kies hoeveel rondes u wilt.",
   "Time per tone": "Tijd per toon",
@@ -207,5 +206,9 @@
   "Paused": "Gepauzeerd",
   "Next tone": "Volgende toon",
   "Stop the journey": "Stop de reis",
-  "It keeps playing with your screen locked; keep your device charging for long journeys. Next tone fades the current one out over 3 seconds; on an iPhone or iPad it first finishes its current minute, so the change stays click-free.": "Het blijft spelen als uw scherm is vergrendeld; laat uw apparaat bij lange reizen opladen. Bij Volgende toon dooft de huidige toon in 3 seconden uit; op een iPhone of iPad maakt hij eerst de lopende minuut af, zodat de overgang zonder klik blijft."
+  "It keeps playing with your screen locked; keep your device charging for long journeys. Next tone fades the current one out over 3 seconds; on an iPhone or iPad it first finishes its current minute, so the change stays click-free.": "Het blijft spelen als uw scherm is vergrendeld; laat uw apparaat bij lange reizen opladen. Bij Volgende toon dooft de huidige toon in 3 seconden uit; op een iPhone of iPad maakt hij eerst de lopende minuut af, zodat de overgang zonder klik blijft.",
+  "{n} d": "{n} d",
+  "{n} h": "{n} uur",
+  "Pure sine tone": "Zuivere sinustoon",
+  "Headphone beat: {l} Hz left, {r} Hz right": "Koptelefoonritme: {l} Hz links, {r} Hz rechts"
 }

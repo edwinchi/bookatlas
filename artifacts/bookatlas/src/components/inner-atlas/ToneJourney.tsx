@@ -4,7 +4,7 @@ import { Download, Pause, Play, SkipForward, Square } from 'lucide-react';
 import { SelectBox, CheckBox } from '../ui/select-box';
 import { useT } from '../../i18n';
 import {
-  ALL_TONE_HZ, downloadAllTones, journeyInfo, journeySteps, nextJourneyTone, onJourney, pauseJourney, setJourneyVolume, soundName, startJourney, stopSound,
+  ALL_TONE_HZ, downloadAllTones, journeyInfo, journeySteps, nextJourneyTone, onJourney, pauseJourney, setJourneyVolume, startJourney, stopSound, SCHUMANN, THETA,
   type JourneyInfo, type SoundId, type Steady,
 } from './ambient';
 
@@ -46,8 +46,9 @@ export function ToneJourney({ dark, setSound }: { dark: boolean; setSound: (s: S
   const duration = (ms: number) => {
     const total = Math.max(0, Math.round(ms / 60_000));
     const d = Math.floor(total / 1440), h = Math.floor((total % 1440) / 60), m = total % 60;
-    if (d) return t('{d} d {h} h {m} min', { d, h, m });
-    return h ? t('{h} h {m} min', { h, m }) : t('{m} min', { m });
+    // Only the parts that are not zero: "1 h", "1 h 30 min", "1 d 20 h".
+    const parts = [d && t('{n} d', { n: d }), h && t('{n} h', { n: h }), (m || total === 0) && t('{n} min', { n: m })].filter(Boolean);
+    return parts.join(' ');
   };
   const clock = (ms: number) => {
     const s = Math.max(0, Math.round(ms / 1000));
@@ -107,7 +108,9 @@ export function ToneJourney({ dark, setSound }: { dark: boolean; setSound: (s: S
       ) : (
         <div className="mt-3" data-testid="journey-now">
           <p className="font-serif text-3xl font-bold tabular-nums">{t('{hz} Hz', { hz: hzOf(info.id) })}</p>
-          <p className={`text-xs ${muted}`}>{soundName(info.id)}</p>
+          <p className={`text-xs ${muted}`}>{info.id === 'theta' || info.id === 'schumann'
+            ? t('Headphone beat: {l} Hz left, {r} Hz right', { l: (info.id === 'theta' ? THETA : SCHUMANN).left, r: (info.id === 'theta' ? THETA : SCHUMANN).right })
+            : t('Pure sine tone')}</p>
           <p className="mt-2 text-sm">
             {t('Tone {i} of {n}, round {r} of {rr}', { i: info.index + 1, n: info.count, r: info.round, rr: info.rounds })}
             {' · '}{t('next tone in {time}', { time: clock(info.stepEndsAt - now) })}

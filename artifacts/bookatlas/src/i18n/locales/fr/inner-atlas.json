@@ -185,7 +185,6 @@
   "Beats need headphones: each ear hears its own pure tone, and the beat forms between them. Never use them while driving.": "Les battements demandent un casque : chaque oreille entend son propre son pur, et le battement naît entre les deux. Ne les utilisez jamais en conduisant.",
   "Download (1 minute)": "Télécharger (1 minute)",
   "It keeps playing with your screen locked or the browser in the background. To play it with no browser at all, download it: a one-minute 24-bit WAV that loops without a click when your music player is set to repeat.": "Le son continue avec l’écran verrouillé ou le navigateur en arrière-plan. Pour l’écouter sans navigateur, téléchargez-le : un fichier WAV 24 bits d’une minute qui boucle sans clic quand votre lecteur est réglé sur la répétition.",
-  "{d} d {h} h {m} min": "{d} j {h} h {m} min",
   "Tone Journey: every tone in turn": "Voyage sonore : tous les sons à la suite",
   "Each pure tone plays for the time you choose, then fades softly into the next, until every tone has played. Choose how many rounds.": "Chaque son pur dure le temps que vous choisissez, puis se fond doucement dans le suivant, jusqu’à ce que tous les sons aient été joués. Choisissez le nombre de tours.",
   "Time per tone": "Durée par son",
@@ -207,5 +206,9 @@
   "Paused": "En pause",
   "Next tone": "Son suivant",
   "Stop the journey": "Arrêter le voyage",
-  "It keeps playing with your screen locked; keep your device charging for long journeys. Next tone fades the current one out over 3 seconds; on an iPhone or iPad it first finishes its current minute, so the change stays click-free.": "Le son continue écran verrouillé ; laissez votre appareil en charge pour les longs voyages. Avec Son suivant, le son en cours s’éteint en 3 secondes ; sur iPhone ou iPad, il termine d’abord la minute en cours, pour que le passage reste sans clic."
+  "It keeps playing with your screen locked; keep your device charging for long journeys. Next tone fades the current one out over 3 seconds; on an iPhone or iPad it first finishes its current minute, so the change stays click-free.": "Le son continue écran verrouillé ; laissez votre appareil en charge pour les longs voyages. Avec Son suivant, le son en cours s’éteint en 3 secondes ; sur iPhone ou iPad, il termine d’abord la minute en cours, pour que le passage reste sans clic.",
+  "{n} d": "{n} j",
+  "{n} h": "{n} h",
+  "Pure sine tone": "Son sinusoïdal pur",
+  "Headphone beat: {l} Hz left, {r} Hz right": "Battement pour casque : {l} Hz à gauche, {r} Hz à droite"
 }
