@@ -10,6 +10,7 @@ import { AtlasStar } from './AtlasStar';
 import { CoverMarquee } from './CoverMarquee';
 import { EarningsEstimator } from './EarningsEstimator';
 import { AudiobookService } from '../audiobook/AudiobookService';
+import { LaunchPackages } from './LaunchPackages';
 import { HowItWorks } from './HowItWorks';
 import { Reveal } from './Reveal';
 import { enquiryHref } from '../StartBookDialog';
@@ -241,6 +242,12 @@ export const PublishingLanding: React.FC<PublishingLandingProps> = ({ books, onO
       </section>
 
       {/* Audiobook publishing: natural narration of a published eBook */}
+      {/* Launch packages with early access (owner request 2026-12-25) */}
+      <section id="launch" aria-labelledby="landing-launch" className="scroll-mt-36 lg:scroll-mt-44 bg-[#f8f9fa] px-4 py-14 sm:py-20 sm:px-6">
+        <SectionHeading id="landing-launch" eyebrow={t('Launch packages')} title={t('From your first reader to your launch week')} intro={t('Publishing is free. When you want help getting your book seen, choose a launch package. Silver and Gold open soon: reserve your place now.')} />
+        <Reveal className="mx-auto mt-8 sm:mt-12 max-w-6xl"><LaunchPackages onPublish={() => onNavigateSection('publish')} /></Reveal>
+      </section>
+
       <section id="audiobook-publishing" aria-labelledby="landing-audiobook" className="scroll-mt-36 lg:scroll-mt-44 bg-white px-4 pt-6 pb-14 sm:pb-20 sm:px-6">
         <Reveal className="mx-auto max-w-6xl"><AudiobookService onOpenPublish={() => onNavigateSection('publish')} /></Reveal>
       </section>

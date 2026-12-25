@@ -183,9 +183,9 @@ export const SubmissionForm: React.FC<{
       if (run !== fillRun.current) return;
       if (result?.source === 'ai') apply(tidy(result.suggestion), 'ai', true);
       else if (result) apply(tidy(result.suggestion), 'book', false);
-      if (!result || result.source !== 'ai') setFillNote(t('AI suggestions are not available right now, so the details were taken from your book. Please check them.'));
+      if (!result || result.source !== 'ai') setFillNote(t('Suggestions are not available right now, so the details were taken from your book. Please check them.'));
     } catch {
-      if (run === fillRun.current) setFillNote(t('AI suggestions are not available right now, so the details were taken from your book. Please check them.'));
+      if (run === fillRun.current) setFillNote(t('Suggestions are not available right now, so the details were taken from your book. Please check them.'));
     } finally {
       if (run === fillRun.current) setFilling(false);
     }
@@ -290,7 +290,7 @@ export const SubmissionForm: React.FC<{
       </p>
       <p className="text-xs text-slate-500">
         {initial
-          ? t('A Word or PDF file is converted to EPUB on your device. To suggest the description, categories and keywords, the opening pages are sent to a free AI model (OpenRouter or Google Gemini). Your cover is the first image in the file.')
+          ? t('A Word or PDF file is converted to EPUB on your device. To suggest the description, categories and keywords, the opening pages are sent to a writing assistant (see the privacy notice). Your cover is the first image in the file.')
           : t('A Word or PDF file is converted to EPUB on your device. To suggest the description, categories and keywords, the opening pages are sent to a free AI model (OpenRouter or Google Gemini). Your cover is the first image in the file; a full print-wrap cover is cropped to its front automatically.')}
       </p>
       <ManuscriptPicker file={file} manuscript={manuscript} converting={converting} error={convertError} required={fileRequired}
@@ -322,7 +322,7 @@ export const SubmissionForm: React.FC<{
 
         {filling && (
           <p role="status" className="mt-4 flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-violet-900">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{t('Improving the details with AI… You can already continue.')}
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{t('Improving the details… You can already continue.')}
           </p>
         )}
         {filled && (
@@ -330,7 +330,7 @@ export const SubmissionForm: React.FC<{
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" aria-hidden />
             <p className="min-w-0 flex-1">
               {filled.source === 'ai'
-                ? t('Filled in from your book and improved with AI: {fields}. Please check them; you can change anything.', { fields: filled.fields.map((f) => t(FIELD_NAMES[f])).join(', ') })
+                ? t('Filled in from your book: {fields}. Please check them; you can change anything.', { fields: filled.fields.map((f) => t(FIELD_NAMES[f])).join(', ') })
                 : t('Filled in from your book: {fields}. Please check them; you can change anything.', { fields: filled.fields.map((f) => t(FIELD_NAMES[f])).join(', ') })}
             </p>
             <button type="button" onClick={undoFill} className="inline-flex items-center gap-1 font-semibold text-violet-800 hover:underline cursor-pointer"><Undo2 className="h-3.5 w-3.5" aria-hidden />{t('Undo')}</button>

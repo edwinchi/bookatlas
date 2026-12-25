@@ -419,5 +419,6 @@
   "to {title}": "{title}",
   "Remove {title} from this row": "Retirer {title} de cette liste",
   "Keep listening to {title}": "Reprendre l’écoute de {title}",
-  "Listen to {title}": "Écouter {title}"
+  "Listen to {title}": "Écouter {title}",
+  "Translation runs free on your device in Chrome on a computer. Elsewhere it uses BooksAtlas’s translator (sign in; it counts towards your daily allowance). Voices come from your device, so phones and computers offer different ones.": "La traduction se fait gratuitement sur votre appareil dans Chrome sur ordinateur. Ailleurs, elle utilise le traducteur de BooksAtlas (connexion requise ; elle compte dans votre quota quotidien). Les voix viennent de votre appareil : téléphones et ordinateurs en proposent de différentes."
 }

@@ -176,5 +176,6 @@
   "“{text}”": "“{text}”",
   "post topic::About": "Onderwerp",
   "{chapter}: {excerpt}": "{chapter}: {excerpt}",
-  "Language": "Taal"
+  "Language": "Taal",
+  "{count} questions left today": "Nog {count} vragen vandaag"
 }

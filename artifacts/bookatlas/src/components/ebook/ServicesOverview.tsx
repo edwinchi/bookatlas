@@ -32,8 +32,8 @@ export const SERVICES: Service[] = [
     id: 'details', icon: Sparkles, name: tk('Book details filled in for you'), price: tk('Included'), priceTone: 'included',
     summary: tk('Title, author, description, categories and keywords are filled in from your book as soon as you choose the file.'),
     details: [
-      tk('Read from your book itself in about a second, without any AI.'),
-      tk('Improved by a free AI model when available (OpenRouter or Google Gemini); the opening pages are sent only for this.'),
+      tk('Read from your book itself in about a second.'),
+      tk('Polished automatically when available; only the opening pages are sent for this.'),
       tk('Nothing you type is ever replaced, and Undo restores the form.'),
     ],
   },

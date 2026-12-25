@@ -456,5 +456,8 @@
   "{words} words · free voice on your computer": "{words} mots · voix gratuite sur votre ordinateur",
   "Live until the new recording is finished": "En ligne jusqu’à la fin du nouvel enregistrement",
   "Part {n} of {total} · {percent}%": "Partie {n} sur {total} · {percent} %",
-  "{recorded} of audio recorded, about {total} in all": "{recorded} d’audio enregistrés, environ {total} au total"
+  "{recorded} of audio recorded, about {total} in all": "{recorded} d’audio enregistrés, environ {total} au total",
+  "Our suggestion: €2–5. Readers know this is a digital voice, so a small add-on sells better than studio audiobook prices. Readers can always listen with their own device’s voice for free; the natural voice is worth paying for because it keeps playing with the screen off and sounds the same everywhere.": "Notre suggestion : 2–5 €. Les lecteurs savent qu’il s’agit d’une voix numérique : un petit supplément se vend mieux qu’un prix de livre audio de studio. Ils peuvent toujours écouter gratuitement avec la voix de leur appareil ; la voix naturelle vaut la peine car elle continue écran éteint et sonne partout de la même façon.",
+  "Read from your book itself in about a second.": "Tiré de votre livre lui-même en une seconde environ.",
+  "Polished automatically when available; only the opening pages are sent for this.": "Affiné automatiquement si disponible ; seules les premières pages sont envoyées pour cela."
 }

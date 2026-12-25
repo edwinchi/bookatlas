@@ -188,5 +188,17 @@
   "Visual Mind Map Synthesis": "Carte mentale visuelle",
   "Get an AI-generated visual mind map and key takeaways for this chapter.": "Obtenez, grâce à l’IA, une carte mentale visuelle et les points essentiels de ce chapitre.",
   "Pronunciation Guide": "Guide de prononciation",
-  "Get an AI-generated phonetic and IPA pronunciation guide for any term.": "Obtenez, grâce à l’IA, un guide de prononciation phonétique et en API pour chaque terme."
+  "Get an AI-generated phonetic and IPA pronunciation guide for any term.": "Obtenez, grâce à l’IA, un guide de prononciation phonétique et en API pour chaque terme.",
+  "Reading help": "Aide à la lecture",
+  "Explanations, themes and character notes for any passage.": "Explications, thèmes et notes sur les personnages pour chaque passage.",
+  "Reading help is not available right now. Please try again in a minute.": "L’aide à la lecture n’est pas disponible pour l’instant. Réessayez dans une minute.",
+  "A glossary of any term or concept in this book.": "Un glossaire de tout terme ou concept de ce livre.",
+  "A mind map and the key takeaways of this chapter.": "Une carte mentale et les points clés de ce chapitre.",
+  "How to pronounce any term, with phonetics.": "Comment prononcer chaque terme, avec la phonétique.",
+  "Close reading help": "Fermer l’aide à la lecture",
+  "Open reading help": "Ouvrir l’aide à la lecture",
+  "Literary companion": "Compagnon littéraire",
+  "Choose an option above.": "Choisissez une option ci-dessus.",
+  "Voice companion": "Compagnon vocal",
+  "Translated into {language} automatically": "Traduit automatiquement en {language}"
 }

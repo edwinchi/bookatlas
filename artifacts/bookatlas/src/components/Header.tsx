@@ -9,7 +9,7 @@ import {
   ShoppingBag, 
   Heart, 
   BookOpen, 
-  Sparkles, 
+  Sparkles, BookHeart, MessagesSquare, 
   HelpCircle, 
   Menu, 
   X, 
@@ -229,7 +229,7 @@ export const Header: React.FC<HeaderProps> = ({
               { label: t('Audiobooks'), icon: Headphones, onSelect: () => setActiveTab('audiobooks') },
               { label: t('Deals under €4.99'), icon: Tag, onSelect: () => setActiveTab('deals') },
               { label: t('BooksAtlas Plus'), icon: Compass, onSelect: () => setActiveTab('bookatlasplus') },
-              { label: t('BooksAtlas Matchmaker'), icon: Sparkles, onSelect: onOpenAIMatchmaker },
+              { label: t('BooksAtlas Matchmaker'), icon: BookHeart, onSelect: onOpenAIMatchmaker },
               { label: t('Reading Companion'), icon: Bot, onSelect: onOpenAIHub },
               { label: t('Live Voice companion'), icon: Headphones, onSelect: onOpenVoice },
             ], groups: CATEGORY_COLUMNS.map((column) => ({
@@ -242,7 +242,7 @@ export const Header: React.FC<HeaderProps> = ({
                 { label: t('Fast Read'), description: t('One word or a few at a time, from 100 to 1,500 words a minute, with a speed coach.'), icon: Zap, href: `${import.meta.env.BASE_URL}reading-intelligence#fast-read` },
                 { label: t('Reading speed check'), description: t('Find out how fast you read, and follow your progress.'), icon: Gauge, href: `${import.meta.env.BASE_URL}reading-intelligence#speed-check` },
                 { label: t('Read and listen'), description: t('Every book read aloud, with the words lit up as they are spoken.'), icon: Headphones, href: `${import.meta.env.BASE_URL}reading-intelligence#listen` },
-                { label: t('AI reading coach'), description: t('Summaries, explanations, quizzes and answers from the book itself.'), icon: Brain, href: `${import.meta.env.BASE_URL}reading-intelligence#coach` },
+                { label: t('Reading coach'), description: t('Summaries, explanations, quizzes and answers from the book itself.'), icon: Brain, href: `${import.meta.env.BASE_URL}reading-intelligence#coach` },
                 { label: t('Reading aids'), description: t('For dyslexia, attention and low vision: fonts, focus and a reading guide.'), icon: Accessibility, href: `${import.meta.env.BASE_URL}reading-intelligence#aids` },
                 { label: t('My reading progress'), description: t('Time read, streaks, books finished and words per minute.'), icon: TrendingUp, href: `${import.meta.env.BASE_URL}reading-intelligence#progress` },
                 { label: t('Family reading'), description: t('Up to six readers on one account, with a weekly family challenge.'), icon: Users, href: `${import.meta.env.BASE_URL}reading-intelligence#family` },
@@ -539,9 +539,9 @@ export const Header: React.FC<HeaderProps> = ({
               className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-semibold hover:bg-white/25 hover:border-amber-300/70 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
               title={t('BooksAtlas Matchmaker: find your next book by mood')}
             >
-              <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
+              <BookHeart className="w-4 h-4 text-amber-300" />
               <span className="hidden md:inline">{t('BooksAtlas Matchmaker')}</span>
-              <span className="md:hidden">{t('AI Match')}</span>
+              <span className="md:hidden">{t('Matchmaker')}</span>
             </button>
 
             {/* My Bookshelf tab */}
@@ -675,9 +675,9 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onOpenAIHub}
               className="flex items-center gap-1.5 rounded-t-lg px-3 py-2.5 font-bold text-indigo-700 hover:bg-indigo-50 hover:text-indigo-900 border-b-2 border-transparent hover:border-indigo-500 whitespace-nowrap transition-colors cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              <MessagesSquare className="w-3.5 h-3.5 text-indigo-600" />
               <span>{t('Reading Companion')}</span>
-              <span className="text-[9px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full font-bold">{t('Talk & listen')}</span>
+              <span className="text-[9px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-full font-bold">{t('Talk & listen')}</span>
             </button>
 
             {/* Live Search Radar in Subnav */}

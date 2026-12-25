@@ -343,7 +343,7 @@ function TextWorkspace({ text }: { text: MyText }) {
         <Tabs.Content value="fast" className="focus-visible:outline-none"><div className="max-w-2xl"><FastReadPlayer paragraphs={text.paragraphs} /></div></Tabs.Content>
         <Tabs.Content value="check" className="focus-visible:outline-none"><div className="max-w-2xl"><SpeedCheck text={passageFrom(text.paragraphs, 0)} source="sample" onResult={speed.add} /></div></Tabs.Content>
       </Tabs.Root>
-      <p className="flex items-start gap-2 rounded-xl bg-indigo-50 p-3 text-xs text-indigo-900 ring-1 ring-indigo-100"><GraduationCap className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{t('The AI coach works on books in the BooksAtlas reader, where it can point to the exact passages it used.')}</p>
+      <p className="flex items-start gap-2 rounded-xl bg-indigo-50 p-3 text-xs text-indigo-900 ring-1 ring-indigo-100"><GraduationCap className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{t('The reading coach works on books in the BooksAtlas reader, where it can point to the exact passages it used.')}</p>
     </div>
   );
 }
@@ -400,9 +400,9 @@ export function ReadingStudio() {
                 <div className="max-w-sm">
                   <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-50 text-indigo-600"><BookOpen className="h-7 w-7" aria-hidden /></span>
                   <p className="mt-4 font-serif text-xl font-bold text-slate-900">{t('Pick a book or a text')}</p>
-                  <p className="mt-2 text-sm text-slate-600">{t('Then read it, listen to it, Fast Read it, check your speed, or ask the AI coach about it, all in one place.')}</p>
+                  <p className="mt-2 text-sm text-slate-600">{t('Then read it, listen to it, Fast Read it, check your speed, or ask the reading coach about it, all in one place.')}</p>
                   <ul className="mt-5 flex flex-wrap justify-center gap-2 text-[11px] font-semibold text-slate-600">
-                    {[t('Read and listen'), t('Fast Read'), t('Speed check'), t('AI coach'), t('Reading aids'), t('Read in your language')].map((x) => <li key={x} className="rounded-full bg-slate-100 px-2.5 py-1">{x}</li>)}
+                    {[t('Read and listen'), t('Fast Read'), t('Speed check'), t('Reading coach'), t('Reading aids'), t('Read in your language')].map((x) => <li key={x} className="rounded-full bg-slate-100 px-2.5 py-1">{x}</li>)}
                   </ul>
                 </div>
               </div>

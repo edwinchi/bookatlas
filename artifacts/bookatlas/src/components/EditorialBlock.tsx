@@ -174,7 +174,7 @@ export const EditorialCuratorBlock: React.FC<{
             {t('BooksAtlas Matchmaker')}
           </h3>
           <p className="text-xs text-slate-300 leading-relaxed">
-            {t('Powered by Google Gemini. Discover tailored books matching your spiritual growth, preferred literary atmosphere, or philosophical questions.')}
+            {t('Tell us your mood or the question on your mind, and we suggest books that match your growth, your favourite atmosphere or your philosophical questions.')}
           </p>
         </div>
         <button

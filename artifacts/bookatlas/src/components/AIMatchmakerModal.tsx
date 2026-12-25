@@ -237,7 +237,7 @@ export const AIMatchmakerModal: React.FC<AIMatchmakerModalProps> = ({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleMatch(prompt)}
-              placeholder={t('e.g. A fast-paced mystery in Amsterdam, or philosophical sci-fi with AI...')}
+              placeholder={t('e.g. A fast-paced mystery in Amsterdam, or philosophical sci-fi about time…')}
               className="flex-1 px-4 py-3 bg-white/10 text-white placeholder-slate-400 rounded-xl border border-white/20 text-sm focus:outline-hidden focus:bg-white/20 focus:border-amber-300 transition-all"
             />
             <button

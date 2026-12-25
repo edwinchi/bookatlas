@@ -137,7 +137,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
                 className="px-4 py-3 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-white font-medium text-sm border border-slate-700 transition-all cursor-pointer flex items-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>{t('AI Briefing & Reviews')}</span>
+                <span>{t('Summary & reviews')}</span>
               </button>
             </div>
           </div>

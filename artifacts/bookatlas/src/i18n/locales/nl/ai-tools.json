@@ -322,5 +322,14 @@
   "Read chapter with device voice": "Hoofdstuk voorlezen met apparaatstem",
   "Multimodal Ingest: Upload Files & Generate Complete Book": "Multimodale invoer: bestanden uploaden en een compleet boek genereren",
   "Add New Category": "Nieuwe categorie toevoegen",
-  "File could not be read.": "Het bestand kon niet worden gelezen."
+  "File could not be read.": "Het bestand kon niet worden gelezen.",
+  "e.g. A fast-paced mystery in Amsterdam, or philosophical sci-fi about time…": "bijv. Een spannende mysterie in Amsterdam, of filosofische sciencefiction over tijd…",
+  "Talk about books": "Praat over boeken",
+  "Book trailer from your cover": "Boektrailer van uw omslag",
+  "Welcome to **BooksAtlas**! I am **{name}**, your {role}.": "Welkom bij **BooksAtlas**! Ik ben **{name}**, uw {role}.",
+  "Book chat": "Boekengesprek",
+  "BooksAtlas literary companion": "BooksAtlas literair maatje",
+  "AI-assisted replies; they can make mistakes.": "Antwoorden met hulp van AI; ze kunnen fouten bevatten.",
+  "Looking up literary records, citations and awards…": "Literaire gegevens, citaten en prijzen worden opgezocht…",
+  "Studio voice preview (paid)": "Voorbeeld met studiostem (betaald)"
 }

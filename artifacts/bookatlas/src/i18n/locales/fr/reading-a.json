@@ -248,5 +248,8 @@
  "last five {n}%": "cinq derniers {n} %",
  "improving": "en progrès",
  "New books on BooksAtlas": "Nouveaux livres sur BooksAtlas",
- "An e-mail when an author publishes a new book. We never share your address.": "Un e-mail lorsqu’un auteur publie un nouveau livre. Nous ne partageons jamais votre adresse."
+ "An e-mail when an author publishes a new book. We never share your address.": "Un e-mail lorsqu’un auteur publie un nouveau livre. Nous ne partageons jamais votre adresse.",
+ "Questions are drafted from the chapter for you. Keep the ones you want, then set a date. Each member answers once.": "Des questions sont préparées pour vous à partir du chapitre. Gardez celles que vous voulez, puis fixez une date. Chaque membre répond une fois.",
+ "Set a quiz on a chapter of a book on the list. Questions are drafted for you; you choose which to keep.": "Proposez un quiz sur un chapitre d’un livre de la liste. Les questions sont préparées pour vous ; vous choisissez celles à garder.",
+ "Finish a chapter, then take its quiz in the reading coach (cap icon in the reader).": "Terminez un chapitre, puis faites son quiz dans le coach de lecture (icône de toque dans la liseuse)."
 }

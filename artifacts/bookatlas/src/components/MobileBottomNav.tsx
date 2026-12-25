@@ -2,7 +2,7 @@ import React from 'react';
 import { 
   Compass, 
   Headphones, 
-  Sparkles, 
+  Sparkles, MessagesSquare, 
   BookOpen, 
   ShoppingBag 
 } from 'lucide-react';
@@ -64,11 +64,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         <button
           type="button"
           onClick={onOpenAIHub}
-          className="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] py-1 text-xs font-semibold text-purple-600 hover:text-purple-700 transition-colors cursor-pointer group"
+          className="flex flex-col items-center justify-center min-h-[48px] min-w-[48px] py-1 text-xs font-semibold text-indigo-700 hover:text-indigo-800 transition-colors cursor-pointer group"
           aria-label={t('Reading Companion')}
         >
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-sm -mt-2 group-active:scale-95 transition-transform">
-            <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
+          <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white shadow-sm -mt-2 group-active:scale-95 transition-transform">
+            <MessagesSquare className="w-4 h-4 text-amber-300" />
           </div>
           <span className="text-[10px] tracking-tight mt-0.5 font-bold">{t('Companion')}</span>
         </button>

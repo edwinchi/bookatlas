@@ -62,7 +62,7 @@ const audio: GuideStep = {
   items: [
     tk('Once the eBook is live, open the narration panel, listen to a sample voice and order. The panel shows the price for your book\'s length.'),
     tk('An administrator approves the order, usually within 2 working days, and the audiobook goes live on your book page.'),
-    tk('The narration uses an AI voice. Check the rules of other audiobook stores before you offer it there.'),
+    tk('The narration uses a digital voice. Check the rules of other audiobook stores before you offer it there.'),
   ],
 };
 

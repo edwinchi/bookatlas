@@ -49,7 +49,7 @@ export function nextStep(i: CoachInput): CoachStep {
       ? tn(left, 'Read for {n} more minute today to reach your goal of {goal}.', 'Read for {n} more minutes today to reach your goal of {goal}.', { goal: i.goalMinutes })
       : t('Today’s goal of {goal} minutes is done. Anything more is a bonus.', { goal: i.goalMinutes }),
     t('5 minutes of Fast Read at {wpm} words a minute.', { wpm }),
-    i.quizzes < 3 ? t('Finish a chapter, then take its quiz in the AI coach (cap icon in the reader).') : quizLevel === 'easy'
+    i.quizzes < 3 ? t('Finish a chapter, then take its quiz in the reading coach (cap icon in the reader).') : quizLevel === 'easy'
       ? t('Before the next chapter quiz, read the one-minute summary first.')
       : quizLevel === 'stretch' ? t('Try the complete summary and the professional explanations: you are ready for more depth.') : t('Take one chapter quiz this week to keep track of what you remember.'),
   ];

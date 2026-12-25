@@ -786,7 +786,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // Run AI Copilot
   const runAICopilot = async (type: 'explain' | 'themes' | 'historical_context' | 'character_dynamics', passageText?: string) => {
     if (!hasAiAccess) {
-      onRequireAiAccess?.(tk('AI Reading Copilot'), tk('Get instant AI explanations, thematic analysis, and character insights for any passage.'), () => runAICopilot(type, passageText));
+      onRequireAiAccess?.(tk('Reading help'), tk('Explanations, themes and character notes for any passage.'), () => runAICopilot(type, passageText));
       return;
     }
     setCopilotLoading(true);
@@ -820,7 +820,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
       }
     } catch (err) {
       // Never show invented "analysis" as if the AI had written it.
-      setCopilotResponse(t('The AI assistant is not available right now. Please try again in a minute.'));
+      setCopilotResponse(t('Reading help is not available right now. Please try again in a minute.'));
     } finally {
       setCopilotLoading(false);
     }
@@ -829,7 +829,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // 2. Run Conceptual Deep Dive
   const runDeepDive = async (termToLookup?: string) => {
     if (!hasAiAccess) {
-      onRequireAiAccess?.(tk('Conceptual Deep Dive'), tk('Get an AI-generated glossary breakdown of any term or concept in this book.'), () => runDeepDive(termToLookup));
+      onRequireAiAccess?.(tk('Conceptual Deep Dive'), tk('A glossary of any term or concept in this book.'), () => runDeepDive(termToLookup));
       return;
     }
     const query = termToLookup || deepDiveTerm || '42 Principles of Ma’at';
@@ -873,7 +873,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // 3. Run Mind Map Synthesis
   const runMindMap = async () => {
     if (!hasAiAccess) {
-      onRequireAiAccess?.(tk('Visual Mind Map Synthesis'), tk('Get an AI-generated visual mind map and key takeaways for this chapter.'), () => runMindMap());
+      onRequireAiAccess?.(tk('Visual Mind Map Synthesis'), tk('A mind map and the key takeaways of this chapter.'), () => runMindMap());
       return;
     }
     setMindMapLoading(true);
@@ -914,7 +914,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
   // 4. Run Pronunciation Guide
   const runPronounce = async (term?: string) => {
     if (!hasAiAccess) {
-      onRequireAiAccess?.(tk('Pronunciation Guide'), tk('Get an AI-generated phonetic and IPA pronunciation guide for any term.'), () => runPronounce(term));
+      onRequireAiAccess?.(tk('Pronunciation Guide'), tk('How to pronounce any term, with phonetics.'), () => runPronounce(term));
       return;
     }
     const t = term || pronounceTerm || 'Medu Neter';
@@ -1412,16 +1412,16 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           {/* Gemini AI Co-Pilot Button */}
           <button
             onClick={toggleCopilot}
-            aria-label={showAICopilot ? t('Close the AI Co-Pilot reading assistant') : t('Open the AI Co-Pilot reading assistant')}
+            aria-label={showAICopilot ? t('Close reading help') : t('Open reading help')}
             className={`hidden min-h-12 min-w-12 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-bold transition-all cursor-pointer sm:flex ${
               showAICopilot
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100'
             }`}
-            title={t('Gemini AI Reader Co-Pilot (Literary Analysis)')}
+            title={t('Reading help')}
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-            <span className="hidden lg:inline">{t('AI Co-Pilot')}</span>
+            <span className="hidden lg:inline">{t('Reading help')}</span>
           </button>
 
           {/* Highlight Marker Mode */}
@@ -1556,7 +1556,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 {[
                   { label: bookmarked ? t('Remove bookmark') : t('Bookmark this page'), icon: Bookmark, on: toggleBookmark, show: true },
                   { label: activeHighlightMode ? t('Stop highlighting') : t('Highlight paragraphs'), icon: Highlighter, on: () => setActiveHighlightMode(!activeHighlightMode), show: true },
-                  { label: t('AI Co-Pilot'), icon: Sparkles, on: toggleCopilot, show: true },
+                  { label: t('Reading help'), icon: Sparkles, on: toggleCopilot, show: true },
                   { label: t('Ask the book, study, translate'), icon: GraduationCap, on: () => openAssistant('ask'), show: true },
                   { label: t('Readers and reading groups'), icon: Users, on: toggleCommunity, show: !!book.hasReaderContent },
                   { label: t('Notebook'), icon: NotebookPen, on: toggleNotebook, show: true },
@@ -1961,7 +1961,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 <Sparkles className="w-4 h-4 text-amber-300" />
               </div>
               <div>
-                <h3 className="font-bold text-sm text-slate-900 leading-tight">{t('Gemini Literary & Metaphysical Companion')}</h3>
+                <h3 className="font-bold text-sm text-slate-900 leading-tight">{t('Literary companion')}</h3>
                 <p className="text-[11px] text-slate-500">{book.title}</p>
               </div>
             </div>
@@ -2039,7 +2039,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                   ) : copilotResponse ? (
                     <p className="whitespace-pre-line">{copilotResponse}</p>
                   ) : (
-                    <span className="text-slate-400">{t('Click an option above to generate Gemini insights.')}</span>
+                    <span className="text-slate-400">{t('Choose an option above.')}</span>
                   )}
                 </div>
               </div>
@@ -2287,7 +2287,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
                     <span className="font-bold">{t('Live Spoken Discussion')}</span>
                   </div>
-                  <span className="text-slate-500">{t('Gemini Voice Agent')}</span>
+                  <span className="text-slate-500">{t('Voice companion')}</span>
                 </div>
 
                 {/* Messages scroll */}
@@ -2386,7 +2386,7 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
           elapsed={natural ? naturalPlace.elapsed : devicePlace.elapsed}
           remaining={natural ? naturalPlace.remaining : devicePlace.remaining}
           onSeek={playerSeek}
-          caption={!natural && device.caption ? { text: device.caption.text, note: device.caption.via === 'ai' ? t('Translated into {language} by BooksAtlas AI', { language: languageName(listen.lang) }) : t('Translated into {language} on your device', { language: languageName(listen.lang) }) } : null}
+          caption={!natural && device.caption ? { text: device.caption.text, note: device.caption.via === 'ai' ? t('Translated into {language} automatically', { language: languageName(listen.lang) }) : t('Translated into {language} on your device', { language: languageName(listen.lang) }) } : null}
           error={pendingListen ? pendingError : natural ? '' : device.error}
           prefs={listen}
           onPrefs={setListen}

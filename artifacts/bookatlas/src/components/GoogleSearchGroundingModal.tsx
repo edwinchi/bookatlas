@@ -293,7 +293,7 @@ export function GoogleSearchGroundingModal({ isOpen, onClose }: GoogleSearchGrou
               <div>
                 <h3 className="text-sm font-bold text-slate-800">{t('Querying Live Web via Google Search...')}</h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  {t('Gemini 3.5 Flash is extracting verified literary records, citations, and awards...')}
+                  {t('Looking up literary records, citations and awards…')}
                 </p>
               </div>
             </div>

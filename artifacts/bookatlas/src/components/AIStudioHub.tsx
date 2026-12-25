@@ -119,7 +119,7 @@ export function AIStudioHub({
               </div>
               <div>
                 <h3 className="text-base font-bold text-white group-hover:text-indigo-300 transition-colors">
-                  {t('Multi-Turn Gemini Literary Chatbot')}
+                  {t('Talk about books')}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                   {t('Scrollable thread with configurable personas (Senior Scholar, Dutch Curator, Writing Coach) and multi-model toggle (3.1 Pro, 3.5 Flash, 3.1 Flash Lite).')}
@@ -182,7 +182,7 @@ export function AIStudioHub({
               </div>
               <div>
                 <h3 className="text-base font-bold text-white group-hover:text-pink-300 transition-colors">
-                  {t('Veo Cover Image-to-Video Animator')}
+                  {t('Book trailer from your cover')}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                   {t('Transform static book covers into 16:9 cinematic store trailers and 9:16 vertical reels with atmospheric particles, lighting, and MP4 downloads.')}

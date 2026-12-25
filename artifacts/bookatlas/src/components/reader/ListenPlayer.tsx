@@ -482,7 +482,7 @@ function VoiceLanguageDialog(p: ListenPlayerProps) {
             </div>
           )}
           <p className="shrink-0 border-t border-slate-200 bg-white px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[11px] leading-relaxed text-slate-500">
-            {t('Translation runs free on your device in Chrome on a computer. Elsewhere it uses BooksAtlas’s AI translator (sign in; it counts towards your daily AI allowance). Voices come from your device, so phones and computers offer different ones.')}
+            {t('Translation runs free on your device in Chrome on a computer. Elsewhere it uses BooksAtlas’s translator (sign in; it counts towards your daily allowance). Voices come from your device, so phones and computers offer different ones.')}
           </p>
         </Dialog.Content>
       </Dialog.Portal>

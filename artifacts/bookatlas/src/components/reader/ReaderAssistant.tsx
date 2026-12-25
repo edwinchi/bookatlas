@@ -50,7 +50,7 @@ export function ReaderAssistant(props: {
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-indigo-600 text-white"><Sparkles className="h-4 w-4 text-amber-300" aria-hidden /></span>
           <div>
             <h3 className="text-sm font-bold leading-tight">{t('Reading assistant')}</h3>
-            <p className="text-[11px] text-slate-500">{props.inPreview ? t('Answers from the free preview only') : t('Answers from this book only')}{remaining !== null ? ` · ${t('{count} AI requests left today', { count: remaining })}` : ''}</p>
+            <p className="text-[11px] text-slate-500">{props.inPreview ? t('Answers from the free preview only') : t('Answers from this book only')}{remaining !== null ? ` · ${t('{count} questions left today', { count: remaining })}` : ''}</p>
           </div>
         </div>
         <button type="button" onClick={props.onClose} aria-label={t('Close reading assistant')} className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/50 hover:text-slate-700 cursor-pointer"><X className="h-4 w-4" /></button>

@@ -132,7 +132,7 @@ export const StudioNarrationPanel: React.FC<Props> = ({ bookId, chapterTitle, te
     <div className="space-y-4">
       <section aria-labelledby="studio-voice-title" className="space-y-3">
         <div>
-          <h3 id="studio-voice-title" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">{t('Studio voice preview (Gemini, paid)')}</h3>
+          <h3 id="studio-voice-title" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">{t('Studio voice preview (paid)')}</h3>
           <p className="mt-1 text-[11px] text-slate-500">{t('Generates one real audio clip of the first {max} characters of this chapter. Up to US$0.10 per clip, confirmed before each request.', { max: MAX_CHARS })}</p>
         </div>
         <div className="grid grid-cols-2 gap-2">{recommended.map(voiceBtn)}</div>

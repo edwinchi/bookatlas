@@ -28,7 +28,7 @@ export const BOOK_TOOLS: StudioTool[] = [
   { id: 'listen', label: tk('Read and listen'), body: tk('Hear the book with every word lit up.'), where: 'reader', group: 'read' },
   { id: 'fast-read', label: tk('Fast Read'), body: tk('One word at a time, at your speed.'), where: 'reader', group: 'read' },
   { id: 'speed', label: tk('Speed check'), body: tk('Measure your reading speed on this book.'), where: 'page', group: 'read' },
-  { id: 'ask', label: tk('Ask the AI coach'), body: tk('Questions answered from the book itself.'), where: 'reader', group: 'understand' },
+  { id: 'ask', label: tk('Ask the reading coach'), body: tk('Questions answered from the book itself.'), where: 'reader', group: 'understand' },
   { id: 'summary', label: tk('Chapter summary'), body: tk('A short or detailed summary of any chapter.'), where: 'reader', group: 'understand' },
   { id: 'quiz', label: tk('Quiz'), body: tk('Test what you remember from a chapter.'), where: 'reader', group: 'understand' },
   { id: 'flashcards', label: tk('Flashcards'), body: tk('Save the key ideas and review them later.'), where: 'reader', group: 'understand' },

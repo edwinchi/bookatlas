@@ -64,7 +64,7 @@ function QuizMaker({ classId, books, open, onOpenChange, onDone }: { classId: st
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-slate-950/40" />
         <Dialog.Content className={panel} data-testid="quiz-maker">
           <div className="flex items-center justify-between"><Dialog.Title className="text-lg font-bold text-slate-900">{t('Set a quiz')}</Dialog.Title><Dialog.Close aria-label={t('Close')} className="grid h-10 w-10 place-items-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer"><X className="h-5 w-5" /></Dialog.Close></div>
-          <Dialog.Description className="mt-1 text-sm text-slate-500">{t('The AI reading assistant writes questions from the chapter. Keep the ones you want, then set a date. Each member answers once.')}</Dialog.Description>
+          <Dialog.Description className="mt-1 text-sm text-slate-500">{t('Questions are drafted from the chapter for you. Keep the ones you want, then set a date. Each member answers once.')}</Dialog.Description>
           {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-bold text-slate-800">{t('Book')}
@@ -208,7 +208,7 @@ export function ClassQuizzes({ d, onChanged }: { d: ClassDetail; onChanged: () =
         {teacher && <button type="button" onClick={() => setMaking(true)} disabled={!d.books.some((b) => !b.id.startsWith('ya.'))} className={`${btn} bg-slate-900 text-white hover:bg-slate-800`} data-testid="new-quiz"><Plus className="h-4 w-4" aria-hidden />{t('Set a quiz')}</button>}
       </div>
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-      {!d.quizzes.length ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{d.books.length ? t('Set a quiz on a chapter of a book on the list. The AI writes the questions; you choose which to keep.') : t('Add a book to the reading list first.')}</p> : (
+      {!d.quizzes.length ? <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{d.books.length ? t('Set a quiz on a chapter of a book on the list. Questions are drafted for you; you choose which to keep.') : t('Add a book to the reading list first.')}</p> : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {d.quizzes.map((q) => {
             const scores = d.rows.map((r) => r.quizzes[q.id]).filter((v): v is number => typeof v === 'number');

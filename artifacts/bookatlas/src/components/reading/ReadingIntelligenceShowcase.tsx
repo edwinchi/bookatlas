@@ -13,7 +13,7 @@ const TOOLS: { id: string; icon: React.ComponentType<{ className?: string }>; ti
   { id: 'fast-read', icon: Zap, title: tk('Fast Read'), pitch: tk('One word or a few at a time, at the speed you choose. Most readers go noticeably faster in their first session.'), cta: tk('Try Fast Read') },
   { id: 'speed-check', icon: Gauge, title: tk('Speed check'), pitch: tk('Find out how many words a minute you read in about a minute, then watch the number climb.'), cta: tk('Check my speed') },
   { id: 'listen', icon: Headphones, title: tk('Read and listen'), pitch: tk('A natural voice reads to you while every word lights up. Switch between reading and listening any time.'), cta: tk('Start listening') },
-  { id: 'coach', icon: Brain, title: tk('AI coach'), pitch: tk('Summaries in one minute, explanations at your level, flashcards, quizzes and a map of each chapter’s ideas.'), cta: tk('Meet your coach') },
+  { id: 'coach', icon: Brain, title: tk('Reading coach'), pitch: tk('Summaries in one minute, explanations at your level, flashcards, quizzes and a map of each chapter’s ideas.'), cta: tk('Meet your coach') },
   { id: 'aids', icon: Accessibility, title: tk('Reading aids'), pitch: tk('Fonts and spacing for dyslexia, focus modes for attention, high contrast for low vision. Keep what helps.'), cta: tk('See the aids') },
   { id: 'own-text', icon: FileText, title: tk('Your own text'), pitch: tk('Paste an article or open a PDF or EPUB, and use every tool on it: Fast Read, listening and the coach.'), cta: tk('Bring my text') },
   { id: 'focus', icon: Target, title: tk('Focus gym'), pitch: tk('Short games that train your attention, and timed focus sprints with nothing else on screen. A little longer each day.'), cta: tk('Train my focus') },
@@ -45,7 +45,7 @@ export function ReadingIntelligenceShowcase({ onOpenBook }: { onOpenBook: () => 
         </p>
         <h2 id="ri-showcase-title" className="mt-4 max-w-3xl font-serif text-3xl font-bold leading-tight sm:text-5xl [hyphens:auto] sm:[hyphens:manual]">{t('Read faster, understand more, and listen to every book')}</h2>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-indigo-100 sm:text-base">
-          {t('Tools built into the BooksAtlas reader that grow with you: Fast Read and a speed check, listening with every word lit up, an AI coach for each chapter, reading aids for dyslexia, attention and low vision, and a record of your progress. Nothing to install and nothing extra to pay.')}
+          {t('Tools built into the BooksAtlas reader that grow with you: Fast Read and a speed check, listening with every word lit up, a reading coach for each chapter, reading aids for dyslexia, attention and low vision, and a record of your progress. Nothing to install and nothing extra to pay.')}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a href={ri('fast-read')} data-testid="ri-try-fast-read" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200">

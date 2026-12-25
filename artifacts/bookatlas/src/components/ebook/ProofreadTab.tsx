@@ -30,7 +30,7 @@ export function ProofreadTab({ submissionId, chapters }: { submissionId: string;
   return (
     <div className="space-y-3 text-xs" data-testid="proofread-tab">
       <p className="flex items-start gap-2 text-slate-600"><SpellCheck className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" aria-hidden />
-        {t('AI checks one chapter for spelling, grammar, punctuation and typing errors. It leaves your style and voice alone, and your book is not changed: make the fixes you agree with in your manuscript and upload it again. Each chapter counts once against your 40 AI requests a day.')}</p>
+        {t('Checks one chapter for spelling, grammar, punctuation and typing errors. Your style and voice are left alone, and your book is not changed: make the fixes you agree with in your manuscript and upload it again. Each chapter counts once against your 40 checks a day.')}</p>
       <div className="flex flex-wrap items-center gap-2">
         <SelectBox value={String(chapter)} onChange={(e) => { setChapter(Number(e.target.value)); setResult(null); }} aria-label={t('Chapter to proofread')} className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs">
           {chapters.map((name, i) => <option key={i} value={String(i)}>{`${i + 1}. ${name || t('Untitled chapter')}`}</option>)}
@@ -46,7 +46,7 @@ export function ProofreadTab({ submissionId, chapters }: { submissionId: string;
           <p className="font-semibold text-slate-900">
             {result.issues.length ? tn(result.issues.length, '{n} suggestion for “{title}”', '{n} suggestions for “{title}”', { title: result.title }) : t('No errors found in “{title}”.', { title: result.title })}
             {result.checkedChars < result.totalChars && <span className="font-normal text-slate-600"> {t('The first {checked} of {total} characters were checked.', { checked: formatNumber(result.checkedChars), total: formatNumber(result.totalChars) })}</span>}
-            <span className="font-normal text-slate-600"> {t('{remaining} AI requests left today.', { remaining: result.remaining })}</span>
+            <span className="font-normal text-slate-600"> {t('{remaining} checks left today.', { remaining: result.remaining })}</span>
           </p>
           <ul className="space-y-2">
             {result.issues.map((x, i) => (

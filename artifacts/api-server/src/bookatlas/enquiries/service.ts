@@ -13,7 +13,9 @@ export class EnquiryError extends Error { constructor(message: string, readonly 
 export const ENQUIRY_FORMATS = ['ebook', 'paperback', 'hardcover', 'audiobook'] as const;
 // 'copyright': a rights holder reports a book (notice and action, EU Digital Services Act art. 16).
 // 'translation': an author asks for a quote to translate their book (owner request 2026-12-24); the team replies by email.
-export const ENQUIRY_TOPICS = ['start', 'print', 'premium', 'ebook', 'audiobook', 'question', 'help', 'copyright', 'translation', 'review'] as const;
+export const ENQUIRY_TOPICS = ['start', 'print', 'premium', 'ebook', 'audiobook', 'question', 'help', 'copyright', 'translation', 'review', 'launch'] as const;
+/** Early-access launch packages (owner request 2026-12-25): reserved, not yet sold. */
+export const LAUNCH_TIERS = ['silver', 'gold'] as const;
 /** Languages an author can ask a translation into. */
 export const ENQUIRY_LANGUAGES = ['en', 'nl', 'fr', 'de', 'es', 'pt', 'other'] as const;
 export type EnquiryTopic = typeof ENQUIRY_TOPICS[number];
@@ -34,6 +36,8 @@ export interface Enquiry {
   consent?: boolean;
   /** Reviews the owner chose to show on the site (only possible with consent). */
   featured?: boolean;
+  /** Early-access reservations: the package chosen. */
+  launchTier?: 'silver' | 'gold';
   status: 'new' | 'answered'; answeredAt: string | null; answeredBy: string | null;
 }
 
@@ -49,9 +53,13 @@ const ID = /^\d{14}-[0-9a-f]{8}$/;
 export async function submitEnquiry(body: Record<string, unknown>): Promise<{ id: string; enquiry?: Enquiry }> {
   // A field people never see: bots fill it in. Pretend it worked.
   if (clean(body.website, 200)) return { id: 'received' };
-  const name = clean(body.name, 120);
+  const launch = body.topic === 'launch';
+  // A reservation needs only an email address; the name and note are optional.
+  const name = clean(body.name, 120) || (launch ? 'Author' : '');
   const email = clean(body.email, 254).toLowerCase();
-  const message = clean(body.message, 4000);
+  const launchTier = launch && (LAUNCH_TIERS as readonly string[]).includes(String(body.launchTier)) ? String(body.launchTier) as typeof LAUNCH_TIERS[number] : null;
+  if (launch && !launchTier) throw new EnquiryError('Please choose a package.');
+  const message = clean(body.message, 4000) || (launch ? `Early access: ${launchTier} launch package` : '');
   if (!name) throw new EnquiryError('Please enter your name.');
   if (!EMAIL.test(email)) throw new EnquiryError('Please enter an email address we can reply to.');
   if (message.length < 10) throw new EnquiryError('Please tell us a little about your book or question (at least 10 characters).');
@@ -67,6 +75,7 @@ export async function submitEnquiry(body: Record<string, unknown>): Promise<{ id
     ...(topic === 'audiobook' && isNarratorVoice(body.voice) ? { voice: body.voice } : {}),
     ...(topic === 'audiobook' ? { tier: body.tier === 'complete' ? 'complete' as const : 'standard' as const, characterVoices: body.characterVoices === true || body.tier === 'complete' } : {}),
     ...(topic === 'review' ? { consent: body.consent === true } : {}),
+    ...(launchTier ? { launchTier } : {}),
     ...(topic === 'audiobook' && body.bundle === 'nl-launch' ? { bundle: 'nl-launch' as const } : {}),
     ...(/^[\w-]{1,60}$/.test(String(body.campaign ?? '')) ? { campaign: String(body.campaign) } : {}),
     status: 'new', answeredAt: null, answeredBy: null,

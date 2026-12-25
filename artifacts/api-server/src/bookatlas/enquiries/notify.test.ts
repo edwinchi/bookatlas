@@ -44,3 +44,9 @@ test('a review says plainly whether it may be published', () => {
   const no = enquiryEmail({ ...base, topic: 'review', languages: undefined, consent: false }, 'https://booksatlas.app');
   assert.match(no.text, /not for publication/);
 });
+
+test('an early-access reservation names the package', () => {
+  const mail = enquiryEmail({ ...base, topic: 'launch', languages: undefined, launchTier: 'silver' }, 'https://booksatlas.app');
+  assert.match(mail.subject, /^New book enquiry: Early access launch package/);
+  assert.match(mail.text, /Silver: launch kit \(€29 founding price\)/);
+});

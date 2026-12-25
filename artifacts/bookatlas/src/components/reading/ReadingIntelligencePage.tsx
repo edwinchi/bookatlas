@@ -35,7 +35,7 @@ const SECTIONS = [
   { id: 'fast-read', label: tk('Fast Read'), icon: Zap },
   { id: 'speed-check', label: tk('Speed check'), icon: Gauge },
   { id: 'listen', label: tk('Read and listen'), icon: Headphones },
-  { id: 'coach', label: tk('AI coach'), icon: Brain },
+  { id: 'coach', label: tk('Reading coach'), icon: Brain },
   { id: 'aids', label: tk('Reading aids'), icon: Accessibility },
   { id: 'focus', label: tk('Focus gym'), icon: Wind },
   { id: 'own-text', label: tk('Your own text'), icon: FileText },
@@ -288,7 +288,7 @@ export default function ReadingIntelligencePage() {
           <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-indigo-100 hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden />{t('Back to BooksAtlas')}</Link>
           <p className="mt-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300"><Sparkles className="h-4 w-4" aria-hidden />{t('Reading Intelligence')}</p>
           <h1 className="mt-2 max-w-3xl font-serif text-3xl font-bold sm:text-5xl [hyphens:auto] sm:[hyphens:manual]">{t('Read faster, understand more, and listen to every book')}</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-indigo-100 sm:text-base">{t('Tools built into the BooksAtlas reader that grow with you: Fast Read and a speed check, listening with every word lit up, an AI coach for each chapter, reading aids for dyslexia, attention and low vision, and a record of your progress. Free with every book you read here.')}</p>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-indigo-100 sm:text-base">{t('Tools built into the BooksAtlas reader that grow with you: Fast Read and a speed check, listening with every word lit up, a reading coach for each chapter, reading aids for dyslexia, attention and low vision, and a record of your progress. Free with every book you read here.')}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="#studio" data-testid="hero-studio" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300"><LibraryBig className="h-4 w-4" aria-hidden />{t('Open the Reading Studio')}</a>
             <a href="#fast-read" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-5 text-sm font-bold text-white ring-1 ring-white/25 hover:bg-white/20"><Zap className="h-4 w-4" aria-hidden />{t('Try Fast Read now')}</a>
@@ -307,7 +307,7 @@ export default function ReadingIntelligencePage() {
 
       <div className="mx-auto max-w-6xl divide-y divide-slate-200 px-4 sm:px-6">
         <Section id="studio" icon={LibraryBig} eyebrow={t('Reading Studio')} title={t('Open any book. Use every tool.')}
-          intro={t('Choose a book you are reading, any book in the store, a free classic, or a text of your own. Then read it, listen to it, Fast Read it, check your speed, ask the AI coach, or turn on the reading aids that help you most.')}>
+          intro={t('Choose a book you are reading, any book in the store, a free classic, or a text of your own. Then read it, listen to it, Fast Read it, check your speed, ask the reading coach, or turn on the reading aids that help you most.')}>
           <ReadingStudio />
         </Section>
         <Section id="fast-read" icon={Zap} eyebrow={t('Fast Read')} title={t('One word at a time, at the speed you choose')}
@@ -355,8 +355,8 @@ export default function ReadingIntelligencePage() {
           </div>
         </Section>
 
-        <Section id="coach" icon={Brain} eyebrow={t('AI coach')} title={t('Understand and remember what you read')}
-          intro={t('Speed means little if the meaning is lost. The AI coach works from the text of the book you are reading, points to the page it used, and never makes up what the book does not say.')}>
+        <Section id="coach" icon={Brain} eyebrow={t('Reading coach')} title={t('Understand and remember what you read')}
+          intro={t('Speed means little if the meaning is lost. The reading coach works from the text of the book you are reading, points to the page it used, and never makes up what the book does not say.')}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Feature icon={MessageSquareText} title={t('Ask the book')} how={[[BookOpen, t('Open a book')], [GraduationCap, t('Coach')], [null, t('Ask')]]} tryIt="ask">{t('Ask anything about the book and get an answer with links to the passages it came from.')}</Feature>
             <Feature icon={Timer} title={t('Summaries in three lengths')} how={[[GraduationCap, t('Coach')], [null, t('Study')], [null, t('Summary')]]} tryIt="summary">{t('A one-minute summary, a five-minute summary, or a complete one for each chapter.')}</Feature>
@@ -368,7 +368,7 @@ export default function ReadingIntelligencePage() {
             <Feature icon={Sparkles} title={t('Key concepts')} how={[[GraduationCap, t('Coach')], [null, t('Study')], [null, t('Key concepts')]]} tryIt="concepts">{t('The names, ideas and terms that matter in each chapter, in a sentence or two.')}</Feature>
             <Feature icon={Network} title={t('Knowledge maps')} how={[[GraduationCap, t('Coach')], [null, t('Study')], [null, t('Map')]]} tryIt="map">{t('See a chapter’s ideas, people and events as a map of how they connect; tap one to jump to it in the book.')}</Feature>
           </div>
-          <p className="mt-3 text-[11px] text-slate-500">{t('Open the coach with the cap icon in the reader. Signed-in readers get a number of free AI requests every day.')}</p>
+          <p className="mt-3 text-[11px] text-slate-500">{t('Open the coach with the cap icon in the reader. Signed-in readers get a number of free questions every day.')}</p>
         </Section>
 
         <Section id="focus" icon={Wind} eyebrow={t('Focus gym')} title={t('Train your attention, a few minutes a day')}

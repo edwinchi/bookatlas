@@ -322,5 +322,14 @@
   "Read chapter with device voice": "Lire le chapitre avec la voix de l’appareil",
   "Multimodal Ingest: Upload Files & Generate Complete Book": "Import multimodal : importer des fichiers et générer un livre complet",
   "Add New Category": "Ajouter une catégorie",
-  "File could not be read.": "Le fichier n’a pas pu être lu."
+  "File could not be read.": "Le fichier n’a pas pu être lu.",
+  "e.g. A fast-paced mystery in Amsterdam, or philosophical sci-fi about time…": "p. ex. Un mystère haletant à Amsterdam, ou de la science-fiction philosophique sur le temps…",
+  "Talk about books": "Parler de livres",
+  "Book trailer from your cover": "Bande-annonce à partir de votre couverture",
+  "Welcome to **BooksAtlas**! I am **{name}**, your {role}.": "Bienvenue sur **BooksAtlas** ! Je suis **{name}**, votre {role}.",
+  "Book chat": "Discussion sur les livres",
+  "BooksAtlas literary companion": "Compagnon littéraire BooksAtlas",
+  "AI-assisted replies; they can make mistakes.": "Réponses assistées par IA ; elles peuvent comporter des erreurs.",
+  "Looking up literary records, citations and awards…": "Recherche des références littéraires, citations et prix…",
+  "Studio voice preview (paid)": "Aperçu en voix de studio (payant)"
 }

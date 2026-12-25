@@ -182,11 +182,11 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
         const data = await res.json();
         setAiSummary(data.data);
       } else {
-        throw new Error(res.status === 401 ? 'Sign in to get the AI briefing.' : 'The AI briefing could not be made right now.');
+        throw new Error(res.status === 401 ? 'Sign in to get the book in 5 minutes.' : 'The AI briefing could not be made right now.');
       }
     } catch (e) {
       // Never invented text presented as AI analysis: say it failed and offer a retry.
-      setAiError(e instanceof Error && e.message.startsWith('Sign in') ? t('Sign in to get the AI briefing.') : t('The AI briefing could not be made right now. Please try again in a moment.'));
+      setAiError(e instanceof Error && e.message.startsWith('Sign in') ? t('Sign in to get the book in 5 minutes.') : t('The 5-minute summary could not be made right now. Please try again in a moment.'));
     } finally {
       setAiLoading(false);
     }
@@ -199,7 +199,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
     // Visitors stay on the book: the tab explains and offers sign-in (back to this book).
     if (!account) { setActiveTab('ai_summary'); return; }
     if (hasAiAccess || !onRequireAiAccess) openAiSummary();
-    else onRequireAiAccess(t('AI Executive Briefing'), t('Get an AI-generated 5-minute executive summary, key themes, and a dynamic story preview for this book.'), openAiSummary);
+    else onRequireAiAccess(t('The book in 5 minutes'), t('A 5-minute summary, the key themes and a short story preview of this book.'), openAiSummary);
   };
 
   // Generate dynamic custom story preview
@@ -546,7 +546,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
               <Tabs.Trigger value="overview" className="pb-2.5 px-3 -mb-px transition-colors cursor-pointer border-b-2 border-transparent flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-t-md data-[state=active]:border-indigo-600 data-[state=active]:text-indigo-600 data-[state=active]:font-bold">{t('Synopsis & Details')}</Tabs.Trigger>
               <Tabs.Trigger value="ai_summary" className="pb-2.5 px-3 -mb-px transition-colors cursor-pointer border-b-2 border-transparent flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-t-md data-[state=active]:border-indigo-600 data-[state=active]:text-indigo-600 data-[state=active]:font-bold">
                 <BrainCircuit className="w-4 h-4 text-indigo-600" />
-                <span>{t('AI Briefing & Key Insights')}</span>
+                <span>{t('The book in 5 minutes')}</span>
               </Tabs.Trigger>
               <Tabs.Trigger value="reviews" className="pb-2.5 px-3 -mb-px transition-colors cursor-pointer border-b-2 border-transparent flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-t-md data-[state=active]:border-indigo-600 data-[state=active]:text-indigo-600 data-[state=active]:font-bold">
                 <MessageSquare className="w-4 h-4" />
@@ -619,11 +619,11 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                 {!account ? (
                   <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 text-center space-y-3">
                     <Sparkles className="mx-auto h-6 w-6 text-indigo-600" aria-hidden />
-                    <p className="text-sm font-semibold text-slate-900">{t('An AI briefing of this book: summary, key themes and who it is for.')}</p>
+                    <p className="text-sm font-semibold text-slate-900">{t('This book in 5 minutes: summary, key themes and who it is for.')}</p>
                     <p className="text-xs text-slate-600">{t('Free with a BooksAtlas account. You come straight back to this book.')}</p>
                     <button type="button" onClick={() => requireSignIn('the AI briefing', `/books/${encodeURIComponent(book.id)}`)}
                       className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 cursor-pointer">
-                      {t('Sign in for the AI briefing')}
+                      {t('Sign in for the 5-minute summary')}
                     </button>
                   </div>
                 ) : aiError ? (
@@ -634,7 +634,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                 ) : aiLoading ? (
                   <div className="p-8 text-center space-y-3">
                     <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-                    <p className="text-xs font-semibold text-slate-600">{t('Gemini AI is analyzing narrative arcs and themes...')}</p>
+                    <p className="text-xs font-semibold text-slate-600">{t('Reading the book for its story and themes…')}</p>
                   </div>
                 ) : aiSummary ? (
                   <div className="space-y-5">
@@ -642,7 +642,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                     <div className="p-4.5 bg-indigo-50/80 border border-indigo-200 rounded-2xl space-y-2">
                       <div className="flex items-center gap-2 text-indigo-900 font-bold text-xs uppercase tracking-wider">
                         <Sparkles className="w-4 h-4 text-indigo-600" />
-                        <span>{t('AI Executive Summary')}</span>
+                        <span>{t('Summary')}</span>
                       </div>
                       <p className="text-sm text-slate-800 leading-relaxed font-medium">
                         {aiSummary.executiveSummary}
@@ -696,7 +696,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                         <div className="flex items-center gap-2">
                           <Wand2 className="w-4 h-4 text-amber-400" />
                           <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                            {t('Dynamic AI Story Preview Generator')}
+                            {t('Story preview')}
                           </h3>
                         </div>
                         <div className="flex gap-1">

@@ -63,7 +63,7 @@ export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<
           {!valid && <p className="pb-1.5 text-[11px] text-rose-700">{t('Enter a price between €2.49 and €999.')}</p>}
         </div>
       )}
-      {mode === 'addon' && <p className="text-[11px] text-slate-500">{t('Our suggestion: €2–5. Readers know this is an AI voice, so a small add-on sells better than studio audiobook prices. Readers can always listen with their own device’s voice for free; the natural voice is worth paying for because it keeps playing with the screen off and sounds the same everywhere.')}</p>}
+      {mode === 'addon' && <p className="text-[11px] text-slate-500">{t('Our suggestion: €2–5. Readers know this is a digital voice, so a small add-on sells better than studio audiobook prices. Readers can always listen with their own device’s voice for free; the natural voice is worth paying for because it keeps playing with the screen off and sounds the same everywhere.')}</p>}
       {mode === 'included' && <p className="text-[11px] text-slate-500">{t('Including it gives readers one more reason to buy the eBook.')}</p>}
       {mode === 'addon' && sale.audioPricedAt && <p className="text-[11px] text-slate-500">{t('Readers who bought the eBook before {date} keep the whole audiobook.', { date: lang === 'en' ? new Date(sale.audioPricedAt).toLocaleDateString() : formatDate(sale.audioPricedAt, { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>}
       {mode === 'addon' && !sale.audioPricedAt && <p className="text-[11px] text-slate-500">{t('Readers who already bought the eBook keep the whole audiobook.')}</p>}

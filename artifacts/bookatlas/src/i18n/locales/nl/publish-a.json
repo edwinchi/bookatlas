@@ -322,5 +322,11 @@
   "{remaining} AI requests left today.": "Vandaag nog {remaining} AI-verzoeken over.",
   "Your eBook passed our preparation checks. BooksAtlas reviews it before it goes on sale.": "Uw e-book heeft onze voorbereidende controles doorstaan. BooksAtlas beoordeelt het voordat het te koop gaat.",
   "Enter 0 for a free book, or a price from €1.99 to €999.": "Vul 0 in voor een gratis boek, of een prijs van € 1,99 tot € 999.",
-  "eBook price in euros, VAT included (0 = free, otherwise from €1.99)": "eBookprijs in euro, inclusief btw (0 = gratis, anders vanaf € 1,99)"
+  "eBook price in euros, VAT included (0 = free, otherwise from €1.99)": "eBookprijs in euro, inclusief btw (0 = gratis, anders vanaf € 1,99)",
+  "Checks one chapter for spelling, grammar, punctuation and typing errors. Your style and voice are left alone, and your book is not changed: make the fixes you agree with in your manuscript and upload it again. Each chapter counts once against your 40 checks a day.": "Controleert één hoofdstuk op spelling, grammatica, interpunctie en typfouten. Uw stijl en stem blijven ongemoeid en uw boek wordt niet gewijzigd: voer de verbeteringen waarmee u akkoord bent door in uw manuscript en upload het opnieuw. Elk hoofdstuk telt één keer mee voor uw 40 controles per dag.",
+  "{remaining} checks left today.": "Nog {remaining} controles vandaag.",
+  "Proofread": "Proeflezen",
+  "Suggestions are not available right now, so the details were taken from your book. Please check them.": "Suggesties zijn nu niet beschikbaar, dus de gegevens zijn uit uw boek gehaald. Controleer ze alstublieft.",
+  "Improving the details… You can already continue.": "De gegevens worden verbeterd… U kunt al verder.",
+  "A Word or PDF file is converted to EPUB on your device. To suggest the description, categories and keywords, the opening pages are sent to a writing assistant (see the privacy notice). Your cover is the first image in the file.": "Een Word- of pdf-bestand wordt op uw apparaat omgezet naar EPUB. Om de beschrijving, categorieën en trefwoorden voor te stellen, worden de eerste pagina’s naar een schrijfassistent gestuurd (zie de privacyverklaring). Uw omslag is de eerste afbeelding in het bestand."
 }

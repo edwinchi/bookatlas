@@ -24,7 +24,7 @@ const TABS = [
   { id: 'kdpPrint', label: tk('KDP print') },
   { id: 'lulu', label: 'Lulu' },
   { id: 'metadata', label: tk('Metadata') },
-  { id: 'proofread', label: tk('Proofread (AI)') },
+  { id: 'proofread', label: tk('Proofread') },
 ] as const;
 
 /** The Amazon KDP and Lulu readiness package for one submission: score, issues, chapter audit, checklists, metadata. */

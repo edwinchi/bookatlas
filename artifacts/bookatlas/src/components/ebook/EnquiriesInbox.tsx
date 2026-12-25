@@ -12,7 +12,7 @@ const LANGUAGE_NAMES: Record<string, string> = { en: tk('English'), nl: tk('Dutc
 
 const TOPIC: Record<string, string> = {
   start: tk('Start a book'), print: tk('Print-ready files (€99)'), premium: tk('Premium with cover (€249)'), ebook: tk('Sell my eBook'),
-  audiobook: tk('Audiobook'), question: tk('Question'), help: tk('Help'), copyright: tk('Copyright report'), translation: tk('Translate my book'), review: tk('Author review'),
+  audiobook: tk('Audiobook'), question: tk('Question'), help: tk('Help'), copyright: tk('Copyright report'), translation: tk('Translate my book'), review: tk('Author review'), launch: tk('Early access'),
 };
 
 /**
@@ -90,6 +90,7 @@ export function EnquiriesInbox() {
                 {e.tier && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t(e.tier === 'complete' ? 'Complete' : 'Standard')}</span>}
                 {e.bundle === 'nl-launch' && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">{t('Dutch launch bundle')}</span>}
                 {e.topic === 'review' && <span className={e.consent ? 'rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-900' : 'rounded-full bg-slate-100 px-2 py-0.5 text-slate-700'}>{e.consent ? t('May be published') : t('Not for publication')}</span>}
+                {e.launchTier && <span className="rounded-full bg-indigo-100 px-2 py-0.5 font-semibold text-indigo-900">{e.launchTier === 'gold' ? t('Gold · launch for you') : t('Silver · launch kit')}</span>}
                 {e.campaign && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{t('Campaign: {name}', { name: e.campaign })}</span>}
                 {e.trimSize && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{e.trimSize}</span>}
                 {e.paper && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{t('{paper} paper', { paper: e.paper })}</span>}

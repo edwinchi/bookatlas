@@ -203,7 +203,7 @@ function AuthPage({ signup = false }: { signup?: boolean }) {
     checkout: t('Sign in to continue to your saved cart. We will return you to review checkout; nothing will be purchased automatically.'),
     membership: t('Sign in to manage your membership.'),
     preferences: t('Sign in to manage your reading preferences.'),
-    ai: t('Sign in to continue to this AI service. BooksAtlas Plus membership is also required for personalized AI features.'),
+    ai: t('Sign in to continue. BooksAtlas Plus membership is also required for these reading tools.'),
     admin: t('Sign in with your administrator account. Reader accounts will be denied access to this private workspace.'),
   };
   const destination = readerReturnUrl(returnTo, window.location.origin, basePath);

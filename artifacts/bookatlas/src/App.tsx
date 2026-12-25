@@ -399,7 +399,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
     if (!hasAiAccess) {
       setAiAccessGate({
         featureTitle: tk('BooksAtlas Plus membership required'),
-        featureDescription: tk('Personalized AI features require an active membership. Signing in alone does not grant membership.'),
+        featureDescription: tk('These reading tools require an active membership. Signing in alone does not grant membership.'),
       });
       return;
     }
@@ -855,8 +855,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         onOpenArchitectureGuide={() => setIsArchitectureGuideOpen(true)}
         onOpenAIMatchmaker={() => requireAiAccess(tk('BooksAtlas Matchmaker'), tk('Personal book suggestions, matched to your mood and favourite themes.'), () => setIsAIMatchmakerOpen(true))}
         onOpenAIHub={() => requireAiAccess(tk('Reading Companion'), tk('Talk about books, hear them read aloud, and explore ideas with a companion that knows your taste.'), () => setIsAIHubOpen(true))}
-        onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Chat with our persona-driven AI literary companion.'), () => setIsChatOpen(true))}
-        onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Have a real-time spoken conversation with our AI voice companion.'), () => setIsVoiceOpen(true))}
+        onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Talk about books with your reading companion.'), () => setIsChatOpen(true))}
+        onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Talk out loud about books with your voice companion.'), () => setIsVoiceOpen(true))}
         onOpenVideo={() => setIsVideoOpen(true)}
         onOpenSearch={() => requireAiAccess(tk('Search Grounding Literary Radar'), tk('Get real-time bestseller trends and literary news grounded in live Google Search.'), () => setIsSearchOpen(true))}
         onOpenDocs={() => setIsDocsOpen(true)}
@@ -896,8 +896,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
               onPreviewBook={handleReadSample}
               onReturnToStore={() => setActiveTab('store')}
               onOpenAIHub={() => requireAiAccess(tk('Reading Companion'), tk('Talk about books, hear them read aloud, and explore ideas with a companion that knows your taste.'), () => setIsAIHubOpen(true))}
-              onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Chat with our persona-driven AI literary companion.'), () => setIsChatOpen(true))}
-              onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Have a real-time spoken conversation with our AI voice companion.'), () => setIsVoiceOpen(true))}
+              onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Talk about books with your reading companion.'), () => setIsChatOpen(true))}
+              onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Talk out loud about books with your voice companion.'), () => setIsVoiceOpen(true))}
               onOpenVideo={() => setIsVideoOpen(true)}
               onOpenSearch={() => requireAiAccess(tk('Search Grounding Literary Radar'), tk('Get real-time bestseller trends and literary news grounded in live Google Search.'), () => setIsSearchOpen(true))}
               onOpenDocs={() => setIsDocsOpen(true)}
@@ -1403,7 +1403,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
           newBookEmails={async () => { await readerApi.setNewBookEmails(true); }}
           onEmailPreferences={() => { setUnsubTargetEmail(registeredUser?.email || ''); setIsUnsubscribeModalOpen(true); }}
           sections={[
-            { title: t('About BooksAtlas'), note: t('The premier eBook Store and in-browser eReader by Atlantean Globals Services, registered in the Netherlands. Discover curated eBooks, Audiobooks, and AI reading companions.'), links: [] },
+            { title: t('About BooksAtlas'), note: t('The eBook store and in-browser reader by Atlantean Globals Services, registered in the Netherlands. Discover eBooks and audiobooks chosen with care, from independent authors and timeless classics.'), links: [] },
             { title: t('Store & Formats'), links: [
               { label: t('All eBooks'), onSelect: () => setActiveTab('store') },
               { label: t('Audiobooks'), onSelect: () => setActiveTab('audiobooks') },
@@ -1413,7 +1413,6 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
             { title: t('Reading Experience'), links: [
               { label: t('BooksAtlas Matchmaker'), accent: <Sparkles className="h-4 w-4 text-purple-400" aria-hidden />, onSelect: () => requireAiAccess(tk('BooksAtlas Matchmaker'), tk('Personal book suggestions, matched to your mood and favourite themes.'), () => setIsAIMatchmakerOpen(true)) },
               { label: t('My Bookshelf & Reading Progress'), onSelect: () => setActiveTab('library') },
-              { label: t('BooksAtlas Architecture Blueprint'), onSelect: () => setIsArchitectureGuideOpen(true) },
             ] },
             { title: t('Buying on BooksAtlas'), note: t('Your book opens in the BooksAtlas reader right after payment. Prices include VAT. Payments are handled by Stripe.'), links: [
               { label: t('Read our refund policy'), href: `${import.meta.env.BASE_URL}refunds`, accent: <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden /> },
@@ -1424,7 +1423,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
           <div className="space-y-3">
             <img src={`${import.meta.env.BASE_URL}logo-96.webp`} srcSet={`${import.meta.env.BASE_URL}logo-96.webp 1x, ${import.meta.env.BASE_URL}logo-192.webp 2x`} alt="BooksAtlas" width={344} height={96} loading="lazy" className="h-12 w-auto drop-shadow-[0_0_10px_rgba(250,204,21,0.45)]" />
             <p className="text-slate-400 leading-relaxed text-[11px]">
-              {t('The premier eBook Store and in-browser eReader by Atlantean Globals Services, registered in the Netherlands. Discover curated eBooks, Audiobooks, and AI reading companions.')}
+              {t('The eBook store and in-browser reader by Atlantean Globals Services, registered in the Netherlands. Discover eBooks and audiobooks chosen with care, from independent authors and timeless classics.')}
             </p>
           </div>
 
@@ -1443,7 +1442,6 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
             <ul className="space-y-0.5 [&>li>button]:min-h-6">
               <li><button onClick={() => requireAiAccess(tk('BooksAtlas Matchmaker'), tk('Personal book suggestions, matched to your mood and favourite themes.'), () => setIsAIMatchmakerOpen(true))} className="hover:text-white cursor-pointer flex items-center gap-1"><Sparkles className="w-3 h-3 text-purple-400" /> {t('BooksAtlas Matchmaker')}</button></li>
               <li><button onClick={() => setActiveTab('library')} className="hover:text-white cursor-pointer">{t('My Bookshelf & Reading Progress')}</button></li>
-              <li><button onClick={() => setIsArchitectureGuideOpen(true)} className="hover:text-amber-400 cursor-pointer font-semibold">{t('BooksAtlas Architecture Blueprint')}</button></li>
             </ul>
           </div>
 
@@ -1626,8 +1624,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         <AIStudioHub
           isOpen={isAIHubOpen}
           onClose={() => setIsAIHubOpen(false)}
-          onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Chat with our persona-driven AI literary companion.'), () => setIsChatOpen(true))}
-          onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Have a real-time spoken conversation with our AI voice companion.'), () => setIsVoiceOpen(true))}
+          onOpenChat={() => requireAiAccess(tk('Interactive Literary Assistant'), tk('Talk about books with your reading companion.'), () => setIsChatOpen(true))}
+          onOpenVoice={() => requireAiAccess(tk('Live Voice Companion'), tk('Talk out loud about books with your voice companion.'), () => setIsVoiceOpen(true))}
           onOpenVideo={() => setIsVideoOpen(true)}
           onOpenSearch={() => requireAiAccess(tk('Search Grounding Literary Radar'), tk('Get real-time bestseller trends and literary news grounded in live Google Search.'), () => setIsSearchOpen(true))}
           onOpenDocs={() => setIsDocsOpen(true)}

@@ -117,7 +117,7 @@ export function GeminiChatbotModal({
       role: 'model',
       // Three paragraphs, each translated whole.
       content: [
-        t('Welcome to the **BooksAtlas AI Literary Studio**! I am **{name}**, your {role}.', { name: PERSONAS[0].name, role: t(PERSONAS[0].roleTitle) }),
+        t('Welcome to **BooksAtlas**! I am **{name}**, your {role}.', { name: PERSONAS[0].name, role: t(PERSONAS[0].roleTitle) }),
         t('Whether you seek deep literary analysis with **gemini-3.1-pro-preview**, balanced European recommendations with **gemini-3.5-flash**, or rapid executive summaries with **gemini-3.1-flash-lite**, I am here to guide your reading journey.'),
         t('What would you like to explore today?'),
       ].join(' \n\n'),
@@ -231,7 +231,7 @@ export function GeminiChatbotModal({
   };
 
   return (
-    <AppModal onClose={onClose} label={t('Gemini chat')} overlayClassName="z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <AppModal onClose={onClose} label={t('Book chat')} overlayClassName="z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white text-slate-900 w-full max-w-5xl h-[90vh] max-h-[860px] rounded-2xl shadow-2xl flex flex-col border border-slate-200 overflow-hidden">
         
         {/* Modal Top Navigation */}
@@ -243,14 +243,14 @@ export function GeminiChatbotModal({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
-                  {t('BooksAtlas Gemini AI Literary Companion')}
+                  {t('BooksAtlas literary companion')}
                 </h2>
                 <span className="bg-indigo-500/20 text-indigo-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-400/30 flex items-center gap-1">
                   <Sparkles className="w-2.5 h-2.5" /> {t('Multi-Turn')}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                {t('Powered by Google Gemini Models: 3.1 Pro Preview, 3.5 Flash & 3.1 Flash Lite')}
+                {t('AI-assisted replies; they can make mistakes.')}
               </p>
             </div>
           </div>

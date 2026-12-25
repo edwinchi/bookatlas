@@ -176,5 +176,6 @@
   "“{text}”": "« {text} »",
   "post topic::About": "Sujet",
   "{chapter}: {excerpt}": "{chapter} : {excerpt}",
-  "Language": "Langue"
+  "Language": "Langue",
+  "{count} questions left today": "Encore {count} questions aujourd’hui"
 }
