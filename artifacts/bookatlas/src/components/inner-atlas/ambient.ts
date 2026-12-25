@@ -1,6 +1,6 @@
 /**
- * Background sound for Inner Atlas (owner request 2026-12-25), made in the browser with the Web Audio API: soft brown
- * noise, a pure sine tone (174 to 963 Hz), or a theta binaural beat. Offered as ambience only: no health effect is claimed.
+ * Background sound for Inner Atlas (owner request 2026-12-25), computed on the device: soft brown noise, pure sine
+ * tones (111 to 1111 Hz) and two binaural beats. Offered as ambience only: no health effect is claimed.
  */
 /**
  * The pure tones on offer (owner request 2026-12-25): the solfeggio set and 432 Hz. Whole numbers of hertz, so one
@@ -23,23 +23,26 @@ export function loopSeconds(...hz: number[]) {
   return 100;
 }
 
-type Ctx = { ctx: AudioContext; gain: GainNode; source: AudioScheduledSourceNode };
-let current: Ctx | null = null;
+/** The sample rate the tones are made at; well above twice the highest tone (1111 Hz). */
+export const RATE = 48_000;
 
-/** Two seconds of brown noise (a random walk, low and rumbling), looped. */
-function brownNoise(ctx: AudioContext) {
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
+/** Samples of a pure tone: sin(2π·f·t) for each sample, nothing added. */
+export function toneSamples(hz: number, rate: number, seconds: number) {
+  const n = Math.round(rate * seconds);
+  const data = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) data[i] = Math.sin((2 * Math.PI * hz * i) / rate);
+  return data;
+}
+
+/** Two seconds of brown noise (a random walk, low and rumbling), to loop. */
+function brownSamples(rate: number) {
+  const data = new Float32Array(rate * 2);
   let last = 0;
   for (let i = 0; i < data.length; i += 1) {
-    const white = Math.random() * 2 - 1;
-    last = (last + 0.02 * white) / 1.02;
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
     data[i] = last * 3.5;
   }
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  src.loop = true;
-  return src;
+  return data;
 }
 
 /**
@@ -81,38 +84,119 @@ export function binauralBeat(ctx: BaseAudioContext, leftHz: number, rightHz: num
   return src;
 }
 
+/** The channels of a sound, long enough to loop without a seam (10 s holds whole cycles of every tone and beat). */
+export function soundSamples(id: Exclude<SoundId, 'off'>, rate = RATE, seconds = 10): Float32Array[] {
+  if (id === 'brown') return [brownSamples(rate)];
+  if (id === 'theta' || id === 'schumann') {
+    const b = id === 'theta' ? THETA : SCHUMANN;
+    return [toneSamples(b.left, rate, seconds), toneSamples(b.right, rate, seconds)];
+  }
+  return [toneSamples(ALL_TONE_HZ[id], rate, seconds)];
+}
+
+/**
+ * A WAV file of the given channels: 32-bit float (exactly the computed samples; browsers play it) or 24-bit PCM (for
+ * music players; its rounding sits about 146 dB below the tone).
+ */
+export function wavBytes(channels: Float32Array[], rate: number, format: 'float32' | 'pcm24'): Uint8Array<ArrayBuffer> {
+  const ch = channels.length;
+  const frames = channels[0]!.length;
+  const bytes = format === 'float32' ? 4 : 3;
+  const dataSize = frames * ch * bytes;
+  const buf = new ArrayBuffer(44 + dataSize);
+  const v = new DataView(buf);
+  const text = (o: number, t: string) => { for (let i = 0; i < t.length; i += 1) v.setUint8(o + i, t.charCodeAt(i)); };
+  text(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); text(8, 'WAVE');
+  text(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, format === 'float32' ? 3 : 1, true); v.setUint16(22, ch, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * ch * bytes, true); v.setUint16(32, ch * bytes, true); v.setUint16(34, bytes * 8, true);
+  text(36, 'data'); v.setUint32(40, dataSize, true);
+  let o = 44;
+  for (let i = 0; i < frames; i += 1) {
+    for (let c = 0; c < ch; c += 1) {
+      const x = Math.max(-1, Math.min(1, channels[c]![i]!));
+      if (format === 'float32') { v.setFloat32(o, x, true); o += 4; }
+      else { const q = Math.round(x * 8_388_607); v.setUint8(o, q & 0xff); v.setUint8(o + 1, (q >> 8) & 0xff); v.setUint8(o + 2, (q >> 16) & 0xff); o += 3; }
+    }
+  }
+  return new Uint8Array(buf);
+}
+
+/** The name of a sound, for the lock screen and for downloaded files. */
+export const soundName = (id: Exclude<SoundId, 'off'>) =>
+  id === 'brown' ? 'Brown noise' : id === 'theta' ? 'Theta beat 6 Hz (200-206 Hz)' : id === 'schumann' ? 'Schumann beat 7.8 Hz (200-207.8 Hz)' : `${ALL_TONE_HZ[id]} Hz pure tone`;
+
+/**
+ * Playback through an ordinary audio element rather than Web Audio, so phones keep playing with the screen locked or
+ * the browser in the background, with play and pause on the lock screen (Media Session). Owner request 2026-12-25.
+ */
+type Player = { audio: HTMLAudioElement; url: string; id: SoundId; fade: number | null };
+let player: Player | null = null;
+/**
+ * How loud each sound is made: tones are far louder than noise at the same level, so they are made softer. The level is
+ * built into the samples (iPhones ignore a page's volume setting); scaling a sine leaves it just as pure.
+ */
+const baseLevel = (id: SoundId) => (id === 'brown' ? 0.6 : 0.08);
+const scaled = (channels: Float32Array[], k: number) => channels.map((c) => c.map((x) => x * k));
+const level = (_id: SoundId, volume: number) => Math.max(0, Math.min(1, volume));
+
+function fadeTo(p: Player, target: number, ms: number, done?: () => void) {
+  if (p.fade) window.clearInterval(p.fade);
+  const from = p.audio.volume, steps = Math.max(1, Math.round(ms / 50));
+  let k = 0;
+  p.fade = window.setInterval(() => {
+    k += 1;
+    p.audio.volume = Math.max(0, Math.min(1, from + ((target - from) * k) / steps));
+    if (k >= steps) { window.clearInterval(p.fade!); p.fade = null; done?.(); }
+  }, 50);
+}
+
 export function stopSound() {
-  if (!current) return;
-  const { ctx, gain, source } = current;
-  current = null;
-  try {
-    gain.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
-    setTimeout(() => { try { source.stop(); void ctx.close(); } catch { /* already stopped */ } }, 600);
-  } catch { /* already closed */ }
+  if (!player) return;
+  const p = player;
+  player = null;
+  fadeTo(p, 0, 500, () => { p.audio.pause(); URL.revokeObjectURL(p.url); });
+  try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none'; } catch { /* not supported */ }
 }
 
 /** Starts a sound at a volume from 0 to 1, fading in; replaces any sound already playing. */
 export function playSound(id: SoundId, volume: number) {
   stopSound();
   if (id === 'off' || typeof window === 'undefined') return;
-  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AC) return;
-  const ctx = new AC();
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  gain.connect(ctx.destination);
-
-  const source: AudioScheduledSourceNode = id === 'brown' ? brownNoise(ctx) : id === 'theta' ? binauralBeat(ctx, THETA.left, THETA.right)
-    : id === 'schumann' ? binauralBeat(ctx, SCHUMANN.left, SCHUMANN.right) : pureTone(ctx, ALL_TONE_HZ[id as ToneId]);
-  source.connect(gain);
-  source.start();
-  // Tones are much louder than noise at the same gain, so they are kept softer.
-  gain.gain.setTargetAtTime(level(id, volume), ctx.currentTime, 0.4);
-  current = { ctx, gain, source };
+  const url = URL.createObjectURL(new Blob([wavBytes(scaled(soundSamples(id), baseLevel(id)), RATE, 'float32')], { type: 'audio/wav' }));
+  const audio = new Audio(url);
+  audio.loop = true;
+  audio.volume = 0;
+  const p: Player = { audio, url, id, fade: null };
+  player = p;
+  void audio.play().then(() => fadeTo(p, level(id, volume), 1200)).catch(() => undefined);
+  try {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: soundName(id), artist: 'Inner Atlas · BooksAtlas' });
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); navigator.mediaSession.playbackState = 'paused'; });
+      navigator.mediaSession.setActionHandler('play', () => { void audio.play(); navigator.mediaSession.playbackState = 'playing'; });
+      navigator.mediaSession.setActionHandler('stop', () => stopSound());
+    }
+  } catch { /* lock-screen controls are optional */ }
 }
 
-const level = (id: SoundId, volume: number) => Math.max(0, Math.min(1, volume)) * (id === 'brown' ? 0.6 : 0.08);
-
 export function setSoundVolume(id: SoundId, volume: number) {
-  if (current) current.gain.gain.setTargetAtTime(level(id, volume), current.ctx.currentTime, 0.1);
+  if (player && player.id === id) player.audio.volume = level(id, volume);
+}
+
+/**
+ * A one-minute 24-bit WAV to keep and play in any music player, with no browser at all. One minute holds whole cycles
+ * of every tone and beat, so a player set to repeat loops it without a click. Brown noise is not offered (it is random).
+ */
+export function downloadSound(id: Exclude<SoundId, 'off' | 'brown'>) {
+  const rate = 44_100;
+  // At a quarter of full scale (-12 dB), so it never starts loud in a music player.
+  const blob = new Blob([wavBytes(scaled(soundSamples(id, rate, 60), 0.25), rate, 'pcm24')], { type: 'audio/wav' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Inner Atlas - ${soundName(id)}.wav`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }

@@ -49,3 +49,29 @@ test('the theta beat is a pure 200 Hz tone left and 206 Hz right (a 6 Hz beat), 
     assert.ok(worst < 1e-6);
   }
 });
+
+test('WAV files: the header is right, float32 keeps the samples exactly, 24-bit rounds them by at most one step', async () => {
+  const { soundSamples, wavBytes, toneSamples } = await import('./ambient');
+  const x = toneSamples(528, 48_000, 1);
+  for (const [format, bytes] of [['float32', 4], ['pcm24', 3]] as const) {
+    const w = wavBytes([x], 48_000, format);
+    const v = new DataView(w.buffer);
+    const text = (o: number) => String.fromCharCode(...w.slice(o, o + 4));
+    assert.deepEqual([text(0), text(8), text(12), text(36)], ['RIFF', 'WAVE', 'fmt ', 'data']);
+    assert.equal(v.getUint16(20, true), format === 'float32' ? 3 : 1);
+    assert.equal(v.getUint32(24, true), 48_000);
+    assert.equal(v.getUint32(40, true), x.length * bytes);
+    let worst = 0;
+    for (let i = 0; i < x.length; i += 1) {
+      const got = format === 'float32' ? v.getFloat32(44 + i * 4, true) : (((w[44 + i * 3]! | (w[45 + i * 3]! << 8) | (w[46 + i * 3]! << 16)) << 8) >> 8) / 8_388_607;
+      worst = Math.max(worst, Math.abs(got - x[i]!));
+    }
+    assert.ok(worst <= (format === 'float32' ? 0 : 1 / 8_388_607 + 1e-12), `${format}: ${worst}`);
+  }
+  // Ten seconds (playback) and one minute (download) hold whole cycles of every tone and both beats.
+  for (const id of ['136.1', 'schumann', 'theta', '1111'] as const) {
+    for (const seconds of [10, 60]) {
+      for (const c of soundSamples(id, 44_100, seconds)) assert.equal(c.length, 44_100 * seconds);
+    }
+  }
+});

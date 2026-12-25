@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as ToggleGroup from '@radix-ui/react-toggle-group';
-import { Pause, Play } from 'lucide-react';
-import { ALL_TONE_HZ, MORE_TONE_HZ, TONE_HZ, playSound, stopSound, type SoundId, type ToneId } from './ambient';
+import { Download, Pause, Play } from 'lucide-react';
+import { ALL_TONE_HZ, MORE_TONE_HZ, TONE_HZ, downloadSound, playSound, stopSound, type SoundId, type ToneId } from './ambient';
 
 type Choice = ToneId | 'theta' | 'schumann';
 const BEATS: { id: 'theta' | 'schumann'; hz: number; label: string }[] = [
@@ -124,9 +124,15 @@ export function FlowerOfLife({ sound, setSound, volume, dark, meaning }: {
           ))}
         </ToggleGroup.Root>
         <p className={`mt-2 text-[11px] ${muted}`}>{t('Beats need headphones: each ear hears its own pure tone, and the beat forms between them. Never use them while driving.')}</p>
-        <button type="button" onClick={toggle} data-testid="flower-play" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300 cursor-pointer">
-          {playing ? <><Pause className="h-4 w-4" aria-hidden />{t('Stop the tone')}</> : <><Play className="h-4 w-4" aria-hidden />{t('Play {hz} Hz', { hz })}</>}
-        </button>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={toggle} data-testid="flower-play" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300 cursor-pointer">
+            {playing ? <><Pause className="h-4 w-4" aria-hidden />{t('Stop the tone')}</> : <><Play className="h-4 w-4" aria-hidden />{t('Play {hz} Hz', { hz })}</>}
+          </button>
+          <button type="button" onClick={() => downloadSound(chosen)} data-testid="flower-download" className={`inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold ring-1 cursor-pointer ${dark ? 'bg-white/5 text-slate-200 ring-white/15' : 'bg-white text-slate-700 ring-slate-300'}`}>
+            <Download className="h-4 w-4" aria-hidden />{t('Download (1 minute)')}
+          </button>
+        </div>
+        <p className={`mt-2 text-xs ${muted}`}>{t('It keeps playing with your screen locked or the browser in the background. To play it with no browser at all, download it: a one-minute 24-bit WAV that loops without a click when your music player is set to repeat.')}</p>
         <p className={`mt-3 text-[11px] ${muted}`}>{t('For atmosphere only; we make no health claims for any sound.')}</p>
       </div>
     </section>
