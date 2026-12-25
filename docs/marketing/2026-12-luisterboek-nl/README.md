@@ -27,6 +27,7 @@ For a second campaign (Belgium, another message), change only `utm_campaign`, fo
 | `story-uw-boek-als-luisterboek-1080x1920.png` | Stories and Reels |
 | `feed-3-lanceerbundel-129-1080x1080.png` | Feed, Dutch launch bundle (version D) |
 | `link-1200x628.png` | Link ads and right column |
+| `feed-4-marketitnow-vakmensen-1080x1080.png` | Version E: MarketitNow free listing for tradespeople (own ad set) |
 
 ## Ad texts (formal "u")
 
@@ -56,6 +57,29 @@ For a second campaign (Belgium, another message), change only `utm_campaign`, fo
 
 Be open about the voice: the Dutch voice has a Flemish accent. Version A can add "met een natuurlijke Vlaamse stem" for
 a Belgian audience; for the Netherlands, let people hear it on the site before they ask.
+
+
+## Version E: MarketitNow for tradespeople (cross-promotion)
+
+A separate ad in the same campaign, in its own ad set: an ad has one link, and plumbers and carpenters are a different
+audience from authors. MarketitNow speaks informally ("je").
+
+Link:
+
+```
+https://marketitnow.net/list-your-service?utm_source=meta&utm_medium=paid_social&utm_campaign=vakmensen-nl
+```
+
+- Image: `feed-4-marketitnow-vakmensen-1080x1080.png`
+- Primary text: Ben je loodgieter, timmerman, elektricien of klusjesman? Zet je dienst gratis op MarketitNow. Klanten in je buurt vinden je en bellen of appen je direct, zonder commissie op je klussen.
+- Headline: Gratis gevonden worden door klanten in je buurt
+- Description: Vijf korte vragen, dan zetten wij je vermelding op.
+- Button: Aanmelden
+- Audience: Netherlands and Flanders, 25–65, interests around trades and small business (zzp, bouw, installatietechniek,
+  klussen). Exclude the author audiences of versions A–D.
+- Budget: start at €5 a day next to the audiobook ads; keep it if sign-ups come in.
+- Measuring: sign-ups appear under Trade sign-ups on marketitnow.net/admin/partners (the form does not record the ad
+  campaign yet; Meta shows the clicks).
 
 ## Audience and budget (suggested)
 
