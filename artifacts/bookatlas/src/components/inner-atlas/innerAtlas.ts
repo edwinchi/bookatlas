@@ -3,6 +3,7 @@
  * Everything is saved on this device (localStorage); account sync is phase 2.
  */
 import { TIERS, type DeckId, type Tier } from './decks';
+import type { ScriptId } from './decks/scripts';
 
 export const STATES = ['grounded', 'tense', 'scattered', 'flow'] as const;
 export type MindState = (typeof STATES)[number];
@@ -32,7 +33,7 @@ export interface Rating { day: string; id: string; tier: Tier; score: number }
 export interface Entry { day: string; kind: 'action' | 'reflection' | 'win' | 'own'; text: string; id: string }
 /** The reader's own statements form one more deck, next to the built-in ones. */
 export const OWN_DECK = 'mine' as const;
-export type DeckChoice = DeckId | typeof OWN_DECK;
+export type DeckChoice = DeckId | typeof OWN_DECK | ScriptId;
 export interface Saved {
   deck: DeckChoice;
   repeat: number;

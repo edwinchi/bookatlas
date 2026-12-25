@@ -10,7 +10,13 @@ import { useAccount } from '../../auth/AuthContext';
 import { EbookApiError, useEbookApi, type InnerAtlasAccess, type ReadingStats } from '../ebook/ebookApi';
 import { PaywallScreen, PlusBar, SignInScreen } from './PlusScreens';
 import { PrintCards } from './PrintCards';
-import { TONE_HZ, playSound, setSoundVolume, stopSound, type SoundId, type ToneId } from './ambient';
+import { questionsOf, type AskMode } from './decks/questions';
+import { SCRIPTS, SCRIPT_LANG_LABEL, SCRIPT_VOICE_LANG, scriptById, scriptLines, type ScriptLang } from './decks/scripts';
+import { ScriptPlayer } from './ScriptPlayer';
+import { FlowerOfLife } from './FlowerOfLife';
+import * as Tabs from '@radix-ui/react-tabs';
+import type { DeckId } from './decks';
+import { ALL_TONE_HZ, TONE_HZ, playSound, setSoundVolume, stopSound, type SoundId, type ToneId } from './ambient';
 import { phaseAt, practiceById, scaleFor, cycleSeconds } from '../reading/breathing';
 import { useT } from '../../i18n';
 import { tk } from '../../i18n/core';
@@ -19,7 +25,7 @@ const STATE_LABEL: Record<MindState, string> = { grounded: tk('Grounded'), tense
 const BREATHS: { id: BreathId; label: string }[] = [{ id: 'box', label: tk('Box breathing') }, { id: '478', label: tk('4-7-8 relaxing breath') }, { id: 'long-out', label: tk('The long out-breath') }];
 const SOUNDS: { id: SoundId; label: string }[] = [{ id: 'off', label: tk('Silence') }, { id: 'brown', label: tk('Soft brown noise') }, { id: 'theta', label: tk('Theta beat for drifting off') }];
 /** Pure tones, low to high (ambient.ts). */
-const TONES = (Object.keys(TONE_HZ) as ToneId[]).sort((a, b) => TONE_HZ[a] - TONE_HZ[b]);
+const TONES = (Object.keys(TONE_HZ) as ToneId[]).sort((a, b) => ALL_TONE_HZ[a] - ALL_TONE_HZ[b]);
 /**
  * What each tone is traditionally linked with (the solfeggio tradition; 432 Hz from the "natural tuning" tradition).
  * Shown as tradition, never as an effect: there is no scientific evidence for these meanings.
@@ -28,6 +34,9 @@ const TONE_MEANING: Record<ToneId, string> = {
   '174': tk('Grounding and comfort'), '285': tk('Renewal'), '396': tk('Letting go of fear and guilt'), '417': tk('Change and fresh starts'),
   '432': tk('Calm, natural tuning'), '528': tk('Love and transformation'), '639': tk('Connection and relationships'),
   '741': tk('Clarity and self-expression'), '852': tk('Intuition'), '963': tk('Higher awareness and oneness'),
+  '111': tk('Renewal and new beginnings'), '136.1': tk('Om, the tone of the Earth’s year'), '144': tk('Harmony'), '222': tk('Balance and partnership'),
+  '256': tk('The note C, a clear foundation'), '333': tk('Courage and growth'), '444': tk('Protection and grounding'), '555': tk('Change and freedom'),
+  '777': tk('Luck and good fortune'), '888': tk('Abundance and prosperity'), '999': tk('Completion and letting go'), '1111': tk('Alignment and new chances'),
 };
 const VOICE_LANG = { en: 'en-GB', nl: 'nl-NL', fr: 'fr-FR' } as const;
 
@@ -149,20 +158,34 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
 
   const deck = saved.deck;
   // "My own": the reader's own statements, one version each (no Belief Bridge tiers).
+  const [tab, setTab] = useState<'affirm' | 'flower'>('affirm');
   const mine = deck === OWN_DECK;
+  // Afformations: the deck as "How did I…" or "Why did…" questions instead of statements; remembered on this device.
+  const [mode, setModeState] = useState<'statement' | AskMode>(() => {
+    try { const m = localStorage.getItem('bookatlas:inner-atlas:mode'); return m === 'how' || m === 'why' ? m : 'statement'; } catch { return 'statement'; }
+  });
+  const setMode = (m: 'statement' | AskMode) => { setModeState(m); setIndex(0); try { localStorage.setItem('bookatlas:inner-atlas:mode', m); } catch { /* storage blocked */ } };
+  // Script decks (ancestral sovereignty, wealth, bedtime for children): read in order, one version per line.
+  const script = scriptById(deck);
+  const [scriptLang, setScriptLang] = useState<ScriptLang | null>(null);
+  const scriptText = script ? scriptLines(script, scriptLang, lang) : null;
+  const asking = mode !== 'statement' && !script;
+  const questions = asking ? questionsOf(deck as DeckId | typeof OWN_DECK, mode as AskMode, lang) : null;
+  const [answer, setAnswer] = useState('');
   const own = useMemo(() => ownStatements(saved.entries), [saved.entries]);
-  const builtIn = deck === OWN_DECK ? null : statementsOf(deck, lang);
-  const total = Math.max(1, builtIn ? builtIn.length : own.length);
+  const builtIn = deck === OWN_DECK || script ? null : statementsOf(deck as DeckId, lang);
+  const total = Math.max(1, questions ? questions.length : scriptText ? scriptText.lines.length : builtIn ? builtIn.length : own.length);
   const i = Math.min(index, total - 1);
-  const id = builtIn ? statementId(deck as Exclude<DeckChoice, typeof OWN_DECK>, i) : own[i] ? ownId(own[i]!) : `${OWN_DECK}:0`;
-  const tier: Tier = mine ? 'grounded' : saved.levels[id] ?? 'grounded';
-  const text = builtIn ? builtIn[i]![tier] : own[i]?.text ?? '';
-  const next = mine ? null : readyFor(saved.ratings, id, tier);
+  const id = builtIn ? statementId(deck as DeckId, i) : script ? `${deck}:${i}` : own[i] ? ownId(own[i]!) : `${OWN_DECK}:0`;
+  const tier: Tier = mine || script ? 'grounded' : saved.levels[id] ?? 'grounded';
+  const text = questions ? questions[i] ?? '' : scriptText ? scriptText.lines[i] ?? '' : builtIn ? builtIn[i]![tier] : own[i]?.text ?? '';
+  const next = mine || asking || script ? null : readyFor(saved.ratings, id, tier);
+  const voiceLang = scriptText ? SCRIPT_VOICE_LANG[scriptText.lang] : VOICE_LANG[lang as keyof typeof VOICE_LANG] ?? 'en-GB';
   // Printable cards: the reader's own statements, or this deck at the tier each statement has reached.
-  const printable = builtIn
-    ? builtIn.map((st, k) => st[saved.levels[statementId(deck as Exclude<DeckChoice, typeof OWN_DECK>, k)] ?? 'grounded'])
+  const printable = questions ? questions : scriptText ? scriptText.lines : builtIn
+    ? builtIn.map((st, k) => st[saved.levels[statementId(deck as DeckId, k)] ?? 'grounded'])
     : own.map((e) => e.text);
-  const deckLabel = mine ? t('My own') : t(DECKS.find((d) => d.id === deck)?.name ?? deck);
+  const deckLabel = script ? t(script.name) : mine ? t('My own') : t(DECKS.find((d) => d.id === deck)?.name ?? deck);
   const [ownDraft, setOwnDraft] = useState('');
   const [ownMsg, setOwnMsg] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -179,15 +202,15 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
 
   useEffect(() => () => { stopSound(); window.speechSynthesis?.cancel(); }, []);
   // A new statement starts a fresh count.
-  useEffect(() => { stopSpeaking(); setCount(0); }, [id, tier]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { stopSpeaking(); setCount(0); }, [id, tier, text]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const checkIn = (s: MindState, e: number) => {
     setState(s); setEnergy(e);
     const sug = suggestion(s, e);
     setBreath(sug.breath);
     const d = sug.deck ?? deck;
-    if (d === OWN_DECK) return;
-    const sid = statementId(d, d === deck ? i : 0);
+    if (d === OWN_DECK || scriptById(d)) return;
+    const sid = statementId(d as DeckId, d === deck ? i : 0);
     const reached = saved.levels[sid] ?? 'grounded';
     // Never pushes past the tier a statement has earned; tense or tired readers drop back to the grounded truth.
     const want = TIERS.indexOf(sug.tier) < TIERS.indexOf(reached) ? sug.tier : reached;
@@ -221,7 +244,7 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
       if (run.current !== myRun) return;
       if (n >= saved.repeat) { setSpeaking(false); return; }
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = VOICE_LANG[lang as keyof typeof VOICE_LANG] ?? 'en-GB';
+      u.lang = voiceLang;
       // With the theta beat on, statements are read slower and softer, with longer pauses between repeats.
       const drift = sound === 'theta';
       u.rate = drift ? 0.75 : 0.9;
@@ -257,6 +280,17 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
         </header>
         {access && <PlusBar access={access} onChange={onAccess} dark={dark} />}
 
+        <Tabs.Root value={tab} onValueChange={(v) => setTab(v as 'affirm' | 'flower')}>
+          <Tabs.List aria-label={t('Inner Atlas')} className={`mt-5 inline-flex rounded-full p-1 ring-1 ${dark ? 'ring-white/15' : 'ring-slate-300'}`}>
+            <Tabs.Trigger value="affirm" data-testid="tab-affirm" className={`rounded-full px-4 py-1.5 text-sm font-bold cursor-pointer ${dark ? 'text-slate-200' : 'text-slate-700'} data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950`}>{t('Affirmations')}</Tabs.Trigger>
+            <Tabs.Trigger value="flower" data-testid="tab-flower" className={`rounded-full px-4 py-1.5 text-sm font-bold cursor-pointer ${dark ? 'text-slate-200' : 'text-slate-700'} data-[state=active]:bg-amber-400 data-[state=active]:text-slate-950`}>{t('Flower of Life')}</Tabs.Trigger>
+          </Tabs.List>
+          <Tabs.Content value="flower">
+            <FlowerOfLife sound={sound} setSound={setSound} volume={volume} dark={dark} meaning={(id) => t(TONE_MEANING[id])} />
+          </Tabs.Content>
+        </Tabs.Root>
+
+        {tab === 'affirm' && <>
         {/* Check-in */}
         <section aria-label={t('How are you right now?')} className={`mt-6 grid gap-4 rounded-2xl p-4 ring-1 sm:grid-cols-[1fr_16rem] sm:items-center ${card}`}>
           <div>
@@ -277,16 +311,25 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
         {/* Decks */}
         <ToggleGroup.Root type="single" value={deck} onValueChange={(v) => { if (v) { setIndex(0); setOwnMsg(''); save({ ...saved, deck: v as DeckChoice }); } }} aria-label={t('Choose a deck')} className="mt-5 flex flex-wrap gap-2">
           {DECKS.map((d) => <ToggleGroup.Item key={d.id} value={d.id} title={t(d.body)} className={`${chip} ${chipOff} ${chipOn}`} data-testid={`deck-${d.id}`}>{t(d.name)}</ToggleGroup.Item>)}
+          {SCRIPTS.map((sc) => <ToggleGroup.Item key={sc.id} value={sc.id} title={t(sc.body)} className={`${chip} ${chipOff} ${chipOn}`} data-testid={`deck-${sc.id}`}>{t(sc.name)}</ToggleGroup.Item>)}
           <ToggleGroup.Item value={OWN_DECK} title={t('Statements you write or upload yourself')} className={`${chip} ${chipOff} ${chipOn}`} data-testid="deck-mine">{t('My own')}</ToggleGroup.Item>
         </ToggleGroup.Root>
+        {!script && <div className="mt-3 flex flex-wrap items-center gap-2">
+          <ToggleGroup.Root type="single" value={mode} onValueChange={(v) => v && setMode(v as 'statement' | AskMode)} aria-label={t('How to practise')} className={`inline-flex rounded-full p-1 ring-1 ${dark ? 'ring-white/15' : 'ring-slate-300'}`} data-testid="ask-mode">
+            {([['statement', t('Statements')], ['how', t('How did I…')], ['why', t('Why did…')]] as const).map(([v, label]) => (
+              <ToggleGroup.Item key={v} value={v} data-testid={`mode-${v}`} className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${dark ? 'text-slate-200' : 'text-slate-700'} ${chipOn}`}>{label}</ToggleGroup.Item>
+            ))}
+          </ToggleGroup.Root>
+          {asking && <p className={`text-xs ${muted}`}>{t('A question sends your mind looking for real proof, instead of arguing with a statement.')}</p>}
+        </div>}
 
         {/* Spotlight */}
         <section aria-label={t('Today’s statement')} className={`relative mt-5 overflow-hidden rounded-3xl px-5 py-10 ring-1 sm:px-10 sm:py-14 ${dark ? 'bg-gradient-to-b from-indigo-950 to-slate-950 ring-white/10' : 'bg-white ring-slate-200 shadow-xl shadow-amber-900/5'}`}>
           <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[22rem] w-[22rem] rounded-full border-2 border-amber-400/40 bg-amber-300/10 sm:h-[30rem] sm:w-[30rem]"
             style={{ transform: `translate(-50%, -50%) scale(${reduced ? 0.8 : b.scale})`, transition: `transform ${b.seconds}s ease-in-out` }} />
           <div className="relative text-center">
-            <p className={`text-xs font-bold uppercase tracking-wider ${dark ? 'text-amber-300' : 'text-amber-600'}`}>{mine ? t('My own') : t(TIER_LABEL[tier])}</p>
-            <p className="mx-auto mt-4 max-w-2xl font-serif text-2xl font-bold leading-snug sm:text-4xl" data-testid="statement" aria-live="polite">{text || <span className={`text-xl font-semibold sm:text-2xl ${muted}`}>{t('Add your own statements below.')}</span>}</p>
+            <p className={`text-xs font-bold uppercase tracking-wider ${dark ? 'text-amber-300' : 'text-amber-600'}`}>{script ? `${t(script.name)} · ${i + 1}/${total}` : asking ? (mode === 'how' ? t('How did I…') : t('Why did…')) : mine ? t('My own') : t(TIER_LABEL[tier])}</p>
+            <p className="mx-auto mt-4 max-w-2xl font-serif text-2xl font-bold leading-snug sm:text-4xl" data-testid="statement" aria-live="polite" dir={scriptText?.lang === 'he' ? 'rtl' : undefined} lang={scriptText?.lang}>{text || <span className={`text-xl font-semibold sm:text-2xl ${muted}`}>{t('Add your own statements below.')}</span>}</p>
             {breathing && <p className={`mt-4 text-sm ${muted}`} aria-live="off">{t(b.cue)} · {b.left}</p>}
             <div className="mt-6 flex items-center justify-center gap-2">
               <button type="button" onClick={() => move(-1)} aria-label={t('Previous statement')} className={`grid h-10 w-10 place-items-center rounded-full ring-1 ${chipOff} cursor-pointer`}><ChevronLeft className="h-5 w-5" /></button>
@@ -296,9 +339,39 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
           </div>
         </section>
 
+        {script && scriptText && (
+          <ScriptPlayer lines={scriptText.lines} voiceLang={voiceLang} forChildren={!!script.children} dark={dark}
+            onStart={() => stopSpeaking()} onEnd={() => { stopSound(); setSound('off'); }} />
+        )}
+
+        {/* Afformations: answer with one real moment, saved as proof */}
+        {asking && (
+          <form onSubmit={(e) => { e.preventDefault(); const v = answer.trim(); if (!v) return; save({ ...saved, entries: [...saved.entries, { day: today, kind: 'win', text: v.slice(0, 500), id: `${Date.now()}` }] }); setAnswer(''); }}
+            className={`mt-4 rounded-2xl p-4 ring-1 ${card}`} data-testid="ask-answer">
+            <label className="text-sm font-semibold" htmlFor="ask-answer-text">{t('Your answer: one real moment')}</label>
+            <p className={`text-xs ${muted}`}>{t('Name what actually happened, however small. It is saved to your proof.')}</p>
+            <textarea id="ask-answer-text" value={answer} onChange={(e) => setAnswer(e.target.value)} rows={2} maxLength={500} placeholder={t('What actually happened?')}
+              className={`mt-2 w-full rounded-xl px-3 py-2 text-sm ring-1 focus:outline-none focus:ring-2 focus:ring-amber-400 ${dark ? 'bg-white/5 ring-white/15 placeholder:text-slate-500' : 'bg-white ring-slate-300 placeholder:text-slate-400'}`} />
+            <button type="submit" className="mt-2 rounded-full bg-amber-400 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300 cursor-pointer">{t('Save as proof')}</button>
+          </form>
+        )}
+
         {/* Belief Bridge + resonance */}
-        <section className={`mt-4 grid gap-4 rounded-2xl p-4 ring-1 sm:grid-cols-2 ${card}`}>
-          {mine ? (
+        {!asking && <section className={`mt-4 grid gap-4 rounded-2xl p-4 ring-1 sm:grid-cols-2 ${card}`}>
+          {script ? (
+            <div>
+              <p className="text-sm font-semibold">{t(script.name)}</p>
+              <p className={`text-xs ${muted}`}>{t(script.body)}</p>
+              {Object.keys(script.lines).length > 3 && (
+                <>
+                  <p className={`mt-2 text-xs font-semibold ${muted}`}>{t('Words in')}</p>
+                  <ToggleGroup.Root type="single" value={scriptText!.lang} onValueChange={(v) => { if (v) { setScriptLang(v as ScriptLang); setIndex(0); } }} aria-label={t('Words in')} className="mt-1 flex flex-wrap gap-1.5" data-testid="script-lang">
+                    {(Object.keys(script.lines) as ScriptLang[]).map((l) => <ToggleGroup.Item key={l} value={l} lang={l} className={`${chip} min-h-8 px-2.5 text-xs ${chipOff} ${chipOn}`}>{SCRIPT_LANG_LABEL[l]}</ToggleGroup.Item>)}
+                  </ToggleGroup.Root>
+                </>
+              )}
+            </div>
+          ) : mine ? (
             <div>
               <p className="text-sm font-semibold">{t('Your own words')}</p>
               <p className={`text-xs ${muted}`}>{t('Each of your statements has one version. Rate how true it feels each day; the grid below shows how it grows.')}</p>
@@ -327,10 +400,10 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
               </p>
             )}
           </div>
-        </section>
+        </section>}
 
         {/* Your own statements */}
-        {mine && (
+        {mine && !asking && (
           <section aria-label={t('Your own statements')} className={`mt-4 rounded-2xl p-4 ring-1 ${card}`} data-testid="own-editor">
             <p className="text-sm font-semibold">{t('Your own statements')}</p>
             <p className={`mt-0.5 text-xs ${muted}`}>{t('Write them in the present tense, in words you can believe today. Add one, paste several (one per line) or upload a text file.')}</p>
@@ -412,7 +485,7 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
               {TONES.map((id) => (
                 <ToggleGroup.Item key={id} value={id} data-testid={`tone-${id}`}
                   className={`flex items-baseline gap-2 rounded-xl px-3 py-1.5 text-left text-xs ring-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${chipOff} ${chipOn}`}>
-                  <span className="w-14 shrink-0 font-bold tabular-nums">{t('{hz} Hz', { hz: TONE_HZ[id] })}</span>
+                  <span className="w-14 shrink-0 font-bold tabular-nums">{t('{hz} Hz', { hz: ALL_TONE_HZ[id] })}</span>
                   <span className="opacity-80">{t(TONE_MEANING[id])}</span>
                 </ToggleGroup.Item>
               ))}
@@ -474,9 +547,11 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
             ))}
           </div>
           {topDecks.length > 0 && (
-            <p className={`mt-3 text-sm ${muted}`}>{t('Feeling most true lately:')} <span className="font-semibold">{topDecks.map((d) => `${d.deck === OWN_DECK ? t('My own') : t(DECKS.find((x) => x.id === d.deck)?.name ?? d.deck)} (${d.avg})`).join(' · ')}</span></p>
+            <p className={`mt-3 text-sm ${muted}`}>{t('Feeling most true lately:')} <span className="font-semibold">{topDecks.map((d) => `${d.deck === OWN_DECK ? t('My own') : t(DECKS.find((x) => x.id === d.deck)?.name ?? scriptById(d.deck)?.name ?? d.deck)} (${d.avg})`).join(' · ')}</span></p>
           )}
         </section>
+
+        </>}
 
         <p className={`mt-6 flex items-start gap-2 text-xs ${muted}`} data-testid="sync-note">
           {sync === 'synced'

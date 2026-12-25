@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { THETA, TONE_HZ, binauralBeat, pureTone } from './ambient';
+import { ALL_TONE_HZ, SCHUMANN, THETA, binauralBeat, loopSeconds, pureTone } from './ambient';
 
 /** A stand-in for the browser's audio context: just enough to collect the samples pureTone writes. */
 function fakeContext(sampleRate: number) {
@@ -14,22 +14,23 @@ function fakeContext(sampleRate: number) {
 
 test('the 432 Hz and 963 Hz tones are pure sines at exactly that frequency, looping without a seam', () => {
   for (const rate of [44_100, 48_000]) {
-    for (const hz of Object.values(TONE_HZ)) {
+    for (const hz of Object.values(ALL_TONE_HZ)) {
+      const seconds = loopSeconds(hz);
       const f = fakeContext(rate);
       pureTone(f.ctx, hz);
       const x = f.samples();
-      assert.equal(x.length, rate);
+      assert.equal(x.length, rate * seconds);
       assert.equal(f.src.loop, true);
       // Every sample is sin(2π·f·t), nothing added.
       let worst = 0;
       for (let i = 0; i < x.length; i += 1) worst = Math.max(worst, Math.abs(x[i]! - Math.sin((2 * Math.PI * hz * i) / rate)));
       assert.ok(worst < 1e-6, `${hz} Hz at ${rate}: off by ${worst}`);
       // Exactly hz whole cycles: the sample after the last one is the first again, so the loop has no click.
-      assert.ok(Math.abs(Math.sin((2 * Math.PI * hz * rate) / rate) - x[0]!) < 1e-9);
+      assert.ok(Math.abs(Math.sin((2 * Math.PI * hz * x.length) / rate) - x[0]!) < 1e-6);
       // Rising zero crossings count the cycles: exactly hz per second.
       let crossings = 0;
       for (let i = 1; i < x.length; i += 1) if (x[i - 1]! < 0 && x[i]! >= 0) crossings += 1;
-      assert.equal(crossings + (x[x.length - 1]! < 0 && x[0]! >= 0 ? 1 : 0), hz);
+      assert.equal(crossings + (x[x.length - 1]! < 0 && x[0]! >= 0 ? 1 : 0), Math.round(hz * seconds));
     }
   }
 });

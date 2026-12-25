@@ -7,9 +7,21 @@
  * second always holds whole cycles and the loop is seamless.
  */
 export const TONE_HZ = { '174': 174, '285': 285, '396': 396, '417': 417, '432': 432, '528': 528, '639': 639, '741': 741, '852': 852, '963': 963 } as const;
-export type ToneId = keyof typeof TONE_HZ;
-export const isTone = (id: string): id is ToneId => Object.prototype.hasOwnProperty.call(TONE_HZ, id);
-export type SoundId = 'off' | 'brown' | 'theta' | ToneId;
+/** More popular frequencies (owner request 2026-12-25), offered in the Flower of Life tab. */
+export const MORE_TONE_HZ = { '111': 111, '136.1': 136.1, '144': 144, '222': 222, '256': 256, '333': 333, '444': 444, '555': 555, '777': 777, '888': 888, '999': 999, '1111': 1111 } as const;
+export const ALL_TONE_HZ = { ...TONE_HZ, ...MORE_TONE_HZ } as const;
+export type ToneId = keyof typeof ALL_TONE_HZ;
+export const isTone = (id: string): id is ToneId => Object.prototype.hasOwnProperty.call(ALL_TONE_HZ, id);
+export type SoundId = 'off' | 'brown' | 'theta' | 'schumann' | ToneId;
+
+/**
+ * The shortest loop (1, 10 or 100 s) that holds whole cycles of every frequency given, so the loop never cuts a wave
+ * short: 136.1 Hz needs 10 s (1361 cycles); whole numbers of hertz need 1 s.
+ */
+export function loopSeconds(...hz: number[]) {
+  for (const s of [1, 10, 100]) if (hz.every((f) => Math.abs(f * s - Math.round(f * s)) < 1e-6)) return s;
+  return 100;
+}
 
 type Ctx = { ctx: AudioContext; gain: GainNode; source: AudioScheduledSourceNode };
 let current: Ctx | null = null;
@@ -37,9 +49,10 @@ function brownNoise(ctx: AudioContext) {
  */
 export function pureTone(ctx: BaseAudioContext, hz: number) {
   const rate = ctx.sampleRate;
-  const buffer = ctx.createBuffer(1, rate, rate);
+  const n = rate * loopSeconds(hz);
+  const buffer = ctx.createBuffer(1, n, rate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < rate; i += 1) data[i] = Math.sin((2 * Math.PI * hz * i) / rate);
+  for (let i = 0; i < n; i += 1) data[i] = Math.sin((2 * Math.PI * hz * i) / rate);
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   src.loop = true;
@@ -51,11 +64,14 @@ export function pureTone(ctx: BaseAudioContext, hz: number) {
  * 206 Hz right, so the listener hears a slow 6 Hz beat (theta range). Headphones are needed; ambience only, no claims.
  */
 export const THETA = { left: 200, right: 206 } as const;
+/** About 7.83 Hz, the Earth's Schumann resonance (which itself drifts between about 7.8 and 8 Hz): 200 Hz left, 207.8 Hz right. */
+export const SCHUMANN = { left: 200, right: 207.8 } as const;
 export function binauralBeat(ctx: BaseAudioContext, leftHz: number, rightHz: number) {
   const rate = ctx.sampleRate;
-  const buffer = ctx.createBuffer(2, rate, rate);
+  const n = rate * loopSeconds(leftHz, rightHz);
+  const buffer = ctx.createBuffer(2, n, rate);
   const [l, r] = [buffer.getChannelData(0), buffer.getChannelData(1)];
-  for (let i = 0; i < rate; i += 1) {
+  for (let i = 0; i < n; i += 1) {
     l[i] = Math.sin((2 * Math.PI * leftHz * i) / rate);
     r[i] = Math.sin((2 * Math.PI * rightHz * i) / rate);
   }
@@ -86,7 +102,8 @@ export function playSound(id: SoundId, volume: number) {
   gain.gain.value = 0;
   gain.connect(ctx.destination);
 
-  const source: AudioScheduledSourceNode = id === 'brown' ? brownNoise(ctx) : id === 'theta' ? binauralBeat(ctx, THETA.left, THETA.right) : pureTone(ctx, TONE_HZ[id as ToneId]);
+  const source: AudioScheduledSourceNode = id === 'brown' ? brownNoise(ctx) : id === 'theta' ? binauralBeat(ctx, THETA.left, THETA.right)
+    : id === 'schumann' ? binauralBeat(ctx, SCHUMANN.left, SCHUMANN.right) : pureTone(ctx, ALL_TONE_HZ[id as ToneId]);
   source.connect(gain);
   source.start();
   // Tones are much louder than noise at the same gain, so they are kept softer.
