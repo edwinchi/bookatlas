@@ -16,7 +16,7 @@ import { tk } from '../../i18n/core';
 
 const STATE_LABEL: Record<MindState, string> = { grounded: tk('Grounded'), tense: tk('Tense'), scattered: tk('Scattered'), flow: tk('Flow') };
 const BREATHS: { id: BreathId; label: string }[] = [{ id: 'box', label: tk('Box breathing') }, { id: '478', label: tk('4-7-8 relaxing breath') }, { id: 'long-out', label: tk('The long out-breath') }];
-const SOUNDS: { id: SoundId; label: string }[] = [{ id: 'off', label: tk('Silence') }, { id: 'brown', label: tk('Soft brown noise') }, { id: '432', label: tk('432 Hz tone') }, { id: '963', label: tk('963 Hz tone') }];
+const SOUNDS: { id: SoundId; label: string }[] = [{ id: 'off', label: tk('Silence') }, { id: 'brown', label: tk('Soft brown noise') }, { id: '432', label: tk('432 Hz tone') }, { id: '963', label: tk('963 Hz tone') }, { id: 'theta', label: tk('Theta beat for drifting off') }];
 const VOICE_LANG = { en: 'en-GB', nl: 'nl-NL', fr: 'fr-FR' } as const;
 
 const chip = 'min-h-9 rounded-full px-3.5 text-sm font-semibold ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer';
@@ -176,8 +176,11 @@ export default function InnerAtlasPage() {
       if (n >= saved.repeat) { setSpeaking(false); return; }
       const u = new SpeechSynthesisUtterance(text);
       u.lang = VOICE_LANG[lang as keyof typeof VOICE_LANG] ?? 'en-GB';
-      u.rate = 0.9;
-      u.onend = () => { if (run.current !== myRun) return; setCount(n + 1); window.setTimeout(() => say(n + 1), 1100); };
+      // With the theta beat on, statements are read slower and softer, with longer pauses between repeats.
+      const drift = sound === 'theta';
+      u.rate = drift ? 0.75 : 0.9;
+      u.volume = drift ? 0.7 : 1;
+      u.onend = () => { if (run.current !== myRun) return; setCount(n + 1); window.setTimeout(() => say(n + 1), drift ? 3000 : 1100); };
       window.speechSynthesis.speak(u);
     };
     say(0);
@@ -362,6 +365,9 @@ export default function InnerAtlasPage() {
                 <Slider.Track className={`relative h-1.5 grow rounded-full ${dark ? 'bg-white/15' : 'bg-slate-200'}`}><Slider.Range className="absolute h-full rounded-full bg-amber-400" /></Slider.Track>
                 <Slider.Thumb className="block h-5 w-5 rounded-full border-2 border-amber-400 bg-white shadow" />
               </Slider.Root>
+            )}
+            {sound === 'theta' && (
+              <p className="mt-2 rounded-lg bg-amber-400/10 p-2 text-xs" data-testid="theta-note">{t('Use headphones: each ear hears a pure tone (200 Hz and 206 Hz), and together they make a slow 6 Hz beat. Many people use it to drift into a drowsy, half-awake state while their statements are read slowly. Never use it while driving or when you need to stay alert.')}</p>
             )}
             <p className={`mt-2 text-[11px] ${muted}`}>{t('For atmosphere only; we make no health claims for any sound.')}</p>
           </div>

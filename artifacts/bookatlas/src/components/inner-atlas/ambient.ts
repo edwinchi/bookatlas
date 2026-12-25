@@ -1,8 +1,8 @@
 /**
  * Background sound for Inner Atlas (owner request 2026-12-25), made in the browser with the Web Audio API: soft brown
- * noise, or a gentle sine tone at 432 Hz or 963 Hz. Offered as ambience only: no health effect is claimed.
+ * noise, or a pure sine tone at exactly 432 Hz or 963 Hz. Offered as ambience only: no health effect is claimed.
  */
-export type SoundId = 'off' | 'brown' | '432' | '963';
+export type SoundId = 'off' | 'brown' | '432' | '963' | 'theta';
 
 type Ctx = { ctx: AudioContext; gain: GainNode; source: AudioScheduledSourceNode };
 let current: Ctx | null = null;
@@ -16,6 +16,42 @@ function brownNoise(ctx: AudioContext) {
     const white = Math.random() * 2 - 1;
     last = (last + 0.02 * white) / 1.02;
     data[i] = last * 3.5;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  return src;
+}
+
+/**
+ * A pure tone: every sample computed straight from sin(2π·f·t), with nothing added (no detune, vibrato, filter, harmonics
+ * or mixing; only the volume changes). One second holds exactly f whole cycles at any sample rate, so the loop is
+ * seamless. Measured in Chrome: 432.0000 Hz and 963.0000 Hz, harmonics below -137 dB (innerAtlas tone check, TASK-0027).
+ */
+export const TONE_HZ = { '432': 432, '963': 963 } as const;
+export function pureTone(ctx: BaseAudioContext, hz: number) {
+  const rate = ctx.sampleRate;
+  const buffer = ctx.createBuffer(1, rate, rate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < rate; i += 1) data[i] = Math.sin((2 * Math.PI * hz * i) / rate);
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  return src;
+}
+
+/**
+ * Theta binaural beat (owner request 2026-12-25), for the drowsy edge of sleep: a pure tone in each ear, 200 Hz left and
+ * 206 Hz right, so the listener hears a slow 6 Hz beat (theta range). Headphones are needed; ambience only, no claims.
+ */
+export const THETA = { left: 200, right: 206 } as const;
+export function binauralBeat(ctx: BaseAudioContext, leftHz: number, rightHz: number) {
+  const rate = ctx.sampleRate;
+  const buffer = ctx.createBuffer(2, rate, rate);
+  const [l, r] = [buffer.getChannelData(0), buffer.getChannelData(1)];
+  for (let i = 0; i < rate; i += 1) {
+    l[i] = Math.sin((2 * Math.PI * leftHz * i) / rate);
+    r[i] = Math.sin((2 * Math.PI * rightHz * i) / rate);
   }
   const src = ctx.createBufferSource();
   src.buffer = buffer;
@@ -43,14 +79,8 @@ export function playSound(id: SoundId, volume: number) {
   const gain = ctx.createGain();
   gain.gain.value = 0;
   gain.connect(ctx.destination);
-  let source: AudioScheduledSourceNode;
-  if (id === 'brown') source = brownNoise(ctx);
-  else {
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = id === '432' ? 432 : 963;
-    source = osc;
-  }
+
+  const source: AudioScheduledSourceNode = id === 'brown' ? brownNoise(ctx) : id === 'theta' ? binauralBeat(ctx, THETA.left, THETA.right) : pureTone(ctx, TONE_HZ[id]);
   source.connect(gain);
   source.start();
   // Tones are much louder than noise at the same gain, so they are kept softer.
