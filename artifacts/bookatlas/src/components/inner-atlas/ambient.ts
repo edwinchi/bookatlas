@@ -131,13 +131,13 @@ export const soundName = (id: Exclude<SoundId, 'off'>) =>
 
 /**
  * Playback, two ways (owner request 2026-12-25: tones of the highest quality, playing with the screen locked):
- *  - Web Audio wherever a page may set the volume (computers, Android): the loop is sample-exact, fades are scheduled
- *    on the audio clock, and tones are made at the device's own sample rate so nothing is resampled. A silent audio
- *    element keeps the lock-screen controls and background playback. See "Web Audio playback" below.
- *  - An ordinary audio element on iPhones and iPads, where Web Audio stops when the screen locks. Browsers leave a
- *    short silence each time an element's loop wraps (10.7 ms in Chromium, measured), so these loops last a minute.
+ *  - Web Audio on computers: the loop is sample-exact, fades are scheduled on the audio clock, and tones are made at
+ *    the device's own sample rate so nothing is resampled. See "Web Audio playback" below.
+ *  - An ordinary audio element playing the tone itself on phones and tablets, because that is what keeps playing with
+ *    the screen off (Web Audio stopped there, owner report 2026-12-25). Browsers leave a short silence each time an
+ *    element's loop wraps (10.7 ms in Chromium, measured), so these loops last a minute and wrap on a zero crossing.
  */
-/** Seconds of the loop files played by an audio element (iPhones): whole cycles of every tone, one wrap a minute. */
+/** Seconds of the loop files played by an audio element (phones): whole cycles of every tone, one wrap a minute. */
 export const ELEMENT_LOOP_S = 60;
 type Player = { audio: HTMLAudioElement; url: string; id: SoundId; fade: number | null };
 /**
@@ -311,19 +311,27 @@ function fadeGain(j: Journey, to: 0 | 1, done?: () => void) {
 }
 
 /** Starts the tone of the current step: its seamless loop, rising from silence where the volume can be set. */
+/**
+ * Whether this change of tone may fade by volume: only where the volume can be set and the page is on screen. With the
+ * screen off, browsers run a page's timers about once a second, so a fade would come out in audible steps; the tone
+ * then ends with its whole pass instead (on a zero crossing) and the next starts from zero, as on iPhones.
+ */
+const canFade = (j: Journey) => j.fades && !(typeof document !== 'undefined' && document.hidden);
+
 function startTone(j: Journey) {
   const id = j.steps[j.index]!;
   const old = j.url;
   j.url = wavUrl(scaled(soundSamples(id, RATE, ELEMENT_LOOP_S), baseLevel(id)));
   j.due = false;
   j.stepStart = Date.now();
-  j.gain = j.fades ? 0 : 1;
+  const fadeIn = canFade(j);
+  j.gain = fadeIn ? 0 : 1;
   j.audio.volume = level('off', j.volume) * j.gain;
   j.audio.src = j.url;
   j.audio.loop = true;
   void j.audio.play().catch(() => undefined);
   if (old) URL.revokeObjectURL(old);
-  if (j.fades) fadeGain(j, 1);
+  if (fadeIn) fadeGain(j, 1);
   try {
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
@@ -348,14 +356,14 @@ function advance() {
 function finishTone(j: Journey) {
   if (j.due) return;
   j.due = true;
-  if (j.fades) fadeGain(j, 0, () => { if (journey === j) advance(); });
+  if (canFade(j)) fadeGain(j, 0, () => { if (journey === j) advance(); });
   else j.audio.loop = false;
 }
 
 /** Checks the clock: once a tone has had its time (less the fade-out), it ends. */
 function tick() {
   const j = journey;
-  if (j && !j.pausedAt && !j.due && Date.now() >= j.stepStart + j.stepMs - (j.fades ? FADE_S * 1000 : 0)) finishTone(j);
+  if (j && !j.pausedAt && !j.due && Date.now() >= j.stepStart + j.stepMs - (canFade(j) ? FADE_S * 1000 : 0)) finishTone(j);
 }
 function onEnded() { if (journey && journey.due) advance(); }
 
@@ -499,8 +507,19 @@ let web: Web | null = null;
 let sharedCtx: AudioContext | null = null;
 let webOk: boolean | null = null;
 /** Web Audio is used where it exists and a page may set the volume (so not on iPhones, where it stops when locked). */
+/**
+ * Phones and tablets (Android, iPhone, iPad): an audio element plays the tone itself, because that is what keeps
+ * playing with the screen off. Web Audio with a silent element beside it stopped on Android when the screen was
+ * switched off (owner report 2026-12-25), and iPhones stop Web Audio on locking.
+ */
+export function isPhoneOrTablet(ua: string, touchPoints: number) {
+  return /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1);
+}
 function webAudio() {
-  if (webOk === null) webOk = typeof window !== 'undefined' && typeof window.AudioContext === 'function' && volumeWorks(new Audio());
+  if (webOk === null) {
+    webOk = typeof window !== 'undefined' && typeof window.AudioContext === 'function' && volumeWorks(new Audio())
+      && !isPhoneOrTablet(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+  }
   return webOk;
 }
 

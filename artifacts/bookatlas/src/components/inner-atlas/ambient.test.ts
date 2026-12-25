@@ -103,7 +103,7 @@ test('Tone Journey fades follow a raised cosine: silent at the start, full at th
 });
 
 /** Runs a journey against a fake audio element and clock. `volumeSettable` false is an iPhone. */
-async function runJourney(volumeSettable: boolean) {
+async function runJourney(volumeSettable: boolean, screenOff = false) {
   let now = 1_000_000;
   const realNow = Date.now;
   Date.now = () => now;
@@ -144,7 +144,7 @@ async function runJourney(volumeSettable: boolean) {
       advance(1_000); volumes.push(a.volume);
       advance(55_000);
       assert.equal(srcs.length, srcsBefore, 'no file swapped while a tone sounds');
-      if (volumeSettable) {
+      if (volumeSettable && !screenOff) {
         assert.ok(Math.abs(a.volume - 0.5) < 1e-9, 'full chosen level after the fade-in');
         advance(2_000); // 58 s: a third of the way through the fade-out
         assert.ok(a.volume < 0.5 && a.volume > 0);
@@ -188,4 +188,31 @@ test('the all-tones download holds 22 tones and 2 beats as seamless 24-bit 48 kH
   const v = new DataView(files[names[0]!]!.buffer);
   assert.equal(v.getUint32(24, true), 48_000);
   assert.equal(v.getUint16(34, true), 24);
+});
+
+test('phones and tablets get the audio element (it keeps playing with the screen off); computers get Web Audio', async () => {
+  const { isPhoneOrTablet } = await import('./ambient');
+  const phones = [
+    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
+    'Mozilla/5.0 (Linux; Android 13; SM-X200) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  ];
+  for (const ua of phones) assert.equal(isPhoneOrTablet(ua, 5), true, ua);
+  // iPadOS presents itself as a Mac, but with touch.
+  assert.equal(isPhoneOrTablet('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', 5), true);
+  assert.equal(isPhoneOrTablet('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', 0), false);
+  assert.equal(isPhoneOrTablet('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 0), false);
+});
+
+test('Tone Journey with the screen off: no volume fades (timers are slowed); tones end on a whole pass instead', async () => {
+  const g = globalThis as Record<string, unknown>;
+  const savedDoc = g.document;
+  g.document = { hidden: true };
+  try {
+    // Volume can be set (Android), but the screen is off: the iPhone-style hand-over is used.
+    const r = await runJourney(true, true);
+    assert.deepEqual(r.order, ['1:432', '1:528', '2:432', '2:528']);
+    assert.equal(r.done, true);
+    assert.equal(r.files, 4);
+  } finally { g.document = savedDoc; }
 });
