@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import * as ToggleGroup from '@radix-ui/react-toggle-group';
 import * as Slider from '@radix-ui/react-slider';
-import { ArrowLeft, BookOpenCheck, ChevronLeft, ChevronRight, Cloud, Compass, Flame, Headphones, Lock, Pause, Play, Plus, Repeat, Shuffle, Sparkle, Square, Upload, Volume2, X } from 'lucide-react';
+import { ArrowLeft, BookOpenCheck, ChevronLeft, ChevronRight, Cloud, Compass, Flame, Headphones, Lock, Pause, Play, Plus, Printer, Repeat, Shuffle, Sparkle, Square, Upload, Volume2, X } from 'lucide-react';
 import { DECKS, TIERS, TIER_LABEL, statementId, statementsOf, type Tier } from './decks';
 import { MAX_OWN, MAX_OWN_LENGTH, OWN_DECK, addOwn, ownId, ownStatements, parseLines, type DeckChoice } from './innerAtlas';
 import { MAX_REPEAT, REPEAT_PRESETS, STATES, clampRepeat, dailyResonance, deckResonance, load, localDay, merge, phaseOf, proof, rate, readyFor, store, suggestion, type BreathId, type MindState, type Saved } from './innerAtlas';
 import { useAccount } from '../../auth/AuthContext';
 import { useEbookApi, type ReadingStats } from '../ebook/ebookApi';
+import { PrintCards } from './PrintCards';
 import { playSound, setSoundVolume, stopSound, type SoundId } from './ambient';
 import { phaseAt, practiceById, scaleFor, cycleSeconds } from '../reading/breathing';
 import { useT } from '../../i18n';
@@ -111,6 +112,11 @@ export default function InnerAtlasPage() {
   const tier: Tier = mine ? 'grounded' : saved.levels[id] ?? 'grounded';
   const text = builtIn ? builtIn[i]![tier] : own[i]?.text ?? '';
   const next = mine ? null : readyFor(saved.ratings, id, tier);
+  // Printable cards: the reader's own statements, or this deck at the tier each statement has reached.
+  const printable = builtIn
+    ? builtIn.map((st, k) => st[saved.levels[statementId(deck as Exclude<DeckChoice, typeof OWN_DECK>, k)] ?? 'grounded'])
+    : own.map((e) => e.text);
+  const deckLabel = mine ? t('My own') : t(DECKS.find((d) => d.id === deck)?.name ?? deck);
   const [ownDraft, setOwnDraft] = useState('');
   const [ownMsg, setOwnMsg] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -326,6 +332,16 @@ export default function InnerAtlasPage() {
           <div className={`mt-3 h-1.5 overflow-hidden rounded-full ${dark ? 'bg-white/10' : 'bg-slate-200'}`}><div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${Math.min(100, (count / saved.repeat) * 100)}%` }} /></div>
         </section>
 
+        {/* Printable cards */}
+        <section aria-label={t('Print as cards')} className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 ring-1 ${card}`} data-testid="print-cards">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-sm font-semibold"><Printer className="h-4 w-4 text-amber-500" aria-hidden />{t('Print as cards')}</p>
+            <p className={`mt-0.5 text-xs ${muted}`}>{t('{n} cards from “{deck}”, eight on each A4 page with cut lines. Choose “Save as PDF” in the print window to keep a copy.', { n: printable.length, deck: deckLabel })}</p>
+          </div>
+          <button type="button" onClick={() => window.print()} disabled={!printable.length} data-testid="print-cards-button"
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold ring-1 disabled:opacity-50 cursor-pointer ${chipOff}`}><Printer className="h-4 w-4" aria-hidden />{t('Print my cards')}</button>
+        </section>
+
         {/* Breath + sound */}
         <section className={`mt-4 grid gap-4 rounded-2xl p-4 ring-1 sm:grid-cols-2 ${card}`}>
           <div>
@@ -406,6 +422,7 @@ export default function InnerAtlasPage() {
               : <><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{account ? t('Saved on this device. Saving to your account will be switched on soon.') : t('Saved on this device. Sign in to keep your Inner Atlas on all your devices.')}</>}
         </p>
       </div>
+      <PrintCards statements={printable} label={deckLabel} footer={t('Inner Atlas · booksatlas.app')} />
     </main>
   );
 }

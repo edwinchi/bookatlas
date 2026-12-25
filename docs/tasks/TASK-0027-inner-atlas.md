@@ -49,3 +49,10 @@ export/delete. Phase 3: own-voice recording, narrator-voiced decks, more decks.
   retries (3 s, 10 s, 30 s, 60 s, and when the connection returns), always loading and merging the account's copy before
   saving, and says so in the footer meanwhile. Checked against the live database with a test id (saved, read, exported,
   erased).
+
+## Printable cards (2026-12-25)
+
+- "Print as cards" on every deck: the reader's own statements, or the deck at the tier each statement has reached,
+  eight cards per A4 page with dashed cut lines (PrintCards.tsx). Only the sheet prints; "Save as PDF" keeps a copy.
+- Free for now. A paid version (€4.99) needs its own Stripe sale kind, invoice line, VAT, withdrawal waiver and a
+  record of the purchase: a Level 2 payments change, waiting for the owner's choice.

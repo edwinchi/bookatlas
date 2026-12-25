@@ -86,5 +86,9 @@
   "You can keep up to {max} statements.": "Vous pouvez garder jusqu’à {max} affirmations.",
   "Nothing new to add.": "Rien de nouveau à ajouter.",
   "That file is too large. Use a plain text file under 200 KB.": "Ce fichier est trop volumineux. Utilisez un fichier texte de moins de 200 Ko.",
-  "Saved on this device. Your account cannot be reached just now; it will be updated automatically.": "Enregistré sur cet appareil. Votre compte est momentanément injoignable ; il sera mis à jour automatiquement."
+  "Saved on this device. Your account cannot be reached just now; it will be updated automatically.": "Enregistré sur cet appareil. Votre compte est momentanément injoignable ; il sera mis à jour automatiquement.",
+  "Print as cards": "Imprimer en cartes",
+  "{n} cards from “{deck}”, eight on each A4 page with cut lines. Choose “Save as PDF” in the print window to keep a copy.": "{n} cartes de « {deck} », huit par page A4 avec des traits de coupe. Choisissez « Enregistrer au format PDF » dans la fenêtre d’impression pour en garder une copie.",
+  "Print my cards": "Imprimer mes cartes",
+  "Inner Atlas · booksatlas.app": "Inner Atlas · booksatlas.app"
 }

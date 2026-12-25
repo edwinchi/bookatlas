@@ -86,5 +86,9 @@
   "You can keep up to {max} statements.": "U kunt maximaal {max} uitspraken bewaren.",
   "Nothing new to add.": "Niets nieuws om toe te voegen.",
   "That file is too large. Use a plain text file under 200 KB.": "Dat bestand is te groot. Gebruik een tekstbestand kleiner dan 200 KB.",
-  "Saved on this device. Your account cannot be reached just now; it will be updated automatically.": "Opgeslagen op dit apparaat. Uw account is nu even niet bereikbaar; het wordt vanzelf bijgewerkt."
+  "Saved on this device. Your account cannot be reached just now; it will be updated automatically.": "Opgeslagen op dit apparaat. Uw account is nu even niet bereikbaar; het wordt vanzelf bijgewerkt.",
+  "Print as cards": "Afdrukken als kaartjes",
+  "{n} cards from “{deck}”, eight on each A4 page with cut lines. Choose “Save as PDF” in the print window to keep a copy.": "{n} kaartjes uit “{deck}”, acht per A4-pagina met kniplijnen. Kies “Opslaan als PDF” in het afdrukvenster om een kopie te bewaren.",
+  "Print my cards": "Mijn kaartjes afdrukken",
+  "Inner Atlas · booksatlas.app": "Inner Atlas · booksatlas.app"
 }
