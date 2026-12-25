@@ -33,6 +33,7 @@ import { mountReader } from './reader/routes.js';
 import { mountSocialKit } from './social/routes.js';
 import { mountInnerAtlas } from './innerAtlas/routes.js';
 import { eraseInnerAtlas, exportInnerAtlas } from './innerAtlas/service.js';
+import { erasePlus, exportPlus } from './innerAtlas/plus.js';
 import { eraseReaderData, readerDataOf } from './reader/service.js';
 import { eraseGroupData, groupDataOf } from './reader/groups.js';
 import { eraseReportsBy } from './reader/social.js';
@@ -571,7 +572,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   mountReader(app, catalog, (opts) => generateAiText(opts));
   // Social media kit for authors (TASK-0021): post pictures, captions and a link per app.
   mountSocialKit(app, catalog);
-  mountInnerAtlas(app);
+  mountInnerAtlas(app, APP_URL);
   // The owner's business dashboard (cycle 5): revenue, commission, VAT, narration margin, author payouts owed.
   app.get('/api/manager/business', async (req, res) => {
     if (req.bookatlasIdentity?.role !== 'admin') { res.status(403).json({ error: 'Administrator access is required.' }); return; }
@@ -941,7 +942,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   });
 
   mountAccountRoutes(app, {
-    innerAtlas: exportInnerAtlas,
+    innerAtlas: async (userId: string) => ({ progress: await exportInnerAtlas(userId), plus: await exportPlus(userId) }),
     profile: email => registeredUsers.find(u => u.email === email) ?? null,
     subscriber: email => (subscribersMap.get(email) as unknown as Record<string, unknown> | undefined) ?? null,
     async emailDeliveries(email) {
@@ -971,6 +972,8 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       } catch { throw new AccountStoreError('eBook submissions are unavailable.'); }
     },
     async erase(email, userId) {
+      // A running Inner Atlas Plus subscription is ended in Stripe first, so a deleted account is never charged again.
+      try { await erasePlus(userId); } catch { throw new AccountStoreError('Your Inner Atlas Plus subscription could not be cancelled. Please try again.'); }
       try {
         await anonymisePurchases(userId);
         await anonymiseInvoices(userId, `erased-${randomUUID()}`);

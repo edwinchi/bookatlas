@@ -253,7 +253,8 @@ export function renderInvoiceHtml(invoice: Invoice, lang: ServerLang = 'en') {
   const m = (cents: number) => money(cents, invoice.currency, lang);
   let country = invoice.buyer_country ?? '';
   try { if (country) country = new Intl.DisplayNames(LOCALE[lang], { type: 'region' }).of(country) ?? country; } catch { /* the code */ }
-  const kind = (bookId: string) => invoice.vat_scheme === 'nl-service' ? t(st('Natural audiobook narration (service)'))
+  const kind = (bookId: string) => bookId === 'inner-atlas-plus' ? t(st('Inner Atlas Plus, monthly subscription (digital service)'))
+    : invoice.vat_scheme === 'nl-service' ? t(st('Natural audiobook narration (service)'))
     : bookId.endsWith('.audio') ? t(st('Natural audiobook, digital delivery')) : t(st('eBook (EPUB), digital delivery'));
   const rows = invoice.lines.map((l) => `<tr><td>${esc(l.title)}<div class="muted">${esc(kind(l.bookId))}</div></td><td class="n">${m(l.net)}</td><td class="n">${rate}</td><td class="n">${m(l.vat)}</td><td class="n">${m(l.gross)}</td></tr>`).join('');
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">

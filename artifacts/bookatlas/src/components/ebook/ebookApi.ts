@@ -93,6 +93,13 @@ export interface ReadinessPackage {
   markdown: string;
 }
 
+/** Inner Atlas Plus (TASK-0028): the reader's trial or subscription. */
+export interface InnerAtlasAccess {
+  state: 'admin' | 'active' | 'trial' | 'expired';
+  trialDays: number; trialEndsAt: string | null; daysLeft: number;
+  renewsAt: string | null; cancelAtPeriodEnd: boolean; priceCents: number; payments: boolean;
+}
+
 export class EbookApiError extends Error {
   constructor(message: string, public status: number, public fields?: Record<string, string>) { super(message); }
 }
@@ -266,6 +273,10 @@ export function useEbookApi() {
     /** Inner Atlas saved to the account (TASK-0027); available is false until the migration has run. */
     innerAtlas: () => json<{ available: boolean; data: import('../inner-atlas/innerAtlas').Saved | null; updatedAt: string | null }>('/api/inner-atlas'),
     saveInnerAtlas: (data: import('../inner-atlas/innerAtlas').Saved) => json<{ available: boolean; updatedAt: string | null }>('/api/inner-atlas', 'PUT', data),
+    innerAtlasAccess: () => json<InnerAtlasAccess>('/api/inner-atlas/access'),
+    plusCheckout: (withdrawalWaiver: boolean, lang: string) => json<{ url: string }>('/api/inner-atlas/plus/checkout', 'POST', { withdrawalWaiver, lang }),
+    plusConfirm: (sessionId: string) => json<InnerAtlasAccess>('/api/inner-atlas/plus/confirm', 'POST', { sessionId }),
+    plusCancel: (cancel: boolean) => json<InnerAtlasAccess>('/api/inner-atlas/plus/cancel', 'POST', { cancel }),
     readingEmails: () => json<ReadingEmails>('/api/reader/digest'),
     setReadingEmails: (body: { weekly?: boolean; streak?: boolean }) => json<ReadingEmails>('/api/reader/digest', 'PUT', body),
     newBookEmails: () => json<NewBookEmails>('/api/account/reading-updates'),

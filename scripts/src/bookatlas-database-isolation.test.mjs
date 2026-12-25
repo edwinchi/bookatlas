@@ -18,8 +18,8 @@ test('setup SQL changes only prefixed tables and inserts no demo records', () =>
   const changed = [...sql.matchAll(/(?:create table if not exists|alter table)\s+([\w.]+)/gi)];
   // 63 since mobile money orders (pawaPay, 2026-12-04); 69 since author payouts (mobile money details and the payout ledger, 2026-12-06);
   // 71 since Wise payouts (2026-12-07); 73 since social media visit counts (2026-12-22);
-  // 75 since Inner Atlas account sync (2026-12-26).
-  assert.equal(changed.length, 75);
+  // 75 since Inner Atlas account sync (2026-12-26); 77 since Inner Atlas Plus (2026-12-27).
+  assert.equal(changed.length, 77);
   assert.ok(changed.every(match => match[1].startsWith('public.bookatlas_')));
   // The one allowed insert: the visit counter adds a visit to its own count row (TASK-0021), never demo data.
   const counter = /insert into public\.bookatlas_social_visits \(book_id, channel, day, visits\)\s+values \(p_book, p_channel, /;

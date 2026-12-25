@@ -7,16 +7,28 @@ import { DECKS, TIERS, TIER_LABEL, statementId, statementsOf, type Tier } from '
 import { MAX_OWN, MAX_OWN_LENGTH, OWN_DECK, addOwn, ownId, ownStatements, parseLines, type DeckChoice } from './innerAtlas';
 import { MAX_REPEAT, REPEAT_PRESETS, STATES, clampRepeat, dailyResonance, deckResonance, load, localDay, merge, phaseOf, proof, rate, readyFor, store, suggestion, type BreathId, type MindState, type Saved } from './innerAtlas';
 import { useAccount } from '../../auth/AuthContext';
-import { useEbookApi, type ReadingStats } from '../ebook/ebookApi';
+import { EbookApiError, useEbookApi, type InnerAtlasAccess, type ReadingStats } from '../ebook/ebookApi';
+import { PaywallScreen, PlusBar, SignInScreen } from './PlusScreens';
 import { PrintCards } from './PrintCards';
-import { playSound, setSoundVolume, stopSound, type SoundId } from './ambient';
+import { TONE_HZ, playSound, setSoundVolume, stopSound, type SoundId, type ToneId } from './ambient';
 import { phaseAt, practiceById, scaleFor, cycleSeconds } from '../reading/breathing';
 import { useT } from '../../i18n';
 import { tk } from '../../i18n/core';
 
 const STATE_LABEL: Record<MindState, string> = { grounded: tk('Grounded'), tense: tk('Tense'), scattered: tk('Scattered'), flow: tk('Flow') };
 const BREATHS: { id: BreathId; label: string }[] = [{ id: 'box', label: tk('Box breathing') }, { id: '478', label: tk('4-7-8 relaxing breath') }, { id: 'long-out', label: tk('The long out-breath') }];
-const SOUNDS: { id: SoundId; label: string }[] = [{ id: 'off', label: tk('Silence') }, { id: 'brown', label: tk('Soft brown noise') }, { id: '432', label: tk('432 Hz tone') }, { id: '963', label: tk('963 Hz tone') }, { id: 'theta', label: tk('Theta beat for drifting off') }];
+const SOUNDS: { id: SoundId; label: string }[] = [{ id: 'off', label: tk('Silence') }, { id: 'brown', label: tk('Soft brown noise') }, { id: 'theta', label: tk('Theta beat for drifting off') }];
+/** Pure tones, low to high (ambient.ts). */
+const TONES = (Object.keys(TONE_HZ) as ToneId[]).sort((a, b) => TONE_HZ[a] - TONE_HZ[b]);
+/**
+ * What each tone is traditionally linked with (the solfeggio tradition; 432 Hz from the "natural tuning" tradition).
+ * Shown as tradition, never as an effect: there is no scientific evidence for these meanings.
+ */
+const TONE_MEANING: Record<ToneId, string> = {
+  '174': tk('Grounding and comfort'), '285': tk('Renewal'), '396': tk('Letting go of fear and guilt'), '417': tk('Change and fresh starts'),
+  '432': tk('Calm, natural tuning'), '528': tk('Love and transformation'), '639': tk('Connection and relationships'),
+  '741': tk('Clarity and self-expression'), '852': tk('Intuition'), '963': tk('Higher awareness and oneness'),
+};
 const VOICE_LANG = { en: 'en-GB', nl: 'nl-NL', fr: 'fr-FR' } as const;
 
 const chip = 'min-h-9 rounded-full px-3.5 text-sm font-semibold ring-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 cursor-pointer';
@@ -35,7 +47,39 @@ function useBreath(id: BreathId, running: boolean) {
   return { cue: at?.phase.cue ?? '', left: at?.left ?? 0, scale: at ? scaleFor(p, at.index) : 0.55, seconds: at?.phase.seconds ?? 4 };
 }
 
+/**
+ * Inner Atlas Plus (TASK-0028): signed-in readers get a 13-day free trial, then the €4.99 monthly subscription; the
+ * administrator always has full access. The server enforces the same rule on saving and loading.
+ */
 export default function InnerAtlasPage() {
+  const { account, loading, requireSignIn } = useAccount();
+  const api = useEbookApi();
+  const [access, setAccess] = useState<InnerAtlasAccess | null>(null);
+  const [checked, setChecked] = useState(false);
+  const checkAccess = () => {
+    if (!account) return;
+    const params = new URLSearchParams(window.location.search);
+    const session = params.get('plus') === 'paid' ? params.get('session_id') : null;
+    (session ? api.plusConfirm(session) : api.innerAtlasAccess())
+      .then(setAccess)
+      // If access cannot be checked, the page stays usable; the server still guards saving and loading.
+      .catch(() => setAccess(null))
+      .finally(() => {
+        setChecked(true);
+        if (params.has('plus')) window.history.replaceState(null, '', window.location.pathname);
+      });
+  };
+  useEffect(() => { setChecked(false); setAccess(null); checkAccess(); }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // If sign-in does not load at all (blocked or offline), show the sign-in screen rather than a blank page.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const timer = window.setTimeout(() => setWaited(true), 8000); return () => window.clearTimeout(timer); }, []);
+  if ((loading && !waited) || (account && !checked)) return <main className="min-h-[100dvh] bg-amber-50" data-testid="inner-atlas-loading" />;
+  if (!account) return <SignInScreen onSignIn={() => requireSignIn('Inner Atlas', '/inner-atlas')} trialDays={13} priceCents={499} />;
+  if (access?.state === 'expired') return <PaywallScreen access={access} />;
+  return <InnerAtlas access={access} onAccess={setAccess} onExpired={checkAccess} />;
+}
+
+function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess | null; onAccess: (a: InnerAtlasAccess) => void; onExpired: () => void }) {
   const { t, lang } = useT();
   const [saved, setSaved] = useState<Saved>(() => load());
   const { account } = useAccount();
@@ -49,7 +93,9 @@ export default function InnerAtlasPage() {
   const pushTimer = useRef<number | null>(null);
   const retryTimer = useRef<number | null>(null);
   const attempt = useRef(0);
-  const retry = () => {
+  const retry = (err?: unknown) => {
+    // The trial ended while the page was open: show the subscribe screen instead of retrying.
+    if (err instanceof EbookApiError && err.status === 402) { onExpired(); return; }
     setSync('retrying');
     if (retryTimer.current) window.clearTimeout(retryTimer.current);
     retryTimer.current = window.setTimeout(connect, [3000, 10_000, 30_000, 60_000][Math.min(attempt.current++, 3)]);
@@ -209,6 +255,7 @@ export default function InnerAtlasPage() {
           <h1 className="mt-1 font-serif text-3xl font-bold sm:text-4xl">{t('Affirmations for every part of your life')}</h1>
           <p className={`mt-2 max-w-2xl text-sm sm:text-base ${muted}`}>{t('Start with what you already believe, then let it grow. One statement at a time, with your breath, in your own words.')}</p>
         </header>
+        {access && <PlusBar access={access} onChange={onAccess} dark={dark} />}
 
         {/* Check-in */}
         <section aria-label={t('How are you right now?')} className={`mt-6 grid gap-4 rounded-2xl p-4 ring-1 sm:grid-cols-[1fr_16rem] sm:items-center ${card}`}>
@@ -360,6 +407,17 @@ export default function InnerAtlasPage() {
             <ToggleGroup.Root type="single" value={sound} onValueChange={(v) => { if (!v) return; setSound(v as SoundId); playSound(v as SoundId, volume); }} aria-label={t('Background sound')} className="mt-2 flex flex-wrap gap-2">
               {SOUNDS.map((x) => <ToggleGroup.Item key={x.id} value={x.id} className={`${chip} ${chipOff} ${chipOn}`}>{t(x.label)}</ToggleGroup.Item>)}
             </ToggleGroup.Root>
+            <p className={`mt-3 text-xs font-semibold ${muted}`}>{t('Pure tones')}</p>
+            <ToggleGroup.Root type="single" value={sound} onValueChange={(v) => { if (!v) return; setSound(v as SoundId); playSound(v as SoundId, volume); }} aria-label={t('Pure tones')} className="mt-1.5 grid gap-1.5 sm:grid-cols-2" data-testid="tones">
+              {TONES.map((id) => (
+                <ToggleGroup.Item key={id} value={id} data-testid={`tone-${id}`}
+                  className={`flex items-baseline gap-2 rounded-xl px-3 py-1.5 text-left text-xs ring-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${chipOff} ${chipOn}`}>
+                  <span className="w-14 shrink-0 font-bold tabular-nums">{t('{hz} Hz', { hz: TONE_HZ[id] })}</span>
+                  <span className="opacity-80">{t(TONE_MEANING[id])}</span>
+                </ToggleGroup.Item>
+              ))}
+            </ToggleGroup.Root>
+            <p className={`mt-1.5 text-[11px] ${muted}`}>{t('Each tone is a single pure sine wave at exactly that frequency, made on your device with nothing added. The meanings come from tradition, not science.')}</p>
             {sound !== 'off' && (
               <Slider.Root value={[volume]} min={0} max={1} step={0.05} onValueChange={([v]) => { setVolume(v!); setSoundVolume(sound, v!); }} aria-label={t('Volume')} className="relative mt-3 flex h-6 touch-none select-none items-center">
                 <Slider.Track className={`relative h-1.5 grow rounded-full ${dark ? 'bg-white/15' : 'bg-slate-200'}`}><Slider.Range className="absolute h-full rounded-full bg-amber-400" /></Slider.Track>

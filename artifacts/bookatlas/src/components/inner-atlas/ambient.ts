@@ -1,8 +1,15 @@
 /**
  * Background sound for Inner Atlas (owner request 2026-12-25), made in the browser with the Web Audio API: soft brown
- * noise, or a pure sine tone at exactly 432 Hz or 963 Hz. Offered as ambience only: no health effect is claimed.
+ * noise, a pure sine tone (174 to 963 Hz), or a theta binaural beat. Offered as ambience only: no health effect is claimed.
  */
-export type SoundId = 'off' | 'brown' | '432' | '963' | 'theta';
+/**
+ * The pure tones on offer (owner request 2026-12-25): the solfeggio set and 432 Hz. Whole numbers of hertz, so one
+ * second always holds whole cycles and the loop is seamless.
+ */
+export const TONE_HZ = { '174': 174, '285': 285, '396': 396, '417': 417, '432': 432, '528': 528, '639': 639, '741': 741, '852': 852, '963': 963 } as const;
+export type ToneId = keyof typeof TONE_HZ;
+export const isTone = (id: string): id is ToneId => Object.prototype.hasOwnProperty.call(TONE_HZ, id);
+export type SoundId = 'off' | 'brown' | 'theta' | ToneId;
 
 type Ctx = { ctx: AudioContext; gain: GainNode; source: AudioScheduledSourceNode };
 let current: Ctx | null = null;
@@ -26,9 +33,8 @@ function brownNoise(ctx: AudioContext) {
 /**
  * A pure tone: every sample computed straight from sin(2π·f·t), with nothing added (no detune, vibrato, filter, harmonics
  * or mixing; only the volume changes). One second holds exactly f whole cycles at any sample rate, so the loop is
- * seamless. Measured in Chrome: 432.0000 Hz and 963.0000 Hz, harmonics below -137 dB (innerAtlas tone check, TASK-0027).
+ * seamless. Checked by ambient.test.ts for every tone, and measured in Chrome (TASK-0027).
  */
-export const TONE_HZ = { '432': 432, '963': 963 } as const;
 export function pureTone(ctx: BaseAudioContext, hz: number) {
   const rate = ctx.sampleRate;
   const buffer = ctx.createBuffer(1, rate, rate);
@@ -80,7 +86,7 @@ export function playSound(id: SoundId, volume: number) {
   gain.gain.value = 0;
   gain.connect(ctx.destination);
 
-  const source: AudioScheduledSourceNode = id === 'brown' ? brownNoise(ctx) : id === 'theta' ? binauralBeat(ctx, THETA.left, THETA.right) : pureTone(ctx, TONE_HZ[id]);
+  const source: AudioScheduledSourceNode = id === 'brown' ? brownNoise(ctx) : id === 'theta' ? binauralBeat(ctx, THETA.left, THETA.right) : pureTone(ctx, TONE_HZ[id as ToneId]);
   source.connect(gain);
   source.start();
   // Tones are much louder than noise at the same gain, so they are kept softer.

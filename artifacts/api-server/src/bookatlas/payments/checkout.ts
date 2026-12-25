@@ -16,6 +16,8 @@ export type StripeClient = {
   checkout: { sessions: Pick<Stripe['checkout']['sessions'], 'create' | 'retrieve' | 'listLineItems'> };
   refunds?: Pick<Stripe['refunds'], 'create'>;
   paymentIntents?: Pick<Stripe['paymentIntents'], 'retrieve'>;
+  /** Inner Atlas Plus (TASK-0028): the monthly subscription. */
+  subscriptions?: Pick<Stripe['subscriptions'], 'retrieve' | 'update' | 'cancel'>;
   webhooks: Pick<Stripe['webhooks'], 'constructEvent'>;
 };
 
@@ -39,6 +41,19 @@ const MAX_BOOKS = 20;
  * sets STRIPE_APP_TAG (e.g. bookatlas-local) so production never fulfils, invoices or counts its payments.
  */
 const APP_TAG = process.env.STRIPE_APP_TAG?.trim() || 'bookatlas';
+
+/** The shared Stripe client, for the Inner Atlas Plus subscription (innerAtlas/plus.ts). */
+export const stripeClient = () => stripe();
+export const checkoutDefaults = () => ({ currency: CURRENCY, appTag: APP_TAG, tax: taxEnabled() });
+
+/** Inner Atlas Plus is handled by its own module, registered at start-up, like narration. */
+export type PlusEvents = {
+  checkoutPaid(session: Stripe.Checkout.Session): Promise<boolean>;
+  subscriptionChanged(subscription: Stripe.Subscription): Promise<void>;
+  invoicePaid(invoice: Stripe.Invoice): Promise<void>;
+};
+let plusEvents: PlusEvents | null = null;
+export function setPlusEvents(next: PlusEvents | null) { plusEvents = next; }
 
 function stripe(): StripeClient {
   if (client) return client;
@@ -144,6 +159,7 @@ export function setNarrationPaidHandler(handler: NarrationPaid | null) { narrati
 async function fulfil(session: Stripe.Checkout.Session) {
   if (session.metadata?.app !== APP_TAG) return false;
   if (session.payment_status !== 'paid' || !session.client_reference_id) return false;
+  if (session.metadata?.kind === 'plus') return plusEvents ? plusEvents.checkoutPaid(session) : false;
   if (session.metadata?.kind === 'narration') {
     if (!narrationPaid || !session.metadata.narrationId) return false;
     await narrationPaid({
@@ -238,6 +254,14 @@ export async function handleWebhook(rawBody: Buffer, signature: string | undefin
       }
       break;
     }
+    case 'customer.subscription.created':
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted':
+      if (event.data.object.metadata?.app === APP_TAG) await plusEvents?.subscriptionChanged(event.data.object);
+      break;
+    case 'invoice.paid':
+      await plusEvents?.invoicePaid(event.data.object);
+      break;
     default:
       break;
   }
