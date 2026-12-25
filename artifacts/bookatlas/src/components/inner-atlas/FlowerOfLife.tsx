@@ -15,6 +15,7 @@ const GROUPS = [
 ];
 import { useT } from '../../i18n';
 import { tk } from '../../i18n/core';
+import { ToneJourney, useJourney } from './ToneJourney';
 
 /** The 19 circles of the Flower of Life: the centre, the first ring of 6 and the second ring of 12, on a hexagonal grid. */
 export function flowerCentres(r: number): [number, number][] {
@@ -70,8 +71,11 @@ export function FlowerOfLife({ sound, setSound, volume, dark, meaning }: {
   sound: SoundId; setSound: (s: SoundId) => void; volume: number; dark: boolean; meaning: (id: ToneId) => string;
 }) {
   const { t } = useT();
+  const journey = useJourney();
   const playing = sound in ALL_TONE_HZ || sound === 'theta' || sound === 'schumann';
-  const [chosen, setChosen] = React.useState<Choice>(playing ? (sound as Choice) : '528');
+  const [picked, setChosen] = React.useState<Choice>(playing ? (sound as Choice) : '528');
+  // While a Tone Journey plays, the pattern follows its tone.
+  const chosen: Choice = journey ? journey.id : picked;
   const beat = BEATS.find((b) => b.id === chosen);
   // Beats are drawn on their 200 Hz carrier; the caption names the beat itself.
   const hz = beat ? beat.hz : ALL_TONE_HZ[chosen as ToneId];
@@ -101,7 +105,7 @@ export function FlowerOfLife({ sound, setSound, volume, dark, meaning }: {
           <figcaption className={`mt-2 text-xs ${muted}`}>{t('The Flower of Life')}</figcaption>
         </figure>
         <figure className="flex flex-col items-center">
-          <Cymatic hz={beat ? 200 : hz} running={playing && !reduced} dark={dark} />
+          <Cymatic hz={beat ? 200 : hz} running={(playing || !!journey) && !reduced} dark={dark} />
           <figcaption className={`mt-2 text-xs ${muted}`}>{t('Six waves meeting at {hz} Hz', { hz })}</figcaption>
         </figure>
       </div>
@@ -133,6 +137,7 @@ export function FlowerOfLife({ sound, setSound, volume, dark, meaning }: {
           </button>
         </div>
         <p className={`mt-2 text-xs ${muted}`}>{t('It keeps playing with your screen locked or the browser in the background. To play it with no browser at all, download it: a one-minute 24-bit WAV that loops without a click when your music player is set to repeat.')}</p>
+        <ToneJourney dark={dark} setSound={setSound} />
         <p className={`mt-3 text-[11px] ${muted}`}>{t('For atmosphere only; we make no health claims for any sound.')}</p>
       </div>
     </section>

@@ -130,10 +130,30 @@ export const soundName = (id: Exclude<SoundId, 'off'>) =>
   id === 'brown' ? 'Brown noise' : id === 'theta' ? 'Theta beat 6 Hz (200-206 Hz)' : id === 'schumann' ? 'Schumann beat 7.8 Hz (200-207.8 Hz)' : `${ALL_TONE_HZ[id]} Hz pure tone`;
 
 /**
- * Playback through an ordinary audio element rather than Web Audio, so phones keep playing with the screen locked or
- * the browser in the background, with play and pause on the lock screen (Media Session). Owner request 2026-12-25.
+ * Playback, two ways (owner request 2026-12-25: tones of the highest quality, playing with the screen locked):
+ *  - Web Audio wherever a page may set the volume (computers, Android): the loop is sample-exact, fades are scheduled
+ *    on the audio clock, and tones are made at the device's own sample rate so nothing is resampled. A silent audio
+ *    element keeps the lock-screen controls and background playback. See "Web Audio playback" below.
+ *  - An ordinary audio element on iPhones and iPads, where Web Audio stops when the screen locks. Browsers leave a
+ *    short silence each time an element's loop wraps (10.7 ms in Chromium, measured), so these loops last a minute.
  */
+/** Seconds of the loop files played by an audio element (iPhones): whole cycles of every tone, one wrap a minute. */
+export const ELEMENT_LOOP_S = 60;
 type Player = { audio: HTMLAudioElement; url: string; id: SoundId; fade: number | null };
+/**
+ * The format sounds are played in: 32-bit float (exactly the computed samples). If a browser cannot play that, every
+ * sound from then on is made as 24-bit PCM instead (its rounding sits about 146 dB below the tone), see onFormatError.
+ */
+let playFormat: 'float32' | 'pcm24' = 'float32';
+const wavUrl = (channels: Float32Array[]) => URL.createObjectURL(new Blob([wavBytes(channels, RATE, playFormat)], { type: 'audio/wav' }));
+/** Switches to 24-bit and asks for the sound again, once, when the browser rejects a float WAV. */
+function onFormatError(audio: HTMLAudioElement, again: () => void) {
+  audio.addEventListener('error', () => {
+    if (playFormat === 'pcm24' || audio.error?.code !== 4) return;
+    playFormat = 'pcm24';
+    again();
+  });
+}
 let player: Player | null = null;
 /**
  * How loud each sound is made: tones are far louder than noise at the same level, so they are made softer. The level is
@@ -155,6 +175,8 @@ function fadeTo(p: Player, target: number, ms: number, done?: () => void) {
 }
 
 export function stopSound() {
+  stopWeb();
+  endJourney();
   if (!player) return;
   const p = player;
   player = null;
@@ -166,8 +188,16 @@ export function stopSound() {
 export function playSound(id: SoundId, volume: number) {
   stopSound();
   if (id === 'off' || typeof window === 'undefined') return;
-  const url = URL.createObjectURL(new Blob([wavBytes(scaled(soundSamples(id), baseLevel(id)), RATE, 'float32')], { type: 'audio/wav' }));
+  if (webAudio()) { startWeb([id], Infinity, 1, volume, true); return; }
+  const url = wavUrl(scaled(soundSamples(id, RATE, ELEMENT_LOOP_S), baseLevel(id)));
   const audio = new Audio(url);
+  onFormatError(audio, () => {
+    if (player !== p) return;
+    URL.revokeObjectURL(p.url);
+    p.url = wavUrl(scaled(soundSamples(id, RATE, ELEMENT_LOOP_S), baseLevel(id)));
+    audio.src = p.url;
+    void audio.play().then(() => fadeTo(p, level(id, volume), 1200)).catch(() => undefined);
+  });
   audio.loop = true;
   audio.volume = 0;
   const p: Player = { audio, url, id, fade: null };
@@ -185,6 +215,7 @@ export function playSound(id: SoundId, volume: number) {
 }
 
 export function setSoundVolume(id: SoundId, volume: number) {
+  if (web?.single) { webVolume(volume); return; }
   if (player && player.id === id) player.audio.volume = level(id, volume);
 }
 
@@ -193,7 +224,7 @@ export function setSoundVolume(id: SoundId, volume: number) {
  * of every tone and beat, so a player set to repeat loops it without a click. Brown noise is not offered (it is random).
  */
 export function downloadSound(id: Exclude<SoundId, 'off' | 'brown'>) {
-  const rate = 44_100;
+  const rate = RATE;
   // At a quarter of full scale (-12 dB), so it never starts loud in a music player.
   const blob = new Blob([wavBytes(scaled(soundSamples(id, rate, 60), 0.25), rate, 'pcm24')], { type: 'audio/wav' });
   const a = document.createElement('a');
@@ -203,4 +234,412 @@ export function downloadSound(id: Exclude<SoundId, 'off' | 'brown'>) {
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
+/* ------------------------------------------------------------------------------------------------------------------
+ * Tone Journey (owner request 2026-12-25): every tone in turn, each for as long as the listener chooses, for as many
+ * rounds as they choose. Each tone is one seamless 10 s loop of sin(2π·f·t), played by one audio element for the whole
+ * of its time: no file is swapped while a tone sounds, so there is never a drop-out (swapping files mid-tone left
+ * 0.1-0.2 s gaps, measured in Chromium). It keeps going with the screen locked.
+ * Changes of tone: where the browser lets a page set the volume, each tone rises from silence and falls back to it
+ * over 3 s along a raised-cosine curve, and files are swapped only in silence. Where it does not (iPhones), a tone
+ * stops at the end of a whole 10 s pass, so on a zero crossing, and the next starts from zero: no click either way.
+ * ---------------------------------------------------------------------------------------------------------------- */
+export type Steady = Exclude<SoundId, 'off' | 'brown'>;
+/** Seconds each tone takes to fade in and to fade out. */
+export const FADE_S = 3;
+/** Every pure tone, lowest first. */
+export const TONES_LOW_TO_HIGH = (Object.keys(ALL_TONE_HZ) as ToneId[]).sort((a, b) => ALL_TONE_HZ[a] - ALL_TONE_HZ[b]);
+
+/** The order of a journey: every tone (lowest first, or highest first), then the two beats if asked for. */
+export function journeySteps(order: 'up' | 'down', beats: boolean): Steady[] {
+  const tones: Steady[] = order === 'up' ? [...TONES_LOW_TO_HIGH] : [...TONES_LOW_TO_HIGH].reverse();
+  return beats ? [...tones, 'schumann', 'theta'] : tones;
+}
+
+/** The fade curve: 0 → 1 along half a cosine, so the loudness starts and ends without a corner. */
+export const raisedCosine = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, x)));
+
+/** Whether this browser lets a page set the volume (iPhones do not: it reads back as 1). */
+export function volumeWorks(audio: HTMLAudioElement) {
+  const before = audio.volume;
+  audio.volume = 0.5;
+  const ok = Math.abs(audio.volume - 0.5) < 0.01;
+  audio.volume = before;
+  return ok;
+}
+
+export type JourneyInfo = {
+  id: Steady; index: number; count: number; round: number; rounds: number;
+  /** When this tone ends and when the whole journey ends (ms since 1970; frozen while paused). */
+  stepEndsAt: number; endsAt: number; paused: boolean;
+};
+type Journey = {
+  audio: HTMLAudioElement; url: string; steps: Steady[]; stepMs: number; rounds: number; volume: number; fades: boolean;
+  index: number; round: number; stepStart: number; due: boolean; pausedAt: number | null; timer: number; fade: number | null; gain: number;
+};
+let journey: Journey | null = null;
+const listeners = new Set<(j: JourneyInfo | null) => void>();
+
+export function journeyInfo(): JourneyInfo | null {
+  if (web) return web.single ? null : webInfo(web);
+  const j = journey;
+  if (!j) return null;
+  const shift = j.pausedAt ? Date.now() - j.pausedAt : 0;
+  const stepEndsAt = j.stepStart + j.stepMs + shift;
+  const left = j.steps.length * j.rounds - ((j.round - 1) * j.steps.length + j.index) - 1;
+  return { id: j.steps[j.index]!, index: j.index, count: j.steps.length, round: j.round, rounds: j.rounds, stepEndsAt, endsAt: stepEndsAt + left * j.stepMs, paused: !!j.pausedAt };
+}
+/** Calls fn now and on every change of tone, pause or end; returns the unsubscribe. */
+export function onJourney(fn: (j: JourneyInfo | null) => void) {
+  listeners.add(fn);
+  fn(journeyInfo());
+  return () => { listeners.delete(fn); };
+}
+const notify = () => { const i = journeyInfo(); listeners.forEach((fn) => fn(i)); };
+
+/** Moves the fade gain (0..1) to `to` over FADE_S along the raised cosine, in 20 ms steps; the volume is gain × chosen level. */
+function fadeGain(j: Journey, to: 0 | 1, done?: () => void) {
+  if (j.fade) window.clearInterval(j.fade);
+  const from = j.gain, t0 = Date.now(), ms = FADE_S * 1000;
+  j.fade = window.setInterval(() => {
+    const x = Math.min(1, (Date.now() - t0) / ms);
+    j.gain = from + (to - from) * raisedCosine(x);
+    j.audio.volume = level('off', j.volume) * j.gain;
+    if (x >= 1) { window.clearInterval(j.fade!); j.fade = null; done?.(); }
+  }, 20);
+}
+
+/** Starts the tone of the current step: its seamless loop, rising from silence where the volume can be set. */
+function startTone(j: Journey) {
+  const id = j.steps[j.index]!;
+  const old = j.url;
+  j.url = wavUrl(scaled(soundSamples(id, RATE, ELEMENT_LOOP_S), baseLevel(id)));
+  j.due = false;
+  j.stepStart = Date.now();
+  j.gain = j.fades ? 0 : 1;
+  j.audio.volume = level('off', j.volume) * j.gain;
+  j.audio.src = j.url;
+  j.audio.loop = true;
+  void j.audio.play().catch(() => undefined);
+  if (old) URL.revokeObjectURL(old);
+  if (j.fades) fadeGain(j, 1);
+  try {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: soundName(id), album: `Tone Journey ${j.index + 1}/${j.steps.length} · ${j.round}/${j.rounds}`, artist: 'Inner Atlas · BooksAtlas',
+      });
+    }
+  } catch { /* optional */ }
+  notify();
+}
+
+/** On to the next tone, the next round, or the end. */
+function advance() {
+  const j = journey;
+  if (!j) return;
+  j.index += 1;
+  if (j.index >= j.steps.length) { j.index = 0; j.round += 1; }
+  if (j.round > j.rounds) { endJourney(); return; }
+  startTone(j);
+}
+
+/** Ends the current tone: a 3 s fade to silence, or (no volume control) the end of its current whole 10 s pass. */
+function finishTone(j: Journey) {
+  if (j.due) return;
+  j.due = true;
+  if (j.fades) fadeGain(j, 0, () => { if (journey === j) advance(); });
+  else j.audio.loop = false;
+}
+
+/** Checks the clock: once a tone has had its time (less the fade-out), it ends. */
+function tick() {
+  const j = journey;
+  if (j && !j.pausedAt && !j.due && Date.now() >= j.stepStart + j.stepMs - (j.fades ? FADE_S * 1000 : 0)) finishTone(j);
+}
+function onEnded() { if (journey && journey.due) advance(); }
+
+/** Starts a journey; call it from a tap or click (browsers only start sound after one). Stops any other sound first. */
+export function startJourney(steps: Steady[], minutesEach: number, rounds: number, volume: number) {
+  stopSound();
+  if (typeof window === 'undefined' || steps.length === 0) return;
+  if (webAudio()) { startWeb(steps, Math.max(FADE_S * 2 + 10, minutesEach * 60), Math.max(1, rounds), volume, false); return; }
+  const audio = new Audio();
+  const j: Journey = { audio, url: '', steps, stepMs: Math.max(FADE_S * 2 + 10, minutesEach * 60) * 1000, rounds: Math.max(1, rounds), volume,
+    fades: volumeWorks(audio), index: 0, round: 1, stepStart: Date.now(), due: false, pausedAt: null, timer: 0, fade: null, gain: 0 };
+  journey = j;
+  audio.addEventListener('ended', onEnded);
+  audio.addEventListener('timeupdate', tick);
+  onFormatError(audio, () => {
+    if (journey !== j) return;
+    URL.revokeObjectURL(j.url);
+    const id = j.steps[j.index]!;
+    j.url = wavUrl(scaled(soundSamples(id, RATE, ELEMENT_LOOP_S), baseLevel(id)));
+    audio.src = j.url;
+    void audio.play().catch(() => undefined);
+  });
+  j.timer = window.setInterval(tick, 1000);
+  try {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('pause', () => pauseJourney(true));
+      navigator.mediaSession.setActionHandler('play', () => pauseJourney(false));
+      navigator.mediaSession.setActionHandler('stop', () => stopSound());
+      navigator.mediaSession.setActionHandler('nexttrack', () => nextJourneyTone());
+    }
+  } catch { /* optional */ }
+  startTone(j);
+}
+
+export function pauseJourney(pause: boolean) {
+  if (web) { webPause(pause); return; }
+  const j = journey;
+  if (!j || pause === !!j.pausedAt) return;
+  if (pause) { j.pausedAt = Date.now(); j.audio.pause(); }
+  else { j.stepStart += Date.now() - j.pausedAt!; j.pausedAt = null; void j.audio.play().catch(() => undefined); }
+  try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = pause ? 'paused' : 'playing'; } catch { /* optional */ }
+  notify();
+}
+
+/** Moves on now: the tone fades out over 3 s (on iPhones it ends with its current 10 s pass) and the next one begins. */
+export function nextJourneyTone() {
+  if (web) { webNext(); return; }
+  const j = journey;
+  if (!j) return;
+  if (j.pausedAt) pauseJourney(false);
+  finishTone(j);
+}
+
+export function setJourneyVolume(volume: number) {
+  if (web) { webVolume(volume); return; }
+  if (!journey) return;
+  journey.volume = volume;
+  if (!journey.fade) journey.audio.volume = level('off', volume) * journey.gain;
+}
+
+function endJourney() {
+  const j = journey;
+  if (!j) return;
+  journey = null;
+  window.clearInterval(j.timer);
+  if (j.fade) window.clearInterval(j.fade);
+  j.audio.removeEventListener('ended', onEnded);
+  j.audio.removeEventListener('timeupdate', tick);
+  j.audio.pause();
+  if (j.url) URL.revokeObjectURL(j.url);
+  try { if ('mediaSession' in navigator) { navigator.mediaSession.playbackState = 'none'; navigator.mediaSession.setActionHandler('nexttrack', null); } } catch { /* optional */ }
+  notify();
+}
+
+/** The files of the all-tones download: every tone (lowest first) and both beats as seamless 10 s loops, 24-bit 48 kHz. */
+export function allTonesFiles(seconds = 10, rate = RATE): Record<string, Uint8Array> {
+  const out: Record<string, Uint8Array> = {};
+  journeySteps('up', true).forEach((id, n) => {
+    out[`${String(n + 1).padStart(2, '0')} ${soundName(id)}.wav`] = wavBytes(scaled(soundSamples(id, rate, seconds), 0.25), rate, 'pcm24');
+  });
+  return out;
+}
+
+/** Downloads every tone and both beats in one ZIP (about 37 MB). WAV does not shrink, so the files are stored as they are. */
+export async function downloadAllTones() {
+  const { zipSync } = await import('fflate');
+  const zip = zipSync(allTonesFiles(), { level: 0 });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([zip as Uint8Array<ArrayBuffer>], { type: 'application/zip' }));
+  a.download = 'Inner Atlas - all pure tones (24-bit 48 kHz).zip';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+}
+
+/* ------------------------------------------------------------------------------------------------------------------
+ * Web Audio playback (computers and Android). Each tone is a looping AudioBufferSourceNode: the loop is sample-exact,
+ * with no gap at the wrap. Its fade-in and fade-out are raised-cosine curves scheduled on the audio clock, and the next
+ * tone is scheduled to begin at the very sample the last one falls silent, so a journey keeps its timing even while
+ * the browser holds back the page's timers in the background. Two tones are always scheduled ahead.
+ * ---------------------------------------------------------------------------------------------------------------- */
+const CURVE_POINTS = 1024;
+const UP = Float32Array.from({ length: CURVE_POINTS }, (_, i) => raisedCosine(i / (CURVE_POINTS - 1)));
+const DOWN = UP.slice().reverse();
+
+/** A seamless 10 s loop of the sound, at the context's own sample rate (whole cycles at any rate), at its base level. */
+export function toneBuffer(ctx: BaseAudioContext, id: Exclude<SoundId, 'off'>): AudioBuffer {
+  const chans = scaled(soundSamples(id, ctx.sampleRate, 10), baseLevel(id));
+  const b = ctx.createBuffer(chans.length, chans[0]!.length, ctx.sampleRate);
+  chans.forEach((c, i) => b.copyToChannel(c as Float32Array<ArrayBuffer>, i));
+  return b;
+}
+
+export type Voice = { src: AudioBufferSourceNode; skip: GainNode; k: number; start: number; end: number };
+/**
+ * Schedules one tone: silent at `start`, rising over FADE_S, looping, then (if `end` is finite) falling over FADE_S to
+ * silence exactly at `end`. A second gain stage is left free for "next tone" fades.
+ */
+export function scheduleVoice(ctx: BaseAudioContext, out: AudioNode, buffer: AudioBuffer, k: number, start: number, end: number): Voice {
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  const fade = ctx.createGain(), skip = ctx.createGain();
+  src.connect(fade).connect(skip).connect(out);
+  fade.gain.value = 0;
+  fade.gain.setValueCurveAtTime(UP, start, FADE_S);
+  src.start(start);
+  if (Number.isFinite(end)) { fade.gain.setValueCurveAtTime(DOWN, end - FADE_S, FADE_S); src.stop(end); }
+  src.onended = () => { src.disconnect(); fade.disconnect(); skip.disconnect(); };
+  return { src, skip, k, start, end };
+}
+
+type Web = {
+  ctx: AudioContext; master: GainNode; keep: HTMLAudioElement; keepUrl: string; single: boolean;
+  steps: Steady[] | [Exclude<SoundId, 'off'>]; stepS: number; total: number; voices: Voice[]; nextK: number; nextStart: number;
+  buffers: Map<string, AudioBuffer>; timer: number; paused: boolean; lastK: number;
+};
+let web: Web | null = null;
+let sharedCtx: AudioContext | null = null;
+let webOk: boolean | null = null;
+/** Web Audio is used where it exists and a page may set the volume (so not on iPhones, where it stops when locked). */
+function webAudio() {
+  if (webOk === null) webOk = typeof window !== 'undefined' && typeof window.AudioContext === 'function' && volumeWorks(new Audio());
+  return webOk;
+}
+
+function fill(w: Web) {
+  while (w.nextK < w.total && w.voices.filter((v) => v.start > w.ctx.currentTime).length < 2) {
+    const id = w.steps[w.nextK % w.steps.length]!;
+    let buffer = w.buffers.get(id);
+    if (!buffer) {
+      buffer = toneBuffer(w.ctx, id);
+      w.buffers.set(id, buffer);
+      // Keep only the few buffers in use (each is about 2 MB).
+      if (w.buffers.size > 4) w.buffers.delete(w.buffers.keys().next().value!);
+    }
+    const start = w.nextStart, end = w.single ? Infinity : start + w.stepS;
+    const v = scheduleVoice(w.ctx, w.master, buffer, w.nextK, start, end);
+    const after = v.src.onended as () => void;
+    v.src.onended = () => { after(); w.voices = w.voices.filter((x) => x !== v); if (web === w) webTick(); };
+    w.voices.push(v);
+    w.nextK += 1;
+    w.nextStart = end;
+  }
+}
+
+function current(w: Web) {
+  const now = w.ctx.currentTime;
+  return w.voices.find((v) => v.start <= now && now < v.end) ?? w.voices.find((v) => v.start > now) ?? null;
+}
+
+function webInfo(w: Web): JourneyInfo | null {
+  const v = current(w);
+  if (!v) return null;
+  const left = Math.max(0, v.end - w.ctx.currentTime) * 1000;
+  const stepEndsAt = Date.now() + left;
+  return {
+    id: w.steps[v.k % w.steps.length] as Steady, index: v.k % w.steps.length, count: w.steps.length,
+    round: Math.floor(v.k / w.steps.length) + 1, rounds: Math.round(w.total / w.steps.length),
+    stepEndsAt, endsAt: stepEndsAt + (w.total - v.k - 1) * w.stepS * 1000, paused: w.paused,
+  };
+}
+
+function webMedia(w: Web) {
+  try {
+    if (!('mediaSession' in navigator)) return;
+    const v = current(w);
+    const id = v ? w.steps[v.k % w.steps.length]! : w.steps[0]!;
+    const n = w.steps.length;
+    navigator.mediaSession.metadata = new MediaMetadata(w.single
+      ? { title: soundName(id), artist: 'Inner Atlas · BooksAtlas' }
+      : { title: soundName(id), album: `Tone Journey ${(v?.k ?? 0) % n + 1}/${n} · ${Math.floor((v?.k ?? 0) / n) + 1}/${Math.round(w.total / n)}`, artist: 'Inner Atlas · BooksAtlas' });
+  } catch { /* optional */ }
+}
+
+function webTick() {
+  const w = web;
+  if (!w || w.paused) return;
+  fill(w);
+  const v = current(w);
+  if (!v && w.nextK >= w.total) { stopWeb(); return; }
+  if (v && v.k !== w.lastK) { w.lastK = v.k; webMedia(w); notify(); }
+}
+
+function startWeb(steps: Web['steps'], stepS: number, rounds: number, volume: number, single: boolean) {
+  if (!sharedCtx || sharedCtx.state === 'closed') sharedCtx = new AudioContext({ latencyHint: 'playback' });
+  const ctx = sharedCtx;
+  void ctx.resume();
+  const master = ctx.createGain();
+  master.gain.value = level('off', volume);
+  master.connect(ctx.destination);
+  // A silent looping audio element: it holds the lock-screen controls and keeps the page playing in the background.
+  const keepUrl = URL.createObjectURL(new Blob([wavBytes([new Float32Array(8000)], 8000, 'float32')], { type: 'audio/wav' }));
+  const keep = new Audio(keepUrl);
+  keep.loop = true;
+  void keep.play().catch(() => undefined);
+  const w: Web = { ctx, master, keep, keepUrl, single, steps, stepS, total: single ? 1 : steps.length * rounds, voices: [], nextK: 0,
+    nextStart: ctx.currentTime + 0.05, buffers: new Map(), timer: window.setInterval(webTick, 1000), paused: false, lastK: -1 };
+  web = w;
+  keep.addEventListener('timeupdate', webTick);
+  fill(w);
+  webTick();
+  try {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('pause', () => webPause(true));
+      navigator.mediaSession.setActionHandler('play', () => webPause(false));
+      navigator.mediaSession.setActionHandler('stop', () => stopSound());
+      navigator.mediaSession.setActionHandler('nexttrack', single ? null : () => webNext());
+    }
+  } catch { /* optional */ }
+}
+
+function webPause(pause: boolean) {
+  const w = web;
+  if (!w || w.paused === pause) return;
+  w.paused = pause;
+  // Suspending the context stops its clock, so every scheduled fade and change of tone waits too.
+  if (pause) { void w.ctx.suspend(); w.keep.pause(); } else { void w.ctx.resume(); void w.keep.play().catch(() => undefined); }
+  try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = pause ? 'paused' : 'playing'; } catch { /* optional */ }
+  notify();
+}
+
+/** Next tone: the current one falls silent over FADE_S, and the next begins at that very moment. */
+function webNext() {
+  const w = web;
+  if (!w || w.single) return;
+  if (w.paused) webPause(false);
+  const v = current(w);
+  if (!v || v.start > w.ctx.currentTime) return;
+  const at = w.ctx.currentTime + 0.02, end = Math.min(v.end, at + FADE_S);
+  if (end < v.end) {
+    v.skip.gain.setValueCurveAtTime(DOWN, at, FADE_S);
+    try { v.src.stop(end); } catch { /* already stopping */ }
+    v.end = end;
+  }
+  for (const x of w.voices.filter((x) => x.start > w.ctx.currentTime)) { try { x.src.stop(); } catch { /* not started */ } x.src.disconnect(); }
+  w.voices = w.voices.filter((x) => x.start <= w.ctx.currentTime);
+  w.nextK = v.k + 1;
+  w.nextStart = v.end;
+  fill(w);
+}
+
+function webVolume(volume: number) {
+  if (web) web.master.gain.setTargetAtTime(level('off', volume), web.ctx.currentTime, 0.05);
+}
+
+function stopWeb() {
+  const w = web;
+  if (!w) return;
+  web = null;
+  window.clearInterval(w.timer);
+  w.keep.removeEventListener('timeupdate', webTick);
+  w.keep.pause();
+  URL.revokeObjectURL(w.keepUrl);
+  // A short smooth fade (time constant 0.15 s), then everything is let go.
+  const now = w.ctx.currentTime;
+  w.master.gain.cancelScheduledValues(now);
+  w.master.gain.setTargetAtTime(0, now, 0.15);
+  for (const v of w.voices) { try { v.src.stop(now + 1.2); } catch { /* already stopping */ } }
+  window.setTimeout(() => w.master.disconnect(), 1500);
+  if (w.paused) void w.ctx.resume();
+  try { if ('mediaSession' in navigator) { navigator.mediaSession.playbackState = 'none'; navigator.mediaSession.setActionHandler('nexttrack', null); } } catch { /* optional */ }
+  if (!w.single) notify();
 }
