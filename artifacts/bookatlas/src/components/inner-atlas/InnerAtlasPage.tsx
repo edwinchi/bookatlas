@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import * as ToggleGroup from '@radix-ui/react-toggle-group';
 import * as Slider from '@radix-ui/react-slider';
-import { ArrowLeft, BookOpenCheck, ChevronLeft, ChevronRight, Cloud, Compass, Flame, Headphones, Lock, Pause, Play, Plus, Repeat, Shuffle, Sparkle, Square, Volume2 } from 'lucide-react';
-import { DECKS, TIERS, TIER_LABEL, statementId, statementsOf, type DeckId, type Tier } from './decks';
+import { ArrowLeft, BookOpenCheck, ChevronLeft, ChevronRight, Cloud, Compass, Flame, Headphones, Lock, Pause, Play, Plus, Repeat, Shuffle, Sparkle, Square, Upload, Volume2, X } from 'lucide-react';
+import { DECKS, TIERS, TIER_LABEL, statementId, statementsOf, type Tier } from './decks';
+import { MAX_OWN, MAX_OWN_LENGTH, OWN_DECK, addOwn, ownId, ownStatements, parseLines, type DeckChoice } from './innerAtlas';
 import { MAX_REPEAT, REPEAT_PRESETS, STATES, clampRepeat, dailyResonance, deckResonance, load, localDay, merge, phaseOf, proof, rate, readyFor, store, suggestion, type BreathId, type MindState, type Saved } from './innerAtlas';
 import { useAccount } from '../../auth/AuthContext';
 import { useEbookApi, type ReadingStats } from '../ebook/ebookApi';
@@ -81,12 +82,19 @@ export default function InnerAtlasPage() {
   const today = localDay();
 
   const deck = saved.deck;
-  const statements = statementsOf(deck, lang);
-  const i = Math.min(index, statements.length - 1);
-  const id = statementId(deck, i);
-  const tier: Tier = saved.levels[id] ?? 'grounded';
-  const text = statements[i]![tier];
-  const next = readyFor(saved.ratings, id, tier);
+  // "My own": the reader's own statements, one version each (no Belief Bridge tiers).
+  const mine = deck === OWN_DECK;
+  const own = useMemo(() => ownStatements(saved.entries), [saved.entries]);
+  const builtIn = deck === OWN_DECK ? null : statementsOf(deck, lang);
+  const total = Math.max(1, builtIn ? builtIn.length : own.length);
+  const i = Math.min(index, total - 1);
+  const id = builtIn ? statementId(deck as Exclude<DeckChoice, typeof OWN_DECK>, i) : own[i] ? ownId(own[i]!) : `${OWN_DECK}:0`;
+  const tier: Tier = mine ? 'grounded' : saved.levels[id] ?? 'grounded';
+  const text = builtIn ? builtIn[i]![tier] : own[i]?.text ?? '';
+  const next = mine ? null : readyFor(saved.ratings, id, tier);
+  const [ownDraft, setOwnDraft] = useState('');
+  const [ownMsg, setOwnMsg] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
   const todayScore = saved.ratings.find((r) => r.id === id && r.tier === tier && r.day === today)?.score ?? 0;
   const b = useBreath(breath, breathing && !reduced);
   const evidence = useMemo(() => proof(saved.entries), [saved.entries]);
@@ -107,6 +115,7 @@ export default function InnerAtlasPage() {
     const sug = suggestion(s, e);
     setBreath(sug.breath);
     const d = sug.deck ?? deck;
+    if (d === OWN_DECK) return;
     const sid = statementId(d, d === deck ? i : 0);
     const reached = saved.levels[sid] ?? 'grounded';
     // Never pushes past the tier a statement has earned; tense or tired readers drop back to the grounded truth.
@@ -116,7 +125,21 @@ export default function InnerAtlasPage() {
   };
   const setTier = (v: Tier) => save({ ...saved, levels: { ...saved.levels, [id]: v } });
   const setRepeat = (n: unknown) => save({ ...saved, repeat: clampRepeat(n) });
-  const move = (step: number) => setIndex((x) => (x + step + statements.length) % statements.length);
+  const move = (step: number) => setIndex((x) => (x + step + total) % total);
+  const addOwnText = (raw: string) => {
+    const before = own.length;
+    const entries = addOwn(saved, parseLines(raw), today);
+    const added = ownStatements(entries).length - before;
+    if (added > 0) save({ ...saved, entries });
+    setOwnMsg(added > 0 ? t('Added: {n}', { n: added }) : before >= MAX_OWN ? t('You can keep up to {max} statements.', { max: MAX_OWN }) : t('Nothing new to add.'));
+    return added;
+  };
+  const onOwnFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 200_000) { setOwnMsg(t('That file is too large. Use a plain text file under 200 KB.')); return; }
+    addOwnText(await file.text());
+  };
+  const removeOwn = (entryId: string) => { save({ ...saved, entries: saved.entries.filter((e) => e.id !== entryId) }); setIndex(0); };
 
   function stopSpeaking() { run.current += 1; window.speechSynthesis?.cancel(); setSpeaking(false); }
   const speakRepeat = () => {
@@ -177,8 +200,9 @@ export default function InnerAtlasPage() {
         </section>
 
         {/* Decks */}
-        <ToggleGroup.Root type="single" value={deck} onValueChange={(v) => { if (v) { setIndex(0); save({ ...saved, deck: v as DeckId }); } }} aria-label={t('Choose a deck')} className="mt-5 flex flex-wrap gap-2">
+        <ToggleGroup.Root type="single" value={deck} onValueChange={(v) => { if (v) { setIndex(0); setOwnMsg(''); save({ ...saved, deck: v as DeckChoice }); } }} aria-label={t('Choose a deck')} className="mt-5 flex flex-wrap gap-2">
           {DECKS.map((d) => <ToggleGroup.Item key={d.id} value={d.id} title={t(d.body)} className={`${chip} ${chipOff} ${chipOn}`} data-testid={`deck-${d.id}`}>{t(d.name)}</ToggleGroup.Item>)}
+          <ToggleGroup.Item value={OWN_DECK} title={t('Statements you write or upload yourself')} className={`${chip} ${chipOff} ${chipOn}`} data-testid="deck-mine">{t('My own')}</ToggleGroup.Item>
         </ToggleGroup.Root>
 
         {/* Spotlight */}
@@ -186,12 +210,12 @@ export default function InnerAtlasPage() {
           <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[22rem] w-[22rem] rounded-full border-2 border-amber-400/40 bg-amber-300/10 sm:h-[30rem] sm:w-[30rem]"
             style={{ transform: `translate(-50%, -50%) scale(${reduced ? 0.8 : b.scale})`, transition: `transform ${b.seconds}s ease-in-out` }} />
           <div className="relative text-center">
-            <p className={`text-xs font-bold uppercase tracking-wider ${dark ? 'text-amber-300' : 'text-amber-600'}`}>{t(TIER_LABEL[tier])}</p>
-            <p className="mx-auto mt-4 max-w-2xl font-serif text-2xl font-bold leading-snug sm:text-4xl" data-testid="statement" aria-live="polite">{text}</p>
+            <p className={`text-xs font-bold uppercase tracking-wider ${dark ? 'text-amber-300' : 'text-amber-600'}`}>{mine ? t('My own') : t(TIER_LABEL[tier])}</p>
+            <p className="mx-auto mt-4 max-w-2xl font-serif text-2xl font-bold leading-snug sm:text-4xl" data-testid="statement" aria-live="polite">{text || <span className={`text-xl font-semibold sm:text-2xl ${muted}`}>{t('Add your own statements below.')}</span>}</p>
             {breathing && <p className={`mt-4 text-sm ${muted}`} aria-live="off">{t(b.cue)} · {b.left}</p>}
             <div className="mt-6 flex items-center justify-center gap-2">
               <button type="button" onClick={() => move(-1)} aria-label={t('Previous statement')} className={`grid h-10 w-10 place-items-center rounded-full ring-1 ${chipOff} cursor-pointer`}><ChevronLeft className="h-5 w-5" /></button>
-              <button type="button" onClick={() => setIndex(Math.floor(Math.random() * statements.length))} aria-label={t('Another statement')} className={`grid h-10 w-10 place-items-center rounded-full ring-1 ${chipOff} cursor-pointer`}><Shuffle className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setIndex(Math.floor(Math.random() * total))} aria-label={t('Another statement')} className={`grid h-10 w-10 place-items-center rounded-full ring-1 ${chipOff} cursor-pointer`}><Shuffle className="h-4 w-4" /></button>
               <button type="button" onClick={() => move(1)} aria-label={t('Next statement')} className={`grid h-10 w-10 place-items-center rounded-full ring-1 ${chipOff} cursor-pointer`}><ChevronRight className="h-5 w-5" /></button>
             </div>
           </div>
@@ -199,6 +223,12 @@ export default function InnerAtlasPage() {
 
         {/* Belief Bridge + resonance */}
         <section className={`mt-4 grid gap-4 rounded-2xl p-4 ring-1 sm:grid-cols-2 ${card}`}>
+          {mine ? (
+            <div>
+              <p className="text-sm font-semibold">{t('Your own words')}</p>
+              <p className={`text-xs ${muted}`}>{t('Each of your statements has one version. Rate how true it feels each day; the grid below shows how it grows.')}</p>
+            </div>
+          ) : (
           <div>
             <p className="text-sm font-semibold">{t('Belief Bridge')}</p>
             <p className={`text-xs ${muted}`}>{t('Choose the version you can believe today. It grows with you.')}</p>
@@ -206,12 +236,13 @@ export default function InnerAtlasPage() {
               {TIERS.map((x) => <ToggleGroup.Item key={x} value={x} className={`${chip} ${chipOff} ${chipOn}`} data-testid={`tier-${x}`}>{t(TIER_LABEL[x])}</ToggleGroup.Item>)}
             </ToggleGroup.Root>
           </div>
+          )}
           <div>
             <p className="text-sm font-semibold">{t('How true does this feel today?')}</p>
             <div className="mt-2 flex gap-2" role="group" aria-label={t('How true does this feel today?')}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} type="button" aria-pressed={todayScore === n} onClick={() => save({ ...saved, ratings: rate(saved.ratings, { day: today, id, tier, score: n }) })}
-                  className={`h-10 w-10 rounded-full text-sm font-bold ring-1 cursor-pointer ${todayScore === n ? 'bg-amber-400 text-slate-950 ring-amber-400' : chipOff}`}>{n}</button>
+                <button key={n} type="button" aria-pressed={todayScore === n} disabled={!text} onClick={() => save({ ...saved, ratings: rate(saved.ratings, { day: today, id, tier, score: n }) })}
+                  className={`h-10 w-10 rounded-full text-sm font-bold ring-1 cursor-pointer disabled:opacity-40 ${todayScore === n ? 'bg-amber-400 text-slate-950 ring-amber-400' : chipOff}`}>{n}</button>
               ))}
             </div>
             {next && (
@@ -222,6 +253,35 @@ export default function InnerAtlasPage() {
             )}
           </div>
         </section>
+
+        {/* Your own statements */}
+        {mine && (
+          <section aria-label={t('Your own statements')} className={`mt-4 rounded-2xl p-4 ring-1 ${card}`} data-testid="own-editor">
+            <p className="text-sm font-semibold">{t('Your own statements')}</p>
+            <p className={`mt-0.5 text-xs ${muted}`}>{t('Write them in the present tense, in words you can believe today. Add one, paste several (one per line) or upload a text file.')}</p>
+            <form onSubmit={(e) => { e.preventDefault(); if (addOwnText(ownDraft) > 0) setOwnDraft(''); }} className="mt-3 flex flex-col gap-2">
+              <textarea value={ownDraft} onChange={(e) => setOwnDraft(e.target.value)} rows={3} maxLength={MAX_OWN * (MAX_OWN_LENGTH + 1)} aria-label={t('Your own statements')} placeholder={t('I am learning to trust myself.')} data-testid="own-text"
+                className={`w-full rounded-xl px-3 py-2 text-sm ring-1 focus:outline-none focus:ring-2 focus:ring-amber-400 ${dark ? 'bg-white/5 ring-white/15 placeholder:text-slate-500' : 'bg-white ring-slate-300 placeholder:text-slate-400'}`} />
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="submit" data-testid="own-add" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"><Plus className="h-4 w-4" aria-hidden />{t('Add')}</button>
+                <button type="button" onClick={() => fileRef.current?.click()} className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold ring-1 cursor-pointer ${chipOff}`}><Upload className="h-4 w-4" aria-hidden />{t('Upload a text file')}</button>
+                <input ref={fileRef} type="file" accept=".txt,.md,text/plain" className="hidden" data-testid="own-file" onChange={(e) => { void onOwnFile(e.target.files?.[0]); e.target.value = ''; }} />
+                <span className={`text-xs tabular-nums ${muted}`}>{t('{n} of {total}', { n: own.length, total: MAX_OWN })}</span>
+                {ownMsg && <span role="status" className="text-xs font-semibold text-amber-500">{ownMsg}</span>}
+              </div>
+            </form>
+            {own.length > 0 && (
+              <ol className="mt-3 flex flex-col gap-1.5" data-testid="own-list">
+                {own.map((e, k) => (
+                  <li key={e.id} className={`flex items-start gap-2 rounded-xl px-3 py-2 text-sm ring-1 ${k === i ? 'ring-amber-400' : dark ? 'ring-white/10' : 'ring-slate-200'}`}>
+                    <button type="button" onClick={() => setIndex(k)} className="flex-1 text-left cursor-pointer">{e.text}</button>
+                    <button type="button" onClick={() => removeOwn(e.id)} aria-label={t('Remove')} title={t('Remove')} className={`grid h-7 w-7 shrink-0 place-items-center rounded-full cursor-pointer ${muted} hover:text-red-500`}><X className="h-4 w-4" /></button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        )}
 
         {/* Repeat */}
         <section aria-label={t('Repeat')} className={`mt-4 rounded-2xl p-4 ring-1 ${card}`} data-testid="repeat">
@@ -239,8 +299,8 @@ export default function InnerAtlasPage() {
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {speaking
               ? <button type="button" onClick={stopSpeaking} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-slate-700 px-5 text-sm font-bold text-white cursor-pointer"><Square className="h-4 w-4" aria-hidden />{t('Stop')}</button>
-              : <button type="button" onClick={speakRepeat} data-testid="repeat-aloud" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"><Headphones className="h-4 w-4" aria-hidden />{t('Read it to me')}</button>}
-            <button type="button" onClick={tapCount} disabled={speaking || done} data-testid="repeat-tap" className={`inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold ring-1 disabled:opacity-50 cursor-pointer ${chipOff}`}><Plus className="h-4 w-4" aria-hidden />{t('I said it')}</button>
+              : <button type="button" onClick={speakRepeat} disabled={!text} data-testid="repeat-aloud" className="inline-flex min-h-11 items-center gap-2 rounded-full disabled:opacity-50 bg-amber-400 px-5 text-sm font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"><Headphones className="h-4 w-4" aria-hidden />{t('Read it to me')}</button>}
+            <button type="button" onClick={tapCount} disabled={speaking || done || !text} data-testid="repeat-tap" className={`inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold ring-1 disabled:opacity-50 cursor-pointer ${chipOff}`}><Plus className="h-4 w-4" aria-hidden />{t('I said it')}</button>
             <span className="text-sm font-semibold tabular-nums" aria-live="polite" data-testid="repeat-count">{done ? t('Done: {n} times', { n: saved.repeat }) : t('{n} of {total}', { n: count, total: saved.repeat })}</span>
             {count > 0 && !speaking && <button type="button" onClick={() => setCount(0)} className={`text-xs underline ${muted} cursor-pointer`}>{t('Start again')}</button>}
           </div>
@@ -315,7 +375,7 @@ export default function InnerAtlasPage() {
             ))}
           </div>
           {topDecks.length > 0 && (
-            <p className={`mt-3 text-sm ${muted}`}>{t('Feeling most true lately:')} <span className="font-semibold">{topDecks.map((d) => `${t(DECKS.find((x) => x.id === d.deck)?.name ?? d.deck)} (${d.avg})`).join(' · ')}</span></p>
+            <p className={`mt-3 text-sm ${muted}`}>{t('Feeling most true lately:')} <span className="font-semibold">{topDecks.map((d) => `${d.deck === OWN_DECK ? t('My own') : t(DECKS.find((x) => x.id === d.deck)?.name ?? d.deck)} (${d.avg})`).join(' · ')}</span></p>
           )}
         </section>
 

@@ -5,11 +5,13 @@
 export const TIERS = ['grounded', 'bridge', 'peak'] as const;
 export type Tier = (typeof TIERS)[number];
 export interface Rating { day: string; id: string; tier: Tier; score: number }
-export interface Entry { day: string; kind: 'action' | 'reflection' | 'win'; text: string; id: string }
+export interface Entry { day: string; kind: 'action' | 'reflection' | 'win' | 'own'; text: string; id: string }
 export interface InnerAtlasData { deck: string; repeat: number; levels: Record<string, Tier>; ratings: Rating[]; entries: Entry[] }
 
 export const MAX_RATINGS = 3000;
 export const MAX_ENTRIES = 500;
+/** The reader's own statements ("My own" deck), kept apart from the notes so a busy year of notes never pushes them out. */
+export const MAX_OWN = 100;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const STATEMENT = /^[a-z-]{2,30}:\d{1,3}$/;
 const DECK = /^[a-z-]{2,30}$/;
@@ -32,11 +34,12 @@ export function sanitize(body: unknown): InnerAtlasData {
     return typeof o.day === 'string' && DAY.test(o.day) && typeof o.id === 'string' && STATEMENT.test(o.id) && isTier(o.tier) && score >= 1 && score <= 5
       ? [{ day: o.day, id: o.id, tier: o.tier, score }] : [];
   });
-  const entries = (Array.isArray(b.entries) ? b.entries : []).slice(-MAX_ENTRIES).flatMap((x): Entry[] => {
+  const all = (Array.isArray(b.entries) ? b.entries : []).slice(-(MAX_ENTRIES + MAX_OWN) * 2).flatMap((x): Entry[] => {
     const o = (x ?? {}) as Record<string, unknown>;
     const t = text(o.text);
-    return typeof o.day === 'string' && DAY.test(o.day) && ['action', 'reflection', 'win'].includes(String(o.kind)) && t && typeof o.id === 'string' && ENTRY_ID.test(o.id)
+    return typeof o.day === 'string' && DAY.test(o.day) && ['action', 'reflection', 'win', 'own'].includes(String(o.kind)) && t && typeof o.id === 'string' && ENTRY_ID.test(o.id)
       ? [{ day: o.day, kind: o.kind as Entry['kind'], text: t, id: o.id }] : [];
   });
+  const entries = [...all.filter((e) => e.kind === 'own').slice(-MAX_OWN), ...all.filter((e) => e.kind !== 'own').slice(-MAX_ENTRIES)];
   return { deck, repeat, levels, ratings, entries };
 }

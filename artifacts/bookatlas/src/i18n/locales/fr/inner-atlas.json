@@ -70,5 +70,20 @@
   "Feeling most true lately:": "Ce qui vous semble le plus vrai ces derniers temps :",
   "Saved to your account and on this device. Your notes are included when you download or delete your data.": "Enregistré dans votre compte et sur cet appareil. Vos notes sont incluses quand vous téléchargez ou supprimez vos données.",
   "Saved on this device. Saving to your account will be switched on soon.": "Enregistré sur cet appareil. L’enregistrement dans votre compte sera bientôt activé.",
-  "Saved on this device. Sign in to keep your Inner Atlas on all your devices.": "Enregistré sur cet appareil. Connectez-vous pour retrouver votre Inner Atlas sur tous vos appareils."
+  "Saved on this device. Sign in to keep your Inner Atlas on all your devices.": "Enregistré sur cet appareil. Connectez-vous pour retrouver votre Inner Atlas sur tous vos appareils.",
+  "My own": "Mes affirmations",
+  "Statements you write or upload yourself": "Les affirmations que vous écrivez ou importez vous-même",
+  "Add your own statements below.": "Ajoutez vos propres affirmations ci-dessous.",
+  "Your own words": "Vos propres mots",
+  "Each of your statements has one version. Rate how true it feels each day; the grid below shows how it grows.": "Chacune de vos affirmations a une seule version. Indiquez chaque jour à quel point elle vous semble vraie ; la grille ci-dessous montre son évolution.",
+  "Your own statements": "Vos propres affirmations",
+  "Write them in the present tense, in words you can believe today. Add one, paste several (one per line) or upload a text file.": "Écrivez-les au présent, avec des mots auxquels vous pouvez croire aujourd’hui. Ajoutez-en une, collez-en plusieurs (une par ligne) ou importez un fichier texte.",
+  "I am learning to trust myself.": "J’apprends à me faire confiance.",
+  "Add": "Ajouter",
+  "Upload a text file": "Importer un fichier texte",
+  "Remove": "Supprimer",
+  "Added: {n}": "Ajoutées : {n}",
+  "You can keep up to {max} statements.": "Vous pouvez garder jusqu’à {max} affirmations.",
+  "Nothing new to add.": "Rien de nouveau à ajouter.",
+  "That file is too large. Use a plain text file under 200 KB.": "Ce fichier est trop volumineux. Utilisez un fichier texte de moins de 200 Ko."
 }

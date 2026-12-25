@@ -70,5 +70,20 @@
   "Feeling most true lately:": "Voelt de laatste tijd het meest waar:",
   "Saved to your account and on this device. Your notes are included when you download or delete your data.": "Opgeslagen in uw account en op dit apparaat. Uw notities horen erbij wanneer u uw gegevens downloadt of wist.",
   "Saved on this device. Saving to your account will be switched on soon.": "Opgeslagen op dit apparaat. Opslaan in uw account wordt binnenkort ingeschakeld.",
-  "Saved on this device. Sign in to keep your Inner Atlas on all your devices.": "Opgeslagen op dit apparaat. Log in om uw Inner Atlas op al uw apparaten te bewaren."
+  "Saved on this device. Sign in to keep your Inner Atlas on all your devices.": "Opgeslagen op dit apparaat. Log in om uw Inner Atlas op al uw apparaten te bewaren.",
+  "My own": "Mijn eigen",
+  "Statements you write or upload yourself": "Uitspraken die u zelf schrijft of uploadt",
+  "Add your own statements below.": "Voeg hieronder uw eigen uitspraken toe.",
+  "Your own words": "Uw eigen woorden",
+  "Each of your statements has one version. Rate how true it feels each day; the grid below shows how it grows.": "Elk van uw uitspraken heeft één versie. Geef elke dag aan hoe waar die voelt; het overzicht hieronder laat zien hoe dat groeit.",
+  "Your own statements": "Uw eigen uitspraken",
+  "Write them in the present tense, in words you can believe today. Add one, paste several (one per line) or upload a text file.": "Schrijf ze in de tegenwoordige tijd, in woorden die u vandaag kunt geloven. Voeg er één toe, plak er meerdere (één per regel) of upload een tekstbestand.",
+  "I am learning to trust myself.": "Ik leer mezelf te vertrouwen.",
+  "Add": "Toevoegen",
+  "Upload a text file": "Tekstbestand uploaden",
+  "Remove": "Verwijderen",
+  "Added: {n}": "Toegevoegd: {n}",
+  "You can keep up to {max} statements.": "U kunt maximaal {max} uitspraken bewaren.",
+  "Nothing new to add.": "Niets nieuws om toe te voegen.",
+  "That file is too large. Use a plain text file under 200 KB.": "Dat bestand is te groot. Gebruik een tekstbestand kleiner dan 200 KB."
 }

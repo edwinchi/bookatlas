@@ -36,3 +36,12 @@ export/delete. Phase 3: own-voice recording, narrator-voiced decks, more decks.
 - Resonance: 30/90-day grid of how true statements felt, plus the decks that feel most true lately.
 - Account export includes Inner Atlas; account delete erases it; account move carries it over.
 - Owner action: run the migration in Supabase.
+
+## Your own statements (2026-12-25)
+
+- "My own" deck: type a statement, paste several (one per line; list marks are removed) or upload a .txt/.md file
+  (under 200 KB). Up to 100 statements of 300 characters; duplicates are skipped; each can be removed.
+- Stored as entries of kind 'own' (no database change): sealed like the notes, synced with the account, kept until
+  removed (notes still go after a year), never shown as proof. Server keeps up to 100 own and 500 notes separately.
+- Own statements have one version (no Belief Bridge tiers); rating, repeat, read-aloud and the resonance grid work
+  as for the built-in decks. Ratings use "mine:N" and numbers are never reused after a removal.

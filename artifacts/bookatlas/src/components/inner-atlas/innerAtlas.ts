@@ -29,9 +29,12 @@ export const clampRepeat = (n: unknown) => {
 };
 
 export interface Rating { day: string; id: string; tier: Tier; score: number }
-export interface Entry { day: string; kind: 'action' | 'reflection' | 'win'; text: string; id: string }
+export interface Entry { day: string; kind: 'action' | 'reflection' | 'win' | 'own'; text: string; id: string }
+/** The reader's own statements form one more deck, next to the built-in ones. */
+export const OWN_DECK = 'mine' as const;
+export type DeckChoice = DeckId | typeof OWN_DECK;
 export interface Saved {
-  deck: DeckId;
+  deck: DeckChoice;
   repeat: number;
   /** The tier each statement has reached, by statement id. */
   levels: Record<string, Tier>;
@@ -60,11 +63,47 @@ export function rate(ratings: Rating[], r: Rating): Rating[] {
 /** Keeps the saved history to a year, so storage stays small. */
 export function prune(s: Saved, today: string): Saved {
   const cutoff = new Date(Date.parse(today) - 365 * 86_400_000).toISOString().slice(0, 10);
-  return { ...s, ratings: s.ratings.filter((r) => r.day >= cutoff), entries: s.entries.filter((e) => e.day >= cutoff).slice(-500) };
+  // The reader's own statements stay until they remove them; notes are kept for a year.
+  const own = s.entries.filter((e) => e.kind === 'own').slice(-MAX_OWN);
+  const notes = s.entries.filter((e) => e.kind !== 'own' && e.day >= cutoff).slice(-500);
+  return { ...s, ratings: s.ratings.filter((r) => r.day >= cutoff), entries: [...own, ...notes] };
 }
 
 /** Proof from your own words: the latest wins and reflections, newest first. */
-export const proof = (entries: Entry[], max = 3) => entries.filter((e) => e.kind !== 'action').slice(-max).reverse();
+export const proof = (entries: Entry[], max = 3) => entries.filter((e) => e.kind === 'reflection' || e.kind === 'win').slice(-max).reverse();
+
+// ---- Your own statements (owner request 2026-12-25) ----
+
+export const MAX_OWN = 100;
+export const MAX_OWN_LENGTH = 300;
+const ownNumber = (e: Entry) => Number(e.id.slice(4)) || 0;
+/** The reader's own statements, in the order they were added. */
+export const ownStatements = (entries: Entry[]) => entries.filter((e) => e.kind === 'own').sort((a, b) => ownNumber(a) - ownNumber(b));
+/** The id ratings use for one of the reader's own statements, like the built-in decks' "deck:index". */
+export const ownId = (e: Entry) => `${OWN_DECK}:${ownNumber(e)}`;
+
+/** One statement per line; list marks ("-", "•", "1.") and blank lines are left out. */
+export const parseLines = (text: string) =>
+  text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•–]|\d{1,3}[.)])\s+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+/**
+ * Adds new statements (no duplicates, at most MAX_OWN, each up to MAX_OWN_LENGTH characters). Numbers are never reused,
+ * not even after a removal, so an old rating never attaches to a new statement.
+ */
+export function addOwn(s: Saved, lines: string[], day: string): Entry[] {
+  const own = ownStatements(s.entries);
+  const seen = new Set(own.map((e) => e.text.toLowerCase()));
+  let n = Math.max(0, ...own.map(ownNumber), ...s.ratings.filter((r) => r.id.startsWith(`${OWN_DECK}:`)).map((r) => Number(r.id.split(':')[1]) || 0));
+  const added: Entry[] = [];
+  for (const line of lines) {
+    const text = line.slice(0, MAX_OWN_LENGTH).trim();
+    if (!text || seen.has(text.toLowerCase())) continue;
+    if (own.length + added.length >= MAX_OWN || n >= 999) break;
+    seen.add(text.toLowerCase());
+    added.push({ day, kind: 'own', text, id: `own-${++n}` });
+  }
+  return [...s.entries, ...added];
+}
 
 export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 

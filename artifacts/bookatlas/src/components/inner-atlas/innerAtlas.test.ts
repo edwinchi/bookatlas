@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_TEXT, DECKS, TIERS } from './decks';
-import { clampRepeat, phaseOf, prune, rate, readyFor, suggestion, type Rating } from './innerAtlas';
+import { EMPTY, addOwn, clampRepeat, ownId, ownStatements, parseLines, phaseOf, proof, prune, rate, readyFor, suggestion, type Rating } from './innerAtlas';
 
 test('every deck has the same statements, all three tiers, in English, Dutch and French', () => {
   for (const deck of DECKS) {
@@ -74,4 +74,21 @@ test('resonance over days and by deck', async () => {
   const d = dailyResonance(ratings, 3, '2026-12-25');
   assert.deepEqual(d, [{ day: '2026-12-23', avg: null }, { day: '2026-12-24', avg: 3 }, { day: '2026-12-25', avg: 5 }]);
   assert.deepEqual(deckResonance(ratings, '2026-12-01'), [{ deck: 'writers', avg: 5, n: 1 }, { deck: 'calm', avg: 3, n: 2 }]);
+});
+
+test('own statements: pasted lines are cleaned, duplicates skipped, numbers never reused', () => {
+  assert.deepEqual(parseLines('- I am calm\r\n\r\n2. I keep my word\n•  I   finish what I start  \n'), ['I am calm', 'I keep my word', 'I finish what I start']);
+  let s = { ...EMPTY, entries: addOwn(EMPTY, ['I am calm', 'i am calm', 'I keep my word'], '2026-12-25') };
+  assert.deepEqual(ownStatements(s.entries).map((e) => e.text), ['I am calm', 'I keep my word']);
+  assert.equal(ownId(ownStatements(s.entries)[1]!), 'mine:2');
+  // Remove #2 after rating it: a new statement gets #3, so the old rating stays with the removed one.
+  s = { ...s, ratings: [{ day: '2026-12-25', id: 'mine:2', tier: 'grounded', score: 4 }], entries: s.entries.filter((e) => e.id !== 'own-2') };
+  s = { ...s, entries: addOwn(s, ['I rest when I need to'], '2026-12-26') };
+  assert.equal(ownId(ownStatements(s.entries).at(-1)!), 'mine:3');
+  // At most 100, and they are kept past a year while old notes go; they are not counted as proof.
+  const many = addOwn(EMPTY, Array.from({ length: 150 }, (_, i) => `Line ${i}`), '2020-01-01');
+  assert.equal(many.length, 100);
+  const pruned = prune({ ...EMPTY, entries: [...many, { day: '2020-01-01', kind: 'win', text: 'old', id: 'w' }] }, '2026-12-25');
+  assert.equal(pruned.entries.length, 100);
+  assert.equal(proof(many).length, 0);
 });

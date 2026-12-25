@@ -22,3 +22,12 @@ test('drops anything malformed and caps sizes', () => {
   assert.equal(s.entries[0]!.text.length, 500);
   assert.deepEqual(sanitize(null), { deck: 'calm', repeat: 7, levels: {}, ratings: [], entries: [] });
 });
+
+test('keeps the reader’s own statements apart from the notes, so notes never push them out', () => {
+  const own = Array.from({ length: 120 }, (_, i) => ({ day: '2026-01-01', kind: 'own', text: `Statement ${i}`, id: `own-${i + 1}` }));
+  const notes = Array.from({ length: 600 }, (_, i) => ({ day: '2026-12-25', kind: 'win', text: `Win ${i}`, id: `n${i}` }));
+  const s = sanitize({ entries: [...own, ...notes] });
+  assert.equal(s.entries.filter((e) => e.kind === 'own').length, 100);
+  assert.equal(s.entries.filter((e) => e.kind === 'win').length, 500);
+  assert.equal(s.entries.find((e) => e.kind === 'own')!.text, 'Statement 20');
+});
