@@ -1,9 +1,6 @@
 import { coverProps } from '../../utils/coverImage';
 import React, { useEffect, useRef } from 'react';
-import {
-  Accessibility, ArrowRight, ArrowUpRight, BadgeEuro, BookOpenCheck, Building2, Globe2, GraduationCap,
-  AudioLines, Headphones, KeyRound, Library, Link2, Palette, PenTool, Ruler, ShieldCheck, Sparkles,
-} from 'lucide-react';
+import { Accessibility, ArrowRight, ArrowUpRight, BadgeEuro, BookOpenCheck, Building2, Globe2, GraduationCap, AudioLines, Headphones, KeyRound, Library, Link2, Palette, PenTool, Ruler, ShieldCheck, Sparkles, CreditCard, Banknote, Download } from 'lucide-react';
 import { Book } from '../../types';
 import { OPERATOR } from '../LegalDocument';
 import { AtlasStar } from './AtlasStar';
@@ -246,6 +243,18 @@ export const PublishingLanding: React.FC<PublishingLandingProps> = ({ books, onO
       <section id="launch" aria-labelledby="landing-launch" className="scroll-mt-36 lg:scroll-mt-44 bg-[#f8f9fa] px-4 py-14 sm:py-20 sm:px-6">
         <SectionHeading id="landing-launch" eyebrow={t('Launch packages')} title={t('From your first reader to your launch week')} intro={t('Publishing is free. When you want help getting your book seen, choose a launch package. Silver and Gold open soon: reserve your place now.')} />
         <Reveal className="mx-auto mt-8 sm:mt-12 max-w-6xl"><LaunchPackages onPublish={() => onNavigateSection('publish')} /></Reveal>
+        {/* Trust line (owner request 2026-12-25): only claims the site can back up (see PrivacyNotice and payments). */}
+        <ul className="mx-auto mt-8 grid max-w-6xl gap-3 rounded-2xl bg-slate-950 px-6 py-5 text-sm text-slate-200 sm:grid-cols-2 lg:grid-cols-4" data-testid="trust-line">
+          {[
+            [CreditCard, t('Card payments by Stripe: we never see your card number')],
+            [ShieldCheck, t('A Dutch company, bound by EU privacy law (GDPR)')],
+            [Banknote, t('Paid to your bank or mobile money once a sale is 30 days old')],
+            [Download, t('Download or delete your data at any time')],
+          ].map(([Icon, text]) => {
+            const I = Icon as React.ComponentType<{ className?: string }>;
+            return <li key={text as string} className="flex items-start gap-2"><I className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />{text as string}</li>;
+          })}
+        </ul>
       </section>
 
       <section id="audiobook-publishing" aria-labelledby="landing-audiobook" className="scroll-mt-36 lg:scroll-mt-44 bg-white px-4 pt-6 pb-14 sm:pb-20 sm:px-6">

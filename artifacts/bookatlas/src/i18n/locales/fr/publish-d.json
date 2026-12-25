@@ -315,5 +315,8 @@
   "Early access": "Accès anticipé",
   "Gold · launch for you": "Or · lancement clé en main",
   "Silver · launch kit": "Argent · kit de lancement",
-  "no fees, no subscription": "sans frais, sans abonnement"
+  "no fees, no subscription": "sans frais, sans abonnement",
+  "Card payments by Stripe: we never see your card number": "Paiements par carte via Stripe : nous ne voyons jamais votre numéro de carte",
+  "A Dutch company, bound by EU privacy law (GDPR)": "Une entreprise néerlandaise, soumise au droit européen de la protection des données (RGPD)",
+  "Download or delete your data at any time": "Téléchargez ou supprimez vos données à tout moment"
 }
