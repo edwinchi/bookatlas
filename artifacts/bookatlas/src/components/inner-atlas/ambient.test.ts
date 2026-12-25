@@ -99,7 +99,13 @@ test('Tone Journey fades follow a raised cosine: silent at the start, full at th
   for (let x = 0; x < 1; x += 0.01) assert.ok(raisedCosine(x + 0.01) >= raisedCosine(x));
   assert.deepEqual(journeySteps('down', false).slice(0, 2), ['1111', '999']);
   assert.deepEqual(journeySteps('up', true).slice(-2), ['schumann', 'theta']);
-  assert.equal(journeySteps('up', false).length, 22);
+  // From 174 Hz (grounding and comfort) up to 1111 Hz: 19 tones.
+  const up = journeySteps('up', false);
+  assert.equal(up.length, 19);
+  assert.equal(up[0], '174');
+  assert.equal(up[up.length - 1], '1111');
+  assert.ok(up.every((id, i) => i === 0 || ALL_TONE_HZ[id as keyof typeof ALL_TONE_HZ] > ALL_TONE_HZ[up[i - 1] as keyof typeof ALL_TONE_HZ]));
+  assert.deepEqual(journeySteps('down', false).slice(-1), ['174']);
 });
 
 /** Runs a journey against a fake audio element and clock. `volumeSettable` false is an iPhone. */

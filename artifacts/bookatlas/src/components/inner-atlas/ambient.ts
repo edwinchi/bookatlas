@@ -251,9 +251,12 @@ export const FADE_S = 3;
 /** Every pure tone, lowest first. */
 export const TONES_LOW_TO_HIGH = (Object.keys(ALL_TONE_HZ) as ToneId[]).sort((a, b) => ALL_TONE_HZ[a] - ALL_TONE_HZ[b]);
 
-/** The order of a journey: every tone (lowest first, or highest first), then the two beats if asked for. */
+/** Where a journey begins (owner request 2026-12-25): 174 Hz, grounding and comfort, rising to 1111 Hz. */
+export const JOURNEY_FROM_HZ = 174;
+/** The order of a journey: the tones from 174 to 1111 Hz (lowest first, or highest first), then the two beats if asked for. */
 export function journeySteps(order: 'up' | 'down', beats: boolean): Steady[] {
-  const tones: Steady[] = order === 'up' ? [...TONES_LOW_TO_HIGH] : [...TONES_LOW_TO_HIGH].reverse();
+  const from = TONES_LOW_TO_HIGH.filter((id) => ALL_TONE_HZ[id] >= JOURNEY_FROM_HZ);
+  const tones: Steady[] = order === 'up' ? from : [...from].reverse();
   return beats ? [...tones, 'schumann', 'theta'] : tones;
 }
 
@@ -442,7 +445,7 @@ function endJourney() {
 /** The files of the all-tones download: every tone (lowest first) and both beats as seamless 10 s loops, 24-bit 48 kHz. */
 export function allTonesFiles(seconds = 10, rate = RATE): Record<string, Uint8Array> {
   const out: Record<string, Uint8Array> = {};
-  journeySteps('up', true).forEach((id, n) => {
+  [...TONES_LOW_TO_HIGH, 'schumann' as const, 'theta' as const].forEach((id, n) => {
     out[`${String(n + 1).padStart(2, '0')} ${soundName(id)}.wav`] = wavBytes(scaled(soundSamples(id, rate, seconds), 0.25), rate, 'pcm24');
   });
   return out;

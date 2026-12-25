@@ -67,6 +67,7 @@ export function ToneJourney({ dark, setSound }: { dark: boolean; setSound: (s: S
     <div className={`mt-6 rounded-2xl p-4 ring-1 ${dark ? 'ring-amber-400/30' : 'ring-amber-300'}`} data-testid="tone-journey">
       <p className="text-sm font-semibold">{t('Tone Journey: every tone in turn')}</p>
       <p className={`text-xs ${muted}`}>{t('Each pure tone plays for the time you choose, then fades softly into the next, until every tone has played. Choose how many rounds.')}</p>
+      <p className={`mt-1 text-xs ${muted}`} data-testid="journey-range">{t('It begins at 174 Hz, grounding and comfort, and rises tone by tone to 1111 Hz.')}</p>
 
       {!info ? (
         <>

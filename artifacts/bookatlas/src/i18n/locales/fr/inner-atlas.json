@@ -210,5 +210,6 @@
   "{n} d": "{n} j",
   "{n} h": "{n} h",
   "Pure sine tone": "Son sinusoïdal pur",
-  "Headphone beat: {l} Hz left, {r} Hz right": "Battement pour casque : {l} Hz à gauche, {r} Hz à droite"
+  "Headphone beat: {l} Hz left, {r} Hz right": "Battement pour casque : {l} Hz à gauche, {r} Hz à droite",
+  "It begins at 174 Hz, grounding and comfort, and rises tone by tone to 1111 Hz.": "Le voyage commence à 174 Hz, ancrage et réconfort, et monte son après son jusqu’à 1111 Hz."
 }

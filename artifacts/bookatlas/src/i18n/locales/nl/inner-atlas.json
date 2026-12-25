@@ -210,5 +210,6 @@
   "{n} d": "{n} d",
   "{n} h": "{n} uur",
   "Pure sine tone": "Zuivere sinustoon",
-  "Headphone beat: {l} Hz left, {r} Hz right": "Koptelefoonritme: {l} Hz links, {r} Hz rechts"
+  "Headphone beat: {l} Hz left, {r} Hz right": "Koptelefoonritme: {l} Hz links, {r} Hz rechts",
+  "It begins at 174 Hz, grounding and comfort, and rises tone by tone to 1111 Hz.": "De reis begint bij 174 Hz, aarding en troost, en stijgt toon voor toon tot 1111 Hz."
 }
