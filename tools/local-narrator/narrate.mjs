@@ -75,7 +75,7 @@ try { cast = parseCast(opts.cast ?? '', VOICES); } catch (e) { console.error(e.m
 const casting = { narrator: voice, dialogue: dialogueVoice, cast };
 
 // --------------------------------------------------------------------------------------------- API
-async function api(path, init = {}, tries = 4) {
+async function api(path, init = {}, tries = 12) {
   for (let attempt = 1; ; attempt += 1) {
     try {
       const res = await fetch(base + path, { ...init, headers: { authorization: `Bearer ${token}`, ...(init.headers ?? {}) }, signal: AbortSignal.timeout(120_000) });
@@ -83,9 +83,11 @@ async function api(path, init = {}, tries = 4) {
       if (!res.ok) { const e = new Error(body.error ?? `${res.status} ${res.statusText}`); e.status = res.status; throw e; }
       return body;
     } catch (e) {
-      // Network trouble and server errors are retried; refusals (4xx) are not.
+      // Network trouble and server errors are retried; refusals (4xx) are not. The waits grow to a minute and add up
+      // to about six minutes, so a site deploy (2 to 3 minutes of errors) no longer stops a recording (2026-12-25).
       if ((e.status && e.status < 500) || attempt >= tries) throw e;
-      await new Promise((r) => setTimeout(r, 2000 * attempt));
+      console.log(`Server not reachable (${e.message}); trying again in ${Math.min(60, 5 * attempt)} s.`);
+      await new Promise((r) => setTimeout(r, Math.min(60_000, 5000 * attempt)));
     }
   }
 }
@@ -400,4 +402,9 @@ async function narrate(redoBook, ownerFrom = []) {
 
 const command = opts.sample ? sample : opts.young ? young : opts.list ? list : opts.samples ? samples : opts.redo ? redo : () => narrate();
 if (command !== sample && command !== young && !token) { console.error('NARRATION_WORKER_TOKEN is missing: add it to .env.local (the same value as in Vercel).'); process.exit(2); }
-command().catch((e) => { console.error(`Stopped: ${e.message}`); process.exit(1); });
+command().catch((e) => {
+  console.error(`Stopped: ${e.message}`);
+  // Tell the app, so it does not keep showing "recording" and can start again.
+  writeStatus({ state: 'stopped', error: String(e.message).slice(0, 300) });
+  process.exit(1);
+});

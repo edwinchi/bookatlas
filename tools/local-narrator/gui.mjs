@@ -48,6 +48,15 @@ function alive(pid) {
   if (!pid) return false;
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 }
+/**
+ * A recording counts as running only while its status or the log has moved in the last 20 minutes (a part takes 1 to
+ * 4 minutes). Windows reuses process numbers, so a recorder that died can otherwise look alive for ever (2026-12-25).
+ */
+function recorderRunning(status) {
+  if (status?.state !== 'recording' || !alive(status.pid)) return false;
+  const recent = (ms) => Number.isFinite(ms) && Date.now() - ms < 20 * 60_000;
+  return recent(Date.parse(status.at)) || (existsSync(LOG) && recent(statSync(LOG).mtimeMs));
+}
 
 /** The last lines of the log, read from its end (the log grows to several MB). */
 function logTail(lines = 14) {
@@ -78,7 +87,7 @@ async function narrations() {
 
 async function state() {
   const status = readJson(STATUS, null);
-  const running = (child && child.exitCode === null) || (status?.state === 'recording' && alive(status.pid));
+  const running = (child && child.exitCode === null) || recorderRunning(status);
   // A run started before the app existed writes no status file: recognise it by a log written to in the last 15 minutes.
   const logFresh = existsSync(LOG) && Date.now() - statSync(LOG).mtimeMs < 15 * 60_000 && /^Part \d+\/\d+/.test(logTail(1)[0] ?? '');
   const { value, error } = await narrations();
@@ -97,7 +106,7 @@ function start(books, voice) {
   if (!books.length || books.some((b) => !BOOK_ID.test(b))) throw new Error('Choose at least one book.');
   if (!VOICES[voice]) throw new Error('Choose a voice.');
   const status = readJson(STATUS, null);
-  if ((child && child.exitCode === null) || (status?.state === 'recording' && alive(status.pid))) throw new Error('A recording is already running.');
+  if ((child && child.exitCode === null) || recorderRunning(status)) throw new Error('A recording is already running.');
   rmSync(STOP, { force: true });
   const out = openSync(LOG, 'a');
   // Detached: closing the app leaves the recording running; the app finds it again through status.json.
