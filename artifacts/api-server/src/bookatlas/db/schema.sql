@@ -582,4 +582,17 @@ returns void language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.bookatlas_count_social_visit(text, text) from public, anon, authenticated;
 grant execute on function public.bookatlas_count_social_visit(text, text) to service_role;
+-- Inner Atlas (TASK-0027): a reader's affirmation progress; notes sealed when PAYOUT_ENCRYPTION_KEY is set.
+create table if not exists public.bookatlas_inner_atlas (
+  user_id text primary key check (length(user_id) between 1 and 200),
+  deck text not null default 'calm' check (deck ~ '^[a-z-]{2,30}$'),
+  repeat_count integer not null default 7 check (repeat_count between 1 and 108),
+  levels jsonb not null default '{}'::jsonb,
+  ratings jsonb not null default '[]'::jsonb,
+  entries jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.bookatlas_inner_atlas enable row level security;
+revoke all on table public.bookatlas_inner_atlas from anon, authenticated;
+grant select, insert, update, delete on table public.bookatlas_inner_atlas to service_role;
 commit;

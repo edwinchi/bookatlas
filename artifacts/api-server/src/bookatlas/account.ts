@@ -23,6 +23,8 @@ export interface AccountStore {
   purchases(userId: string): Promise<Record<string, unknown>[]>;
   /** eBooks this account submitted for publishing (TASK-0003), without file contents. */
   submissions(userId: string): Promise<Record<string, unknown>[]>;
+  /** Inner Atlas progress and notes (TASK-0027), when saved to the account. */
+  innerAtlas?(userId: string): Promise<unknown>;
   /** Removes the profile, subscriber and delivery records, erases unpublished eBook submissions and anonymises purchases and published submissions. */
   erase(email: string, userId: string): Promise<void>;
   /** Removes the sign-in account at the identity provider. */
@@ -44,6 +46,7 @@ export function mountAccountRoutes(app: Express, store: AccountStore) {
         emailDeliveries: await store.emailDeliveries(identity.email),
         purchases: await store.purchases(identity.id),
         ebookSubmissions: await store.submissions(identity.id),
+        innerAtlas: store.innerAtlas ? await store.innerAtlas(identity.id) : null,
       };
       logger.info({ event: 'account.export', user: maskEmail(identity.email) }, 'Reader exported account data');
       res.setHeader('Cache-Control', 'private, no-store');

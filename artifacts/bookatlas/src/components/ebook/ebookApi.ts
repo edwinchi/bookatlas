@@ -263,6 +263,9 @@ export function useEbookApi() {
     recordReadingSession: (body: { bookId: string; startedAt: string; seconds: number; paragraphs: number; words: number; device: string }) =>
       json<unknown>('/api/reader/sessions', 'POST', body),
     readingStats: () => json<ReadingStats>('/api/reader/stats'),
+    /** Inner Atlas saved to the account (TASK-0027); available is false until the migration has run. */
+    innerAtlas: () => json<{ available: boolean; data: import('../inner-atlas/innerAtlas').Saved | null; updatedAt: string | null }>('/api/inner-atlas'),
+    saveInnerAtlas: (data: import('../inner-atlas/innerAtlas').Saved) => json<{ available: boolean; updatedAt: string | null }>('/api/inner-atlas', 'PUT', data),
     readingEmails: () => json<ReadingEmails>('/api/reader/digest'),
     setReadingEmails: (body: { weekly?: boolean; streak?: boolean }) => json<ReadingEmails>('/api/reader/digest', 'PUT', body),
     newBookEmails: () => json<NewBookEmails>('/api/account/reading-updates'),

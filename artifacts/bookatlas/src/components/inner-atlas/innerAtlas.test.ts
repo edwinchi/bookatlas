@@ -48,3 +48,30 @@ test('time of day and a year of history', () => {
   const kept = prune({ deck: 'calm', repeat: 7, levels: {}, ratings: [{ day: '2024-01-01', id: 'x', tier: 'peak', score: 5 }], entries: [] }, '2026-12-25');
   assert.equal(kept.ratings.length, 0);
 });
+
+test('merging keeps every rating and note, and each statement at its higher tier', async () => {
+  const { merge } = await import('./innerAtlas');
+  const local = { deck: 'writers' as const, repeat: 21, levels: { 'calm:0': 'bridge' as const }, ratings: [{ day: '2026-12-25', id: 'calm:0', tier: 'bridge' as const, score: 5 }], entries: [{ day: '2026-12-25', kind: 'win' as const, text: 'A', id: '2' }] };
+  const remote = { deck: 'health' as const, repeat: 7, levels: { 'calm:0': 'peak' as const, 'calm:1': 'bridge' as const }, ratings: [{ day: '2026-12-25', id: 'calm:0', tier: 'bridge' as const, score: 2 }, { day: '2026-12-24', id: 'calm:1', tier: 'grounded' as const, score: 4 }], entries: [{ day: '2026-12-24', kind: 'reflection' as const, text: 'B', id: '1' }] };
+  const m = merge(local, remote);
+  assert.equal(m.deck, 'writers', 'this device keeps its deck');
+  assert.deepEqual(m.levels, { 'calm:0': 'peak', 'calm:1': 'bridge' });
+  assert.equal(m.ratings.length, 2);
+  assert.equal(m.ratings.find((r) => r.day === '2026-12-25')!.score, 5, 'this device wins the same day');
+  assert.deepEqual(m.entries.map((e) => e.text), ['B', 'A']);
+  const fresh = merge({ deck: 'calm', repeat: 7, levels: {}, ratings: [], entries: [] }, remote);
+  assert.equal(fresh.deck, 'health', 'a fresh device takes the account');
+  assert.equal(merge(local, null), local);
+});
+
+test('resonance over days and by deck', async () => {
+  const { dailyResonance, deckResonance } = await import('./innerAtlas');
+  const ratings = [
+    { day: '2026-12-24', id: 'calm:0', tier: 'grounded' as const, score: 4 },
+    { day: '2026-12-24', id: 'calm:1', tier: 'grounded' as const, score: 2 },
+    { day: '2026-12-25', id: 'writers:0', tier: 'bridge' as const, score: 5 },
+  ];
+  const d = dailyResonance(ratings, 3, '2026-12-25');
+  assert.deepEqual(d, [{ day: '2026-12-23', avg: null }, { day: '2026-12-24', avg: 3 }, { day: '2026-12-25', avg: 5 }]);
+  assert.deepEqual(deckResonance(ratings, '2026-12-01'), [{ deck: 'writers', avg: 5, n: 1 }, { deck: 'calm', avg: 3, n: 2 }]);
+});

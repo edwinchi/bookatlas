@@ -31,6 +31,8 @@ import { mountFollows } from './follows/routes.js';
 import { mountEnquiries } from './enquiries/routes.js';
 import { mountReader } from './reader/routes.js';
 import { mountSocialKit } from './social/routes.js';
+import { mountInnerAtlas } from './innerAtlas/routes.js';
+import { eraseInnerAtlas, exportInnerAtlas } from './innerAtlas/service.js';
 import { eraseReaderData, readerDataOf } from './reader/service.js';
 import { eraseGroupData, groupDataOf } from './reader/groups.js';
 import { eraseReportsBy } from './reader/social.js';
@@ -569,6 +571,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   mountReader(app, catalog, (opts) => generateAiText(opts));
   // Social media kit for authors (TASK-0021): post pictures, captions and a link per app.
   mountSocialKit(app, catalog);
+  mountInnerAtlas(app);
   // The owner's business dashboard (cycle 5): revenue, commission, VAT, narration margin, author payouts owed.
   app.get('/api/manager/business', async (req, res) => {
     if (req.bookatlasIdentity?.role !== 'admin') { res.status(403).json({ error: 'Administrator access is required.' }); return; }
@@ -938,6 +941,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   });
 
   mountAccountRoutes(app, {
+    innerAtlas: exportInnerAtlas,
     profile: email => registeredUsers.find(u => u.email === email) ?? null,
     subscriber: email => (subscribersMap.get(email) as unknown as Record<string, unknown> | undefined) ?? null,
     async emailDeliveries(email) {
@@ -975,6 +979,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
         await eraseGroupData(userId);
         await eraseReportsBy(userId);
         await eraseReaderData(userId);
+        await eraseInnerAtlas(userId);
         // Reviews name the reader, so they are deleted; the books' ratings are recalculated.
         await eraseReviewsOf(userId, { get: (id) => catalog.get(id), setRating: (book, rating, count) => catalog.upsert([{ ...book, rating, reviewCount: count }]) });
         await eraseAuthorData(userId);

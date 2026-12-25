@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import * as ToggleGroup from '@radix-ui/react-toggle-group';
 import * as Slider from '@radix-ui/react-slider';
-import { ArrowLeft, ChevronLeft, ChevronRight, Compass, Headphones, Lock, Pause, Play, Plus, Repeat, Shuffle, Sparkle, Square, Volume2 } from 'lucide-react';
+import { ArrowLeft, BookOpenCheck, ChevronLeft, ChevronRight, Cloud, Compass, Flame, Headphones, Lock, Pause, Play, Plus, Repeat, Shuffle, Sparkle, Square, Volume2 } from 'lucide-react';
 import { DECKS, TIERS, TIER_LABEL, statementId, statementsOf, type DeckId, type Tier } from './decks';
-import { MAX_REPEAT, REPEAT_PRESETS, STATES, clampRepeat, load, localDay, phaseOf, proof, rate, readyFor, store, suggestion, type BreathId, type MindState, type Saved } from './innerAtlas';
+import { MAX_REPEAT, REPEAT_PRESETS, STATES, clampRepeat, dailyResonance, deckResonance, load, localDay, merge, phaseOf, proof, rate, readyFor, store, suggestion, type BreathId, type MindState, type Saved } from './innerAtlas';
+import { useAccount } from '../../auth/AuthContext';
+import { useEbookApi, type ReadingStats } from '../ebook/ebookApi';
 import { playSound, setSoundVolume, stopSound, type SoundId } from './ambient';
 import { phaseAt, practiceById, scaleFor, cycleSeconds } from '../reading/breathing';
 import { useT } from '../../i18n';
@@ -34,7 +36,32 @@ function useBreath(id: BreathId, running: boolean) {
 export default function InnerAtlasPage() {
   const { t, lang } = useT();
   const [saved, setSaved] = useState<Saved>(() => load());
-  const save = (next: Saved) => { setSaved(next); store(next); };
+  const { account } = useAccount();
+  const api = useEbookApi();
+  // Account sync (phase 2): 'off' signed out, 'unavailable' until the migration has run, else 'synced'.
+  const [sync, setSync] = useState<'off' | 'loading' | 'synced' | 'unavailable'>('off');
+  const [reading, setReading] = useState<ReadingStats | null>(null);
+  const pushTimer = useRef<number | null>(null);
+  const push = (next: Saved) => {
+    if (!account || sync === 'unavailable' || sync === 'off') return;
+    if (pushTimer.current) window.clearTimeout(pushTimer.current);
+    pushTimer.current = window.setTimeout(() => { void api.saveInnerAtlas(next).then((r) => { if (!r.available) setSync('unavailable'); }).catch(() => undefined); }, 1500);
+  };
+  const save = (next: Saved) => { setSaved(next); store(next); push(next); };
+  useEffect(() => {
+    if (!account) { setSync('off'); return; }
+    let live = true;
+    setSync('loading');
+    api.innerAtlas().then((r) => {
+      if (!live) return;
+      if (!r.available) { setSync('unavailable'); return; }
+      const merged = merge(load(), r.data);
+      setSaved(merged); store(merged); setSync('synced');
+      void api.saveInnerAtlas(merged).catch(() => undefined);
+    }).catch(() => { if (live) setSync('unavailable'); });
+    api.readingStats().then((st) => { if (live) setReading(st); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState<MindState>('grounded');
   const [energy, setEnergy] = useState(3);
   const [breath, setBreath] = useState<BreathId>('box');
@@ -63,6 +90,13 @@ export default function InnerAtlasPage() {
   const todayScore = saved.ratings.find((r) => r.id === id && r.tier === tier && r.day === today)?.score ?? 0;
   const b = useBreath(breath, breathing && !reduced);
   const evidence = useMemo(() => proof(saved.entries), [saved.entries]);
+  const [span, setSpan] = useState<30 | 90>(30);
+  const resonance = useMemo(() => dailyResonance(saved.ratings, span, today), [saved.ratings, span, today]);
+  const topDecks = useMemo(() => deckResonance(saved.ratings, resonance[0]!.day).slice(0, 3), [saved.ratings, resonance]);
+  const readingProof = reading ? [
+    reading.booksFinished > 0 ? { icon: BookOpenCheck, text: t('You have finished {n} books on BooksAtlas.', { n: reading.booksFinished }) } : null,
+    reading.streakDays > 1 ? { icon: Flame, text: t('You have read {n} days in a row.', { n: reading.streakDays }) } : null,
+  ].filter((x): x is { icon: typeof Flame; text: string } => !!x) : [];
 
   useEffect(() => () => { stopSound(); window.speechSynthesis?.cancel(); }, []);
   // A new statement starts a fresh count.
@@ -257,12 +291,39 @@ export default function InnerAtlasPage() {
         {/* Proof */}
         <section aria-label={t('Your proof')} className={`mt-4 rounded-2xl p-4 ring-1 ${card}`} data-testid="proof">
           <p className="text-sm font-semibold">{t('Your proof')}</p>
-          {evidence.length === 0
+          {evidence.length === 0 && readingProof.length === 0
             ? <p className={`mt-1 text-sm ${muted}`}>{t('Your wins and evening notes appear here, so each statement rests on things you have really done.')}</p>
-            : <ul className="mt-2 space-y-1.5 text-sm">{evidence.map((e) => <li key={e.id} className="flex gap-2"><span className="text-amber-500">✓</span><span>{e.text} <span className={`text-xs ${muted}`}>· {e.day}</span></span></li>)}</ul>}
+            : <ul className="mt-2 space-y-1.5 text-sm">
+                {readingProof.map(({ icon: Icon, text: line }) => <li key={line} className="flex gap-2"><Icon className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden /><span>{line}</span></li>)}
+                {evidence.map((e) => <li key={e.id} className="flex gap-2"><span className="text-amber-500">✓</span><span>{e.text} <span className={`text-xs ${muted}`}>· {e.day}</span></span></li>)}
+              </ul>}
         </section>
 
-        <p className={`mt-6 flex items-start gap-2 text-xs ${muted}`}><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{t('Everything you write here stays on this device. Saving to your account comes soon.')}</p>
+        {/* Resonance over time: no streaks, no guilt, just how true things have felt. */}
+        <section aria-label={t('Resonance')} className={`mt-4 rounded-2xl p-4 ring-1 ${card}`} data-testid="resonance">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold">{t('Resonance')}</p>
+            <ToggleGroup.Root type="single" value={String(span)} onValueChange={(v) => v && setSpan(Number(v) as 30 | 90)} aria-label={t('Period')} className="flex gap-1">
+              {[30, 90].map((n) => <ToggleGroup.Item key={n} value={String(n)} className={`${chip} min-h-8 px-3 text-xs ${chipOff} ${chipOn}`}>{t('{n} days', { n })}</ToggleGroup.Item>)}
+            </ToggleGroup.Root>
+          </div>
+          <p className={`mt-1 text-xs ${muted}`}>{t('How true your statements felt each day. Empty days are fine.')}</p>
+          <div className={`mt-3 grid gap-1 ${span === 30 ? 'max-w-md grid-cols-[repeat(15,minmax(0,1fr))]' : 'max-w-xl grid-cols-[repeat(18,minmax(0,1fr))]'}`} role="img" aria-label={t('How true your statements felt each day. Empty days are fine.')}>
+            {resonance.map((d) => (
+              <span key={d.day} title={d.avg === null ? d.day : `${d.day}: ${d.avg}/5`} className="aspect-square rounded-[4px]"
+                style={{ background: d.avg === null ? (dark ? 'rgba(255,255,255,0.06)' : '#f1f5f9') : `rgba(251,191,36,${0.2 + (d.avg / 5) * 0.8})` }} />
+            ))}
+          </div>
+          {topDecks.length > 0 && (
+            <p className={`mt-3 text-sm ${muted}`}>{t('Feeling most true lately:')} <span className="font-semibold">{topDecks.map((d) => `${t(DECKS.find((x) => x.id === d.deck)?.name ?? d.deck)} (${d.avg})`).join(' · ')}</span></p>
+          )}
+        </section>
+
+        <p className={`mt-6 flex items-start gap-2 text-xs ${muted}`} data-testid="sync-note">
+          {sync === 'synced'
+            ? <><Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{t('Saved to your account and on this device. Your notes are included when you download or delete your data.')}</>
+            : <><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{account ? t('Saved on this device. Saving to your account will be switched on soon.') : t('Saved on this device. Sign in to keep your Inner Atlas on all your devices.')}</>}
+        </p>
       </div>
     </main>
   );

@@ -109,6 +109,8 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   // Book enquiries (owner request 2026-11-18): anyone may send one; reading them stays with administrators.
   if (method === 'POST' && normalized === '/api/book-enquiries') return 'public';
   if (method === 'GET' && normalized === '/api/author-reviews') return 'public';
+  // Inner Atlas (TASK-0027): a signed-in reader's own affirmation progress.
+  if (normalized === '/api/inner-atlas' && ['GET', 'PUT'].includes(method)) return 'reader';
   // Visits from shared book links (TASK-0021): counts only, rate-limited.
   if (method === 'POST' && normalized === '/api/social/visits') return 'public';
   // Audio samples of every book, for everyone (owner request 2026-11-16).

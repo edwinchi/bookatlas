@@ -78,3 +78,54 @@ export function load(): Saved {
 export function store(s: Saved) {
   try { localStorage.setItem(KEY, JSON.stringify(prune(s, localDay()))); } catch { /* storage full or blocked */ }
 }
+
+// ---- Phase 2: account sync, resonance over time ----
+
+const tierRank = (t: Tier) => TIERS.indexOf(t);
+
+/**
+ * Combines this device's save with the account's: every rating and note from both (this device wins a tie for the
+ * same statement, tier and day), and each statement at the higher of its two tiers. A fresh device takes the account's
+ * deck and repeat count; otherwise this device's choices stay.
+ */
+export function merge(local: Saved, remote: Saved | null): Saved {
+  if (!remote) return local;
+  const fresh = !local.ratings.length && !local.entries.length && !Object.keys(local.levels).length;
+  const ratings = new Map<string, Rating>();
+  for (const r of [...remote.ratings, ...local.ratings]) ratings.set(`${r.id}|${r.tier}|${r.day}`, r);
+  const entries = new Map<string, Entry>();
+  for (const e of [...remote.entries, ...local.entries]) entries.set(e.id, e);
+  const levels: Record<string, Tier> = { ...remote.levels };
+  for (const [id, t] of Object.entries(local.levels)) if (!levels[id] || tierRank(t) > tierRank(levels[id]!)) levels[id] = t;
+  return {
+    deck: fresh ? remote.deck : local.deck,
+    repeat: clampRepeat(fresh ? remote.repeat : local.repeat),
+    levels,
+    ratings: [...ratings.values()].sort((a, b) => a.day.localeCompare(b.day)),
+    entries: [...entries.values()].sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id)),
+  };
+}
+
+/** The last `days` days (oldest first) with the average "how true" score that day, or null when not rated. */
+export function dailyResonance(ratings: Rating[], days: number, today: string): { day: string; avg: number | null }[] {
+  const sum = new Map<string, [number, number]>();
+  for (const r of ratings) { const s = sum.get(r.day) ?? [0, 0]; sum.set(r.day, [s[0] + r.score, s[1] + 1]); }
+  const end = Date.parse(`${today}T12:00:00Z`);
+  return Array.from({ length: days }, (_, i) => {
+    const day = new Date(end - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+    const s = sum.get(day);
+    return { day, avg: s ? Math.round((s[0] / s[1]) * 10) / 10 : null };
+  });
+}
+
+/** Decks by how true their statements have felt since `since` (highest first), with how often they were rated. */
+export function deckResonance(ratings: Rating[], since: string): { deck: string; avg: number; n: number }[] {
+  const by = new Map<string, [number, number]>();
+  for (const r of ratings) {
+    if (r.day < since) continue;
+    const deck = r.id.split(':')[0]!;
+    const s = by.get(deck) ?? [0, 0];
+    by.set(deck, [s[0] + r.score, s[1] + 1]);
+  }
+  return [...by.entries()].map(([deck, [t, n]]) => ({ deck, avg: Math.round((t / n) * 10) / 10, n })).sort((a, b) => b.avg - a.avg || b.n - a.n);
+}

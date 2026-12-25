@@ -24,3 +24,15 @@ repeat" (after the plan: name "Inner Atlas", six decks first).
 
 Linked from the header's "Read smarter" menu. Phase 2: account sync (migration + API), proof from reading data, heatmap,
 export/delete. Phase 3: own-voice recording, narrator-voiced decks, more decks.
+
+## Phase 2 (2026-12-25)
+
+- Account sync: table `bookatlas_inner_atlas` (migration `db/migrations-2026-12-26-inner-atlas.sql`, also in schema.sql;
+  RLS on, service role only). GET/PUT `/api/inner-atlas` for signed-in readers (policy 'reader', rate limit 60,
+  body 512 kb, every field checked by `innerAtlas/sanitize.ts`). Written notes are sealed with `PAYOUT_ENCRYPTION_KEY`.
+- The device and the account merge (ratings and notes are joined, the higher tier wins), then save 1.5 s after a change.
+  Until the migration is run the page says sync will be switched on soon and keeps working on the device.
+- Proof also shows books finished and the reading streak from the reader's own reading data.
+- Resonance: 30/90-day grid of how true statements felt, plus the decks that feel most true lately.
+- Account export includes Inner Atlas; account delete erases it; account move carries it over.
+- Owner action: run the migration in Supabase.
