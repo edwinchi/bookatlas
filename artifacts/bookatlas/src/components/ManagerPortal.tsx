@@ -153,10 +153,9 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
   };
   
   // Security & Passcode State
-  const [currentMasterPin, setCurrentMasterPin] = useState(() => localStorage.getItem('bookatlas_admin_pin') || '7878');
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [pinChangeMessage, setPinChangeMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  // The old browser-only "Master PIN" was removed in the security audit (2026-12-25): admin access is the server-checked
+  // Clerk role. Clear any PIN an earlier version left in this browser.
+  useEffect(() => { try { localStorage.removeItem('bookatlas_admin_pin'); } catch { /* storage blocked */ } }, []);
   
   // Security Audit Logs
   const [auditLogs, setAuditLogs] = useState<SecurityAuditLog[]>(() => {
@@ -535,47 +534,6 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
     setEditingBook(null);
   };
 
-  // Change Admin Security PIN
-  const handleChangeMasterPin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setPinChangeMessage(null);
-
-    if (newPin.length < 4) {
-      setPinChangeMessage({ type: 'error', text: 'New PIN must be at least 4 digits or characters.' });
-      return;
-    }
-
-    if (newPin !== confirmPin) {
-      setPinChangeMessage({ type: 'error', text: 'New PIN and Confirm PIN do not match.' });
-      return;
-    }
-
-    localStorage.setItem('bookatlas_admin_pin', newPin);
-    setCurrentMasterPin(newPin);
-    setNewPin('');
-    setConfirmPin('');
-    setPinChangeMessage({ type: 'success', text: 'Master Administrator PIN successfully updated and encrypted in local vault.' });
-
-    // Add to audit logs
-    const newLog: SecurityAuditLog = {
-      id: `audit-${Date.now()}`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      action: 'Security PIN Modified',
-      details: `Administrator updated master PIN credentials`,
-      status: 'security_event'
-    };
-
-    const updated = [newLog, ...auditLogs];
-    setAuditLogs(updated);
-    localStorage.setItem('bookatlas_security_audit_logs', JSON.stringify(updated.slice(0, 30)));
-  };
-
-  const handleResetPinToDefault = () => {
-    localStorage.setItem('bookatlas_admin_pin', '7878');
-    setCurrentMasterPin('7878');
-    setPinChangeMessage({ type: 'success', text: 'Master PIN reset to default owner passcode (7878).' });
-  };
-
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* Top Manager Command Bar */}
@@ -652,7 +610,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
               <button
                 onClick={onAdminLogout}
                 className="px-4 py-2.5 bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
-                title="Lock Manager Operations Center and require PIN to re-enter"
+                title="Leave the Manager Operations Center"
               >
                 <Lock className="w-4 h-4" />
                 <span>Lock Console</span>
@@ -870,7 +828,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
           }`}
         >
           <ShieldCheck className="w-4 h-4 text-emerald-600" />
-          Admin Security & PIN Vault
+          Admin Security
         </button>
 
         <button
@@ -2043,7 +2001,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 6: ADMIN SECURITY, CREDENTIALS & PIN VAULT */}
+      {/* TAB 6: ADMIN SECURITY */}
       {/* ========================================================================= */}
       {activeTab === 'security' && (
         <div className="space-y-6 animate-fadeIn">
@@ -2064,7 +2022,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
                   Administrator Identity & Passcode Management
                 </h2>
                 <p className="text-xs text-slate-300 max-w-2xl">
-                  Manage the cryptographic PIN and credentials required to access the BooksAtlas Operations Studio, AI video pipelines, and proprietary documentation exports.
+                  Only administrators signed in with their verified BooksAtlas account can open the Operations Studio, the video tools and the documentation exports. The server checks this on every request.
                 </p>
               </div>
 
@@ -2108,14 +2066,6 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
                     </span>
                     <span className="font-semibold text-slate-800">Zwolle, Netherlands</span>
                   </div>
-                  <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                    <span className="text-slate-500 flex items-center gap-1.5">
-                      <KeyRound className="w-3.5 h-3.5 text-slate-400" /> Current Master PIN
-                    </span>
-                    <span className="font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-sm">
-                      •••• ({currentMasterPin.length} digits)
-                    </span>
-                  </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-500 flex items-center gap-1.5">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Clearance Level
@@ -2127,73 +2077,6 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
                 </div>
               </div>
 
-              {/* Change Master PIN Form */}
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                  <KeyRound className="w-5 h-5 text-indigo-600" />
-                  <h3 className="text-sm font-bold text-slate-900">Change Master Administrator PIN</h3>
-                </div>
-
-                {pinChangeMessage && (
-                  <div className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                    pinChangeMessage.type === 'success' 
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' 
-                      : 'bg-rose-50 text-rose-800 border border-rose-200'
-                  }`}>
-                    {pinChangeMessage.type === 'success' ? (
-                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                    ) : (
-                      <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
-                    )}
-                    <span>{pinChangeMessage.text}</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleChangeMasterPin} className="space-y-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      New Administrator PIN / Passphrase *
-                    </label>
-                    <input
-                      type="password"
-                      value={newPin}
-                      onChange={(e) => setNewPin(e.target.value)}
-                      placeholder="Enter at least 4 digits..."
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 font-mono tracking-widest text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Confirm New PIN *
-                    </label>
-                    <input
-                      type="password"
-                      value={confirmPin}
-                      onChange={(e) => setConfirmPin(e.target.value)}
-                      placeholder="Re-enter to confirm..."
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 font-mono tracking-widest text-sm"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-3 pt-2">
-                    <button
-                      type="submit"
-                      className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-xs cursor-pointer transition-colors text-center"
-                    >
-                      Update Security PIN
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleResetPinToDefault}
-                      className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl cursor-pointer transition-colors"
-                      title="Reset PIN to 7878"
-                    >
-                      Reset (7878)
-                    </button>
-                  </div>
-                </form>
-              </div>
             </div>
 
             {/* Right Column: Protected Surfaces & Real-Time Audit Log */}
