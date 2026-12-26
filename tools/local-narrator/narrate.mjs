@@ -378,7 +378,7 @@ async function narrate(redoBook, ownerFrom = []) {
     } catch (e) {
       // The part reached the server but its reply was lost (a site deploy cut the connection), so the retry was
       // refused. Count it as saved, claim the book again for the next part and carry on (owner request 2026-12-25).
-      if (redoBook || !alreadySaved(e, next.n)) throw e;
+      if (!alreadySaved(e, next.n)) throw e; // redo runs too: a redo is a plain narration with its own id (2026-12-26)
       console.log(`Part ${next.n + 1} was already saved (its reply was lost); continuing.`);
       const again = await api(`/api/internal/narration/local/${id}/claim`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ voice, fromStart: false }) });
       lease = again.leaseToken;
