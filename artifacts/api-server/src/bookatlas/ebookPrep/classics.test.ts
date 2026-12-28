@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { strToU8, zipSync } from 'fflate';
 import { FREE_CLASSICS, FREE_CLASSICS_GENRE } from '@workspace/bookatlas-catalog';
@@ -162,4 +163,46 @@ test('a download restarts cleanly when the mirror ignores the range (the file ch
     assert.ok('pending' in step, 'the old part is dropped and the new download starts from the beginning');
     assert.equal((step as { pending: { received: number } }).pending.received, 2000);
   } finally { second.restore(); }
+});
+
+// Moonchild (2026-12-28): a BooksAtlas edition, not on Project Gutenberg, served by the web app and imported from there.
+const moonchild = FREE_CLASSICS.find((c) => c.edition === '/classics/moonchild.epub')!;
+const moonchildEpub = () => new Uint8Array(readFileSync(new URL('../../../../bookatlas/public/classics/moonchild.epub', import.meta.url)));
+
+test('Moonchild is published from the BooksAtlas edition: 23 chapters and the author’s note, clean text, its cover', async () => {
+  assert.ok(moonchild && moonchild.gutenberg < 0, 'a BooksAtlas edition has a negative number, never a Gutenberg one');
+  const prepared = await prepareClassic(moonchild, moonchildEpub());
+  const titles = prepared.content.chapters.map((c) => c.title);
+  assert.equal(titles.length, 24, titles.join(' | '));
+  assert.equal(titles[0], 'Author’s Note');
+  assert.equal(titles[1], 'Chapter I. A Chinese God');
+  assert.equal(titles[23], 'Chapter XXIII. Of the Arrival of a Chinese God upon the Field of Battle; of His Success with His Superiors: and of a Sight Which He Saw upon the Road to Paris. Also of That Which Thereby Came unto Him, and of the End of All Those Things Whose Event Begat a Certain Beginning');
+  assert.ok(prepared.words > 90_000, `${prepared.words} words`);
+  const text = prepared.content.chapters.flatMap((c) => c.content).join('\n');
+  assert.match(text, /^London, in England, the capital city of the British Empire/m);
+  assert.match(text, /It shone serenely from the eyes of the Mahathera Phang\.$/m);
+  // no scanner leftovers: replacement characters, page markers, licence text or the scanning sites' names
+  assert.doesNotMatch(text, /\uFFFD|\[\s*\d+\s*\]|LIMITED LICENSE|cha0smagick|Biblioteca|Copyright/);
+  assert.ok(prepared.cover && prepared.cover.byteLength > 10_000, 'the cover is kept');
+  const book = classicBook(moonchild, prepared);
+  assert.equal(book.price, 0);
+  assert.equal(book.author, 'Aleister Crowley');
+  assert.equal(book.publishDate, '1929');
+});
+
+test('a BooksAtlas edition is downloaded from the site, not from the Project Gutenberg mirror', async () => {
+  const file = moonchildEpub();
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    asked.push(`${init?.method ?? 'GET'} ${String(input)}`);
+    if (init?.method === 'HEAD') return new Response(null, { status: 200, headers: { 'content-length': String(file.byteLength) } });
+    return new Response(file, { status: 200 });
+  }) as typeof fetch;
+  try {
+    const step = await downloadStep(-900003, 10_000, moonchild.edition);
+    assert.ok('done' in step);
+    assert.equal((step as { done: Uint8Array }).done.byteLength, file.byteLength);
+    assert.ok(asked.every((a) => a.endsWith('/classics/moonchild.epub') && !/gutenberg/i.test(a)), asked.join(' | '));
+  } finally { globalThis.fetch = real; }
 });

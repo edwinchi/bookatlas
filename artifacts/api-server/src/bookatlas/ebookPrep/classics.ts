@@ -48,12 +48,20 @@ async function clearDownload(g: number, p: DownloadProgress | null) {
   await Promise.all([progressKey(g), ...(p?.parts ?? []).map((_, i) => partKey(g, i))].map((k) => removeObject(k).catch(() => undefined)));
 }
 
+/** Where the web app serves BooksAtlas editions (FreeClassic.edition): this site in production. */
+const siteUrl = () => (process.env.APP_URL?.trim().startsWith('https://') ? process.env.APP_URL.trim() : 'https://booksatlas.app').replace(/\/$/, '');
+
 /** Which file to download and how big it is: the illustrated edition when small enough, the text edition otherwise. */
-async function chooseFile(g: number): Promise<DownloadProgress> {
+async function chooseFile(g: number, edition?: string): Promise<DownloadProgress> {
   const head = async (url: string) => {
     const res = await fetch(url, { method: 'HEAD', headers: HEADERS, signal: AbortSignal.timeout(8_000) }).catch(() => null);
     return res?.ok ? { url, etag: res.headers.get('etag') ?? '', total: Number(res.headers.get('content-length') ?? 0), parts: [] } : null;
   };
+  if (edition) {
+    const own = await head(`${siteUrl()}${edition}`);
+    if (own && own.total > 0) return own;
+    throw new ClassicImportError('The BooksAtlas edition could not be found on the site. Try again after the next deploy.');
+  }
   const illustrated = await head(`${MIRROR}/${g}/pg${g}-images-3.epub`);
   if (illustrated && illustrated.total > 0 && illustrated.total <= MAX_ILLUSTRATED_BYTES) return illustrated;
   const text = await head(`${MIRROR}/${g}/pg${g}.epub`);
@@ -63,11 +71,11 @@ async function chooseFile(g: number): Promise<DownloadProgress> {
 
 export type DownloadStep = { done: Uint8Array } | { pending: { received: number; total: number } };
 
-/** Downloads for at most `budgetMs`, continuing where the previous call stopped. */
-export async function downloadStep(g: number, budgetMs: number): Promise<DownloadStep> {
+/** Downloads for at most `budgetMs`, continuing where the previous call stopped. `edition`: FreeClassic.edition. */
+export async function downloadStep(g: number, budgetMs: number, edition?: string): Promise<DownloadStep> {
   const started = Date.now();
   let p = await readProgress(g);
-  if (!p) p = await chooseFile(g);
+  if (!p) p = await chooseFile(g, edition);
   const have = received(p);
   if (have < p.total) {
     const controller = new AbortController();

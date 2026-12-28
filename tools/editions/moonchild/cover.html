@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 1800px; }
+  body {
+    position: relative; overflow: hidden; font-family: Georgia, 'Times New Roman', serif; color: #e8e4d8;
+    background: radial-gradient(ellipse 900px 700px at 50% 38%, #1d2350 0%, #10132e 55%, #07081a 100%);
+  }
+  .stars { position: absolute; inset: 0; }
+  .glow { position: absolute; left: 50%; top: 560px; width: 420px; height: 420px; margin-left: -210px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(200,205,255,.10) 0%, rgba(200,205,255,0) 70%); transform: scale(1.9); }
+  /* a crescent: an outer shadow is drawn only outside its own (transparent) circle */
+  .moon { position: absolute; left: 50%; top: 545px; width: 400px; height: 400px; margin-left: -130px; border-radius: 50%;
+    box-shadow: -95px 25px 0 0 #ece5cc; filter: drop-shadow(0 0 28px rgba(240,232,200,.45)); }
+  .rule { position: absolute; left: 50%; width: 160px; margin-left: -80px; border-top: 2px solid rgba(214, 196, 140, .8); }
+  .title {
+    position: absolute; top: 190px; width: 100%; text-align: center; font-size: 128px; letter-spacing: 20px;
+    font-weight: normal; color: #f1e9cf; text-shadow: 0 0 30px rgba(241, 233, 207, .25); padding-left: 20px; box-sizing: border-box;
+  }
+  .sub { position: absolute; top: 400px; width: 100%; text-align: center; font-size: 40px; font-style: italic; color: #cfc6a6; letter-spacing: 2px; }
+  .author { position: absolute; top: 1330px; width: 100%; text-align: center; font-size: 64px; letter-spacing: 14px; color: #efe6c8; padding-left: 14px; box-sizing: border-box; }
+  .year { position: absolute; top: 1460px; width: 100%; text-align: center; font-size: 34px; letter-spacing: 8px; color: #a9a284; }
+</style></head>
+<body>
+  <svg class="stars" width="1200" height="1800" id="s"></svg>
+  <div class="glow"></div><div class="moon"></div>
+  <div class="title">MOONCHILD</div>
+  <div class="rule" style="top:370px"></div>
+  <div class="sub">A Novel</div>
+  <div class="rule" style="top:1290px"></div>
+  <div class="author">ALEISTER CROWLEY</div>
+  <div class="year">1929</div>
+<script>
+  // fixed pseudo-random stars, the same on every render
+  let x = 7; const r = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  const s = document.getElementById('s'); let h = '';
+  for (let i = 0; i < 260; i++) {
+    const cx = r() * 1200, cy = r() * 1800, rad = r() < .9 ? r() * 1.6 + .4 : r() * 2.4 + 1.4, o = (r() * .6 + .25).toFixed(2);
+    if (cy > 520 && cy < 1020 && Math.abs(cx - 600) < 260) continue;
+    h += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rad.toFixed(2)}" fill="#fff8e6" opacity="${o}"/>`;
+  }
+  s.innerHTML = h;
+</script>
+</body></html>

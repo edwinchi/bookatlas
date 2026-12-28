@@ -646,7 +646,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       // The function stops at 60 s: downloads get what is left of 35 s (leaving time to prepare and store the book), and a new book starts only in the first 15 s.
       if (imported.length + failed.length >= 3 || Date.now() - started > 15_000) break;
       try {
-        const step = await downloadStep(c.gutenberg, 35_000 - (Date.now() - started));
+        const step = await downloadStep(c.gutenberg, 35_000 - (Date.now() - started), c.edition);
         if ('pending' in step) {
           // Still downloading (a slow mirror): the next call continues where this one stopped.
           pending = { gutenberg: c.gutenberg, title: c.title, ...step.pending };

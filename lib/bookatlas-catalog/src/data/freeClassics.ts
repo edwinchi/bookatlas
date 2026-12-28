@@ -18,8 +18,13 @@ export const FREE_CLASSICS_GENRE = 'Free Classics';
 export const SCHOOL_SET_BOOKS_GENRE = 'School Set Books';
 
 export interface FreeClassic {
-  /** Project Gutenberg eBook number. */
+  /** Project Gutenberg eBook number; a negative number for a BooksAtlas edition (see `edition`). */
   gutenberg: number;
+  /**
+   * A public-domain book Project Gutenberg does not carry (owner request 2026-12-28): the EPUB BooksAtlas made of it,
+   * served by the web app (artifacts/bookatlas/public). The import reads it from the site instead of the mirror.
+   */
+  edition?: string;
   title: string;
   author: string;
   /** "Translated by …" and similar credits, shown as the subtitle. */
@@ -81,6 +86,10 @@ export const FREE_CLASSICS: FreeClassic[] = [
 
   // --- Curated: ancient Egypt, wisdom and spirituality ---
   { gutenberg: 7145, list: C, title: 'The Book of the Dead', author: 'E. A. Wallis Budge', credit: 'Translated by E. A. Wallis Budge', year: '1895', category: 'Consciousness & Ancient Wisdom', about: 'Budge’s translation of the Papyrus of Ani: the hymns, prayers and words of power that guided the soul through the Duat to the weighing of the heart against the feather of Ma’at.' },
+  // Not on Project Gutenberg: a BooksAtlas edition (2026-12-28) of the 1929 text, merged from three scans of the 1998
+  // O.T.O. transcription and checked word by word. Crowley died in 1947: public domain in
+  // the EU since 2018 and in the US since 2025 (published 1929, 95 years).
+  { gutenberg: -1, edition: '/classics/moonchild.epub', list: C, title: 'Moonchild', author: 'Aleister Crowley', year: '1929', category: 'Fiction & Literature', about: 'London and Naples on the eve of the First World War. The young magician Cyril Grey and his lover Lisa la Giuffria set out to draw a spirit from the Moon into a child not yet born, while a lodge of black magicians plots to stop them. Crowley’s occult novel, with portraits of the magicians of his day under other names.' },
   { gutenberg: 11277, list: C, title: 'Egyptian Ideas of the Future Life', author: 'E. A. Wallis Budge', year: '1899', category: 'Kemetic Science & Sacred Geometry', about: 'What the ancient Egyptians believed about God, resurrection, judgement and the life after death, drawn from their own texts.' },
   { gutenberg: 9411, list: C, title: 'Legends of the Gods: The Egyptian Texts', author: 'E. A. Wallis Budge', year: '1912', category: 'Pan-African History & Civilizations', about: 'Egyptian myths in Budge’s translation: Ra and the destruction of humankind, Isis and Osiris, Horus, and more.' },
   { gutenberg: 14209, list: C, title: 'The Kybalion', author: 'Three Initiates', year: '1908', category: 'Metaphysics & Higher Dimensions', about: 'The seven Hermetic principles, from “As above, so below” to rhythm and polarity, set out for students of Hermetic philosophy.' },
