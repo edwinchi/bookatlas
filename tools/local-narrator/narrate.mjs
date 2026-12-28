@@ -340,6 +340,15 @@ async function redo() {
       throw e;
     }
     if (!done) return;
+    // A finished book leaves the app's queue: otherwise pressing Start after a stop plans a whole new recording of
+    // it (the server only continues an unfinished one). THE COMING LIGHT would have been recorded again (2026-12-28).
+    if (opts['follow-app']) {
+      try {
+        const file = join(here, 'app-settings.json');
+        const s = JSON.parse(readFileSync(file, 'utf8'));
+        if (Array.isArray(s.books)) writeFileSync(file, JSON.stringify({ ...s, books: s.books.filter((b) => b !== book) }, null, 2) + '\n');
+      } catch (e) { console.log(`Could not take ${book} off the app's list (${e.message}); remove it there by hand.`); }
+    }
   }
   writeStatus({ state: 'finished', books: queue() });
   console.log('\nAll books were recorded again.');
