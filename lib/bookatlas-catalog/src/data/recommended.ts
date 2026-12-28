@@ -205,6 +205,11 @@ export const READING_LIST: Book[] = [
     description: 'Every one of Blake’s illuminated books reproduced in colour in a single volume, from Songs of Innocence and of Experience to Jerusalem, with an introduction by David Bindman.',
     coverImage: 'https://covers.openlibrary.org/b/isbn/9780500282458-L.jpg', isbn: '9780500282458', pageCount: 480, year: '2000', publisher: 'Thames & Hudson',
     amazon: 'https://www.amazon.com/dp/0500282455', tags: ['William Blake', 'Illuminated books', 'Poetry', 'Art'] }),
+  // Owner request 2026-12-28: in copyright (Uris died in 2003; until 2073 in the EU), so recommended with a link, not sold.
+  recommendedBook({ title: 'Exodus', author: 'Leon Uris', category: 'Historical Fiction',
+    description: 'Leon Uris’s 1958 novel of the founding of Israel. It opens in 1946 with the ship Exodus and its cargo of Holocaust survivors defying the British blockade, and follows Ari Ben Canaan, the American nurse Kitty Fremont and their families through the pogroms of Europe, the camps and the war of 1948.',
+    coverImage: 'https://m.media-amazon.com/images/P/0553258478.01.L.jpg', isbn: '9780553258479', pageCount: 608, year: '1958', publisher: 'Bantam',
+    amazon: 'https://www.amazon.com/dp/0553258478', tags: ['Historical fiction', 'Israel', 'Holocaust survivors', '1948'] }),
 ];
 
 /** Recommended books added with the code; others are added by an administrator. Added once if missing. */
