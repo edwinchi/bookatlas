@@ -8,6 +8,8 @@ import { tk } from '../../../i18n/core';
 export type ScriptLang = 'en' | 'nl' | 'fr' | 'he' | 'sa' | 'la';
 export interface Script {
   id: 'blood-code' | 'wealth' | 'kids-bedtime';
+  /** A natural-voice recording of the English words exists (served by /api/inner-atlas/recordings/:id). */
+  recorded?: boolean;
   name: string;
   body: string;
   /** Children's content: read slower and softer, with a parent's note. */
@@ -177,9 +179,9 @@ const KIDS_FR = [
 ];
 
 export const SCRIPTS: Script[] = [
-  { id: 'blood-code', name: tk('Ancestral sovereignty'), body: tk('Blood-code and lineage: a calm script to read or play as you rest.'), lines: { en: BLOOD_EN, nl: BLOOD_NL, fr: BLOOD_FR } },
+  { id: 'blood-code', name: tk('Ancestral sovereignty'), body: tk('Blood-code and lineage: a calm script to read or play as you rest.'), recorded: true, lines: { en: BLOOD_EN, nl: BLOOD_NL, fr: BLOOD_FR } },
   { id: 'wealth', name: tk('Wealth'), body: tk('Twenty “How did I…” questions about money and abundance.'), lines: { en: WEALTH_EN, nl: WEALTH_NL, fr: WEALTH_FR, he: WEALTH_HE, sa: WEALTH_SA, la: WEALTH_LA } },
-  { id: 'kids-bedtime', name: tk('Bedtime for children'), body: tk('Gentle words to play softly as your child falls asleep.'), children: true, lines: { en: KIDS_EN, nl: KIDS_NL, fr: KIDS_FR } },
+  { id: 'kids-bedtime', name: tk('Bedtime for children'), body: tk('Gentle words to play softly as your child falls asleep.'), children: true, recorded: true, lines: { en: KIDS_EN, nl: KIDS_NL, fr: KIDS_FR } },
 ];
 export type ScriptId = Script['id'];
 export const scriptById = (id: string) => SCRIPTS.find((s) => s.id === id);

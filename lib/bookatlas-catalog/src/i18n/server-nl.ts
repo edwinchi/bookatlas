@@ -448,6 +448,8 @@ export const SERVER_NL: Record<string, string> = {
   "Inner Atlas Plus starts at once and renews every month until you cancel; you can cancel online at any time. You asked for immediate access and confirmed that you lose the 14-day right of withdrawal.": "Inner Atlas Plus start direct en wordt elke maand verlengd tot u opzegt; u kunt op elk moment online opzeggen. U hebt gevraagd om directe toegang en bevestigd dat u uw herroepingsrecht van 14 dagen verliest.",
   "There is no subscription to change.": "Er is geen abonnement om te wijzigen.",
   "Subscriptions are not available.": "Abonnementen zijn niet beschikbaar.",
+  "There is no recording for this script.": "Voor dit script is er geen opname.",
+  "The recording is not available just now.": "De opname is op dit moment niet beschikbaar.",
   "Your free trial has ended. Subscribe to Inner Atlas Plus to keep using it.": "Uw gratis proefperiode is voorbij. Neem Inner Atlas Plus om het te blijven gebruiken.",
   "Payments are not available just now. Please try again later.": "Betalen is nu even niet mogelijk. Probeer het later opnieuw.",
   "Your Inner Atlas Plus subscription could not be cancelled. Please try again.": "Uw abonnement op Inner Atlas Plus kon niet worden opgezegd. Probeer het opnieuw.",

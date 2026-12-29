@@ -448,6 +448,8 @@ export const SERVER_FR: Record<string, string> = {
   "Inner Atlas Plus starts at once and renews every month until you cancel; you can cancel online at any time. You asked for immediate access and confirmed that you lose the 14-day right of withdrawal.": "Inner Atlas Plus commence immédiatement et se renouvelle chaque mois jusqu’à votre résiliation ; vous pouvez résilier en ligne à tout moment. Vous avez demandé un accès immédiat et confirmé que vous perdez le droit de rétractation de 14 jours.",
   "There is no subscription to change.": "Il n’y a aucun abonnement à modifier.",
   "Subscriptions are not available.": "Les abonnements ne sont pas disponibles.",
+  "There is no recording for this script.": "Il n’y a pas d’enregistrement pour ce script.",
+  "The recording is not available just now.": "L’enregistrement n’est pas disponible pour le moment.",
   "Your free trial has ended. Subscribe to Inner Atlas Plus to keep using it.": "Votre essai gratuit est terminé. Abonnez-vous à Inner Atlas Plus pour continuer à l’utiliser.",
   "Payments are not available just now. Please try again later.": "Le paiement n’est pas disponible pour le moment. Veuillez réessayer plus tard.",
   "Your Inner Atlas Plus subscription could not be cancelled. Please try again.": "Votre abonnement Inner Atlas Plus n’a pas pu être résilié. Veuillez réessayer.",

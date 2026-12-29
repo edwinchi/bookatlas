@@ -113,6 +113,7 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   if (normalized === '/api/inner-atlas' && ['GET', 'PUT'].includes(method)) return 'reader';
   // Inner Atlas Plus (TASK-0028): the reader's own trial and subscription.
   if (normalized === '/api/inner-atlas/access' && method === 'GET') return 'reader';
+  if (method === 'GET' && /^\/api\/inner-atlas\/recordings\/[a-z-]+$/.test(normalized)) return 'reader';
   if (['/api/inner-atlas/plus/checkout', '/api/inner-atlas/plus/confirm', '/api/inner-atlas/plus/cancel'].includes(normalized) && method === 'POST') return 'reader';
   // Visits from shared book links (TASK-0021): counts only, rate-limited.
   if (method === 'POST' && normalized === '/api/social/visits') return 'public';

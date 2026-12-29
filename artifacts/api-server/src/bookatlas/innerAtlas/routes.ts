@@ -3,6 +3,7 @@ import { logger } from '../../lib/logger.js';
 import { langFromCookie, localize } from '@workspace/bookatlas-catalog/server-text';
 import { readInnerAtlas, saveInnerAtlas } from './service.js';
 import { accessOf, createPlusCheckout, hasAccess, setPlusCancelled } from './plus.js';
+import { isRecordingId, recordingLink } from './recordings.js';
 import { confirmCheckout } from '../payments/checkout.js';
 import { PaymentError } from '../payments/purchases.js';
 
@@ -34,6 +35,23 @@ export function mountInnerAtlas(app: Express, appUrl: string) {
     try { if (!(await allowed(req, res))) return; res.json(await saveInnerAtlas(id, req.body)); } catch (err) {
       logger.error({ err }, '[inner-atlas] save failed');
       res.status(503).json({ error: 'Your Inner Atlas could not be saved just now.' });
+    }
+  });
+
+  // Recorded voice for a script (owner request 2026-12-30): a short-lived link, for readers with access only.
+  app.get('/api/inner-atlas/recordings/:id', async (req, res) => {
+    const id = who(req, res); if (!id) return;
+    res.setHeader('Cache-Control', 'private, no-store');
+    const recording = String(req.params.id);
+    if (!isRecordingId(recording)) { res.status(404).json({ error: localize('There is no recording for this script.', langFromCookie(req.headers.cookie)) }); return; }
+    try {
+      if (!(await allowed(req, res))) return;
+      const url = await recordingLink(recording);
+      if (!url) { res.status(503).json({ error: localize('The recording is not available just now.', langFromCookie(req.headers.cookie)) }); return; }
+      res.json({ url });
+    } catch (err) {
+      logger.error({ err }, '[inner-atlas] recording link failed');
+      res.status(503).json({ error: localize('The recording is not available just now.', langFromCookie(req.headers.cookie)) });
     }
   });
 

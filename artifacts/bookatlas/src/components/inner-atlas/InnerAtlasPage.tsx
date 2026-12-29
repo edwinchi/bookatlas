@@ -180,6 +180,10 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
   const tier: Tier = mine || script ? 'grounded' : saved.levels[id] ?? 'grounded';
   const text = questions ? questions[i] ?? '' : scriptText ? scriptText.lines[i] ?? '' : builtIn ? builtIn[i]![tier] : own[i]?.text ?? '';
   const next = mine || asking || script ? null : readyFor(saved.ratings, id, tier);
+  // Recorded voice (English): a link fetched on Play; kept stable so the player does not reset on every render.
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  const scriptRecording = useMemo(() => (script?.recorded ? () => apiRef.current.innerAtlasRecording(script.id).then((r) => r.url) : undefined), [script]);
   const voiceLang = scriptText ? SCRIPT_VOICE_LANG[scriptText.lang] : VOICE_LANG[lang as keyof typeof VOICE_LANG] ?? 'en-GB';
   // Printable cards: the reader's own statements, or this deck at the tier each statement has reached.
   const printable = questions ? questions : scriptText ? scriptText.lines : builtIn
@@ -341,6 +345,7 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
 
         {script && scriptText && (
           <ScriptPlayer lines={scriptText.lines} voiceLang={voiceLang} forChildren={!!script.children} dark={dark}
+            title={t(script.name)} recording={scriptText.lang === 'en' ? scriptRecording : undefined}
             onStart={() => stopSpeaking()} onEnd={() => { stopSound(); setSound('off'); }} />
         )}
 

@@ -274,6 +274,8 @@ export function useEbookApi() {
     innerAtlas: () => json<{ available: boolean; data: import('../inner-atlas/innerAtlas').Saved | null; updatedAt: string | null }>('/api/inner-atlas'),
     saveInnerAtlas: (data: import('../inner-atlas/innerAtlas').Saved) => json<{ available: boolean; updatedAt: string | null }>('/api/inner-atlas', 'PUT', data),
     innerAtlasAccess: () => json<InnerAtlasAccess>('/api/inner-atlas/access'),
+    /** A short-lived link to a script's recorded voice (trial, Plus or administrator). */
+    innerAtlasRecording: (id: string) => json<{ url: string }>(`/api/inner-atlas/recordings/${encodeURIComponent(id)}`),
     plusCheckout: (withdrawalWaiver: boolean, lang: string) => json<{ url: string }>('/api/inner-atlas/plus/checkout', 'POST', { withdrawalWaiver, lang }),
     plusConfirm: (sessionId: string) => json<InnerAtlasAccess>('/api/inner-atlas/plus/confirm', 'POST', { sessionId }),
     plusCancel: (cancel: boolean) => json<InnerAtlasAccess>('/api/inner-atlas/plus/cancel', 'POST', { cancel }),
