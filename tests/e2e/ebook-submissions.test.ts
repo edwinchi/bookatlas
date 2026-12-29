@@ -230,6 +230,9 @@ test('the author replaces the EPUB with a corrected one until the book is publis
   const version = await (await fetch(`/api/ebook-submissions/${submission.id}/new-version`, json({ intake: { ...intake, title: 'The Test Codex, Second Edition' }, fileName: 'second.epub', size: second.byteLength }))).json();
   assert.equal(version.status, 'uploading');
   assert.equal(version.replacesBookId, published.bookId);
+  // Owner request 2026-12-29: one card per book — the new version in progress, not also the published one.
+  const cards = (await (await fetch('/api/ebook-submissions', as('reader'))).json()).submissions as { id: string }[];
+  assert.ok(cards.some((s) => s.id === version.id) && !cards.some((s) => s.id === submission.id), 'only the newest version is listed');
   const preparedVersion = await send(version.id, version.upload, version.partBytes, second);
   assert.equal(preparedVersion.report.summary.errors, 0);
   for (let done = false; !done;) {

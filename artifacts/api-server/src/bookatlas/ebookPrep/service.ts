@@ -264,7 +264,20 @@ export const staleCheck = (r: Pick<Submission, 'status' | 'lease_until' | 'updat
   r.status === 'checking' && (!r.lease_until || Date.parse(r.lease_until) < now) && now - Date.parse(r.updated_at) > CHECK_PATIENCE_MS;
 const settleStaleChecks = (rows: Submission[]) => Promise.all(rows.map((r) => (staleCheck(r) ? saveSubmission(r, { status: 'ready', lease_until: null }) : r)));
 
-export const listFor = async (who: Identity) => (await settleStaleChecks(await listSubmissions(who.role === 'admin' ? undefined : who.id))).map((r) => view(r, who));
+/**
+ * The Publish page shows one card per book (owner request 2026-12-29): its newest submission — a new version in
+ * progress, or else the published book. Older versions stay out of the list (and are removed when a new one is published).
+ */
+export function newestPerBook(rows: Submission[]) {
+  const seen = new Set<string>();
+  return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).filter((row) => {
+    const key = row.book_id ?? row.data.replacesBookId ?? row.id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+export const listFor = async (who: Identity) => newestPerBook(await settleStaleChecks(await listSubmissions(who.role === 'admin' ? undefined : who.id))).map((r) => view(r, who));
 export const getFor = async (who: Identity, id: string) => view(owned(await loadSubmission(id), who), who);
 
 // --- Worker ----------------------------------------------------------------------------------
