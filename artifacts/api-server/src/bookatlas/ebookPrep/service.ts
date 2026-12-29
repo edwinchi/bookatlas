@@ -284,6 +284,7 @@ export const getFor = async (who: Identity, id: string) => view(owned(await load
 
 export async function claimCheck() {
   await purgeExpired().catch(() => undefined);
+  await tidyOlderVersions().catch((err) => logger.error({ err }, '[ebook] Tidying older versions failed'));
   const row = await nextForCheck();
   if (!row?.data.prepared) return null;
   const leased = await saveSubmission(row, { lease_until: new Date(Date.now() + LEASE_MINUTES * 60_000).toISOString() });
@@ -378,29 +379,54 @@ export async function publishSubmission(id: string, onPublished: (book: Book, ca
     status: 'published', book_id: target,
     purge_after: new Date(Date.now() + RETENTION_DAYS * 86_400_000).toISOString(),
   });
-  if (row.data.replacesBookId) await removeOlderVersions(target, row.id);
+  if (row.data.replacesBookId) await removeOlderVersions(target);
   return published;
 }
 
 /**
- * Owner request (2026-12-29): when a new version goes on sale, the book's older versions are removed — their
- * submission records and their files (upload, prepared EPUB, covers). The book keeps its id, page, buyers, reviews
- * and audiobook; the nightly backups still hold the old files. A failure here never undoes the publish.
+ * Owner request (2026-12-29): when a new version goes on sale, every older version of the book is removed — published
+ * versions and unpublished drafts made before it — with their files (upload, prepared EPUB, covers). The book keeps its
+ * id, page, buyers, reviews and audiobook; the nightly backups still hold the old files. A failure never undoes a publish.
  */
-async function removeOlderVersions(bookId: string, keepId: string) {
+async function removeSubmissionAndFiles(old: Submission) {
+  if (old.data.upload && !old.data.upload.purged) await removeFile(uploadKey(old.id), old.data.upload.parts).catch(() => undefined);
+  if (old.data.prepared) await removeFile(preparedKey(old.id), old.data.prepared.parts).catch(() => undefined);
+  if (old.data.cover) await removeFile(coverKey(old.id), old.data.cover.parts).catch(() => undefined);
+  if (old.data.coverFix?.kind === 'upload') await removeFile(coverUploadKey(old.id), old.data.coverFix.file.parts).catch(() => undefined);
+  await deleteSubmission(old.id);
+}
+
+/** The versions of each book that are older than its newest published version. */
+export function olderVersions(rows: Submission[]): Submission[] {
+  const groups = new Map<string, Submission[]>();
+  for (const row of rows) {
+    const key = row.book_id ?? row.data.replacesBookId;
+    if (key) groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups.values()].flatMap((group) => {
+    const live = group.filter((r) => r.status === 'published').sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    return live ? group.filter((r) => r.id !== live.id && r.created_at < live.created_at) : [];
+  });
+}
+
+async function removeOlderVersions(bookId: string) {
   try {
-    for (const old of await submissionsForBook(bookId)) {
-      if (old.id === keepId) continue;
-      if (old.data.upload && !old.data.upload.purged) await removeFile(uploadKey(old.id), old.data.upload.parts).catch(() => undefined);
-      if (old.data.prepared) await removeFile(preparedKey(old.id), old.data.prepared.parts).catch(() => undefined);
-      if (old.data.cover) await removeFile(coverKey(old.id), old.data.cover.parts).catch(() => undefined);
-      if (old.data.coverFix?.kind === 'upload') await removeFile(coverUploadKey(old.id), old.data.coverFix.file.parts).catch(() => undefined);
-      await deleteSubmission(old.id);
-      logger.info({ bookId, removed: old.id }, '[ebook] Older version removed after a new version was published');
+    for (const old of olderVersions(await submissionsForBook(bookId))) {
+      await removeSubmissionAndFiles(old);
+      logger.info({ bookId, removed: old.id }, '[ebook] Older version removed');
     }
   } catch (err) {
     logger.error({ err, bookId }, '[ebook] Removing older versions failed; the new version is published');
   }
+}
+
+/** Books published before this rule (or while a removal failed) are tidied by the check worker, at most every 10 minutes. */
+let lastTidy = 0;
+async function tidyOlderVersions() {
+  if (Date.now() - lastTidy < 10 * 60_000) return;
+  lastTidy = Date.now();
+  const books = new Set(olderVersions(await listSubmissions()).map((r) => r.book_id ?? r.data.replacesBookId!));
+  for (const bookId of books) await removeOlderVersions(bookId);
 }
 
 export async function rejectSubmission(id: string, reason: string) {

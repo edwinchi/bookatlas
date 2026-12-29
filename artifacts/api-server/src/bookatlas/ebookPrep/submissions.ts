@@ -80,10 +80,12 @@ export async function submissionForBook(bookId: string): Promise<Submission | nu
   return ((result.data as Submission[])[0]) ?? null;
 }
 
-/** Every submission of a book: its first upload and each new version (2026-12-29). */
+/** Every submission of a book: its first upload, each published new version and new versions not yet published (2026-12-29). */
 export async function submissionsForBook(bookId: string): Promise<Submission[]> {
-  if (!bookatlasDb) return [...memorySubmissions.values()].filter((row) => row.book_id === bookId).map((row) => clone(row));
-  const result = await bookatlasDb.from('ebook_submissions').select('*').eq('book_id', bookId);
+  if (!bookatlasDb) return [...memorySubmissions.values()].filter((row) => row.book_id === bookId || row.data.replacesBookId === bookId).map((row) => clone(row));
+  // Published versions carry the book id; drafts of a new version only name the book they replace.
+  if (!/^atlas-ebook-[0-9a-f]{8}$/.test(bookId)) throw new PrepError('Book not found.', 404);
+  const result = await bookatlasDb.from('ebook_submissions').select('*').or(`book_id.eq.${bookId},data->>replacesBookId.eq.${bookId}`);
   if (result.error) throw new PrepError('The submission could not be read.', 503);
   return result.data as Submission[];
 }
