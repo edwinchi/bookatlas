@@ -277,7 +277,13 @@ export function newestPerBook(rows: Submission[]) {
     return true;
   });
 }
-export const listFor = async (who: Identity) => newestPerBook(await settleStaleChecks(await listSubmissions(who.role === 'admin' ? undefined : who.id))).map((r) => view(r, who));
+export const listFor = async (who: Identity) => {
+  // The scheduled check worker cannot be relied on to run (seen 2026-12-29), so opening the Publish page also tidies
+  // older versions, in the background and at most every 10 minutes.
+  void tidyOlderVersions().catch((err) => logger.error({ err }, '[ebook] Tidying older versions failed'));
+  return listForNow(who);
+};
+const listForNow = async (who: Identity) => newestPerBook(await settleStaleChecks(await listSubmissions(who.role === 'admin' ? undefined : who.id))).map((r) => view(r, who));
 export const getFor = async (who: Identity, id: string) => view(owned(await loadSubmission(id), who), who);
 
 // --- Worker ----------------------------------------------------------------------------------
