@@ -1,5 +1,5 @@
 import { localize, st, type ServerLang } from '@workspace/bookatlas-catalog/server-text';
-import { bookatlasDb } from '../db/supabaseClient.js';
+import { bookatlasDb, readAllPages } from '../db/supabaseClient.js';
 import { listSubmissions } from '../ebookPrep/submissions.js';
 import { PaymentError } from './purchases.js';
 import type { Invoice } from './invoices.js';
@@ -34,7 +34,8 @@ async function invoicesForBooks(bookIds: string[], memory: () => Invoice[]): Pro
   if (!ids.length) return [];
   if (!bookatlasDb) return memory().filter((i) => i.lines.some((l) => ids.includes(l.bookId)));
   const filter = ids.map((id) => `lines.cs.[{"bookId":"${id}"}]`).join(',');
-  const result = await bookatlasDb.from('invoices').select('seq,issued_at,status,buyer_country,lines').or(filter).order('seq', { ascending: false }).limit(10_000);
+  const db = bookatlasDb;
+  const result = await readAllPages((from, to) => db.from('invoices').select('seq,issued_at,status,buyer_country,lines').or(filter).order('seq', { ascending: false }).range(from, to));
   if (result.error) throw new PaymentError('Sales could not be loaded.', 503);
   return result.data as unknown as Invoice[];
 }

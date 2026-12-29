@@ -535,7 +535,12 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     const recommended = new Set(storedRecommendations.map((c) => c.id));
     const newRecommendations = RECOMMENDED_BOOKS.filter((b) => !recommended.has(b.id));
     // A changed shop link or ISBN in the code (owner corrections, 2026-12-11) updates the stored book; its stored cover stays.
-    const linkKey = (b: Pick<Book, 'elsewhere' | 'isbn'>) => JSON.stringify([b.elsewhere ?? {}, b.isbn ?? '']);
+    // Compared with sorted keys (2026-12-29): the database returns stored objects with their keys in its own order, so
+    // a plain JSON comparison never matched and every new server instance "corrected" and rewrote these books.
+    const sortedKeys = (value: unknown): unknown => Array.isArray(value) ? value.map(sortedKeys)
+      : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, sortedKeys(v)]))
+      : value;
+    const linkKey = (b: Pick<Book, 'elsewhere' | 'isbn'>) => JSON.stringify(sortedKeys([b.elsewhere ?? {}, b.isbn ?? '']));
     const correctedRecommendations = RECOMMENDED_BOOKS.flatMap((seed) => {
       const stored = storedRecommendations.find((c) => c.id === seed.id);
       return stored && linkKey(stored) !== linkKey(seed) ? [{ ...seed, coverImage: stored.coverImage }] : [];

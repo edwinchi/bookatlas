@@ -40,6 +40,22 @@ export function withTimeout(base: typeof fetch, ms = DB_TIMEOUT_MS): typeof fetc
   };
 }
 
+/**
+ * Reads every row of a query, page by page (2026-12-29). The database answers at most 1000 rows per request and
+ * silently drops the rest, whatever `.limit()` asks for; totals of invoices, payouts or VAT would then undercount.
+ * The query must have a stable order (end it with a unique column). `max` stops runaway reads.
+ */
+export async function readAllPages<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, max = 200_000, size = 1000): Promise<{ data: T[]; error: unknown }> {
+  const rows: T[] = [];
+  for (let from = 0; from < max; from += size) {
+    const r = await page(from, Math.min(from + size, max) - 1);
+    if (r.error) return { data: rows, error: r.error };
+    rows.push(...(r.data ?? []));
+    if (!r.data || r.data.length < size) break;
+  }
+  return { data: rows, error: null };
+}
+
 export const supabase: SupabaseClient | null = isDbConfigured
   ? createClient(config.url as string, config.key as string, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

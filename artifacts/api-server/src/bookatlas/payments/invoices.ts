@@ -1,4 +1,4 @@
-import { bookatlasDb } from '../db/supabaseClient.js';
+import { bookatlasDb, readAllPages } from '../db/supabaseClient.js';
 import { localize, st, type ServerLang } from '@workspace/bookatlas-catalog/server-text';
 import { PaymentError } from './purchases.js';
 import { EU_COUNTRIES, SELLER_COUNTRY, crossBorderStatus, vatForLines, type VatScheme } from './vat.js';
@@ -181,7 +181,8 @@ export async function vatSummary(now = new Date()) {
   let rows: Pick<Invoice, 'buyer_country' | 'amount_net' | 'amount_vat' | 'amount_gross' | 'issued_at' | 'status' | 'vat_scheme'>[];
   if (!bookatlasDb) rows = memory.filter((i) => i.issued_at >= since);
   else {
-    const result = await bookatlasDb.from('invoices').select('buyer_country,amount_net,amount_vat,amount_gross,issued_at,status,vat_scheme').gte('issued_at', since).limit(100_000);
+    const db = bookatlasDb;
+    const result = await readAllPages((from, to) => db.from('invoices').select('buyer_country,amount_net,amount_vat,amount_gross,issued_at,status,vat_scheme').gte('issued_at', since).order('seq', { ascending: true }).range(from, to));
     if (result.error) throw new PaymentError('The VAT summary could not be read.', 503);
     rows = result.data as typeof rows;
   }

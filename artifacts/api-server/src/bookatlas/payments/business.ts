@@ -1,4 +1,4 @@
-import { bookatlasDb } from '../db/supabaseClient.js';
+import { bookatlasDb, readAllPages } from '../db/supabaseClient.js';
 import { listSubmissions } from '../ebookPrep/submissions.js';
 import { listNarrations } from '../narration/service.js';
 import { AUTHOR_SHARE, authorShareOf } from './authorSales.js';
@@ -27,7 +27,8 @@ function periodStart(period: Period, now: Date) {
 
 async function allInvoices(): Promise<Invoice[]> {
   if (!bookatlasDb) return memoryInvoices();
-  const r = await bookatlasDb.from('invoices').select('seq,issued_at,status,vat_scheme,vat_rate_bp,amount_gross,amount_net,amount_vat,lines,buyer_country').order('seq', { ascending: false }).limit(100_000);
+  const db = bookatlasDb;
+  const r = await readAllPages((from, to) => db.from('invoices').select('seq,issued_at,status,vat_scheme,vat_rate_bp,amount_gross,amount_net,amount_vat,lines,buyer_country').order('seq', { ascending: false }).range(from, to));
   if (r.error) throw new PaymentError('The business figures could not be loaded.', 503);
   return r.data as unknown as Invoice[];
 }

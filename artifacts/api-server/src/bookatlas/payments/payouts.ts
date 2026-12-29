@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { bookatlasDb } from '../db/supabaseClient.js';
+import { bookatlasDb, readAllPages } from '../db/supabaseClient.js';
 import { logger } from '../../lib/logger.js';
 import { PaymentError } from './purchases.js';
 import type { Invoice } from './invoices.js';
@@ -233,11 +233,14 @@ async function payoutsWhere(filter: { userId?: string; status?: PayoutStatus[]; 
     return [...memoryPayouts.values()].filter((p) => (!filter.userId || p.user_id === filter.userId) && (!filter.status || filter.status.includes(p.status)) && (!filter.batchId || p.batch_id === filter.batchId))
       .sort((a, b) => b.created_at.localeCompare(a.created_at)).map((p) => structuredClone(p));
   }
-  let q = db()!.from('payouts').select('*');
-  if (filter.userId) q = q.eq('user_id', filter.userId);
-  if (filter.status) q = q.in('status', filter.status);
-  if (filter.batchId) q = q.eq('batch_id', filter.batchId);
-  const r = await q.order('created_at', { ascending: false }).limit(5000);
+  const query = () => {
+    let q = db()!.from('payouts').select('*');
+    if (filter.userId) q = q.eq('user_id', filter.userId);
+    if (filter.status) q = q.in('status', filter.status);
+    if (filter.batchId) q = q.eq('batch_id', filter.batchId);
+    return q.order('created_at', { ascending: false }).order('id', { ascending: true });
+  };
+  const r = await readAllPages((from, to) => query().range(from, to), 5000);
   if (r.error) throw new PaymentError('Payouts could not be loaded.', 503);
   return (r.data as Payout[]).map(openedPayout);
 }

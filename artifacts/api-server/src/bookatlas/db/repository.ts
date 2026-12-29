@@ -12,6 +12,8 @@ import { bookRow } from '../catalog/store.js';
 // the running process; Supabase is best-effort durable persistence on top.
 
 const CHUNK_SIZE = 500;
+/** Rows per read: PostgREST's default maximum. */
+const PAGE = 1000;
 
 function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -34,9 +36,10 @@ export async function hydrateBooksFromDb(): Promise<Book[] | null> {
   if (!supabase) return null;
   try {
     // The admin studio keeps the most recent titles in memory; the storefront queries the catalogue (TASK-0005).
-    const { data, error } = await supabase.from('books').select('data').order('updated_at', { ascending: false }).limit(1000);
+    const { data, error } = await supabase.from('books').select('data').order('updated_at', { ascending: false }).limit(HYDRATE_BOOKS);
     if (error) throw error;
     booksRead = true;
+    booksComplete = (data?.length ?? 0) < HYDRATE_BOOKS;
     if (!data || data.length === 0) return null;
     return data.map((row: any) => row.data as Book);
   } catch (err) {
@@ -87,12 +90,15 @@ export async function deleteBookFromDb(id: string): Promise<void> {
  * database is slow at start-up, as on 2026-12-28).
  */
 let booksRead = false;
-export const booksLoaded = () => booksRead || !supabase;
+/** False when the table holds more books than this instance reads: the in-memory list is then only the newest part. */
+let booksComplete = false;
+const HYDRATE_BOOKS = 1000;
+export const booksLoaded = () => (booksRead && booksComplete) || !supabase;
 
 export async function replaceAllBooksInDb(books: Book[]): Promise<void> {
   if (!supabase) return;
-  if (!booksRead) {
-    logger.error({ count: books.length }, '[db] replaceAllBooksInDb refused: the books were not read from the database yet');
+  if (!booksRead || !booksComplete) {
+    logger.error({ count: books.length, booksRead, booksComplete }, '[db] replaceAllBooksInDb refused: this instance does not hold the whole catalogue');
     return;
   }
   try {
@@ -154,9 +160,16 @@ export async function removeCategoryFromDb(name: string): Promise<void> {
 export async function hydrateUsersFromDb(): Promise<RegisteredUser[] | null> {
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase.from('registered_users').select('*');
-    if (error) throw error;
-    if (!data || data.length === 0) return null;
+    // In pages, in a fixed order: the database answers at most 1000 rows per request, so a single read silently
+    // dropped every user after the first 1000 (2026-12-29).
+    const data: any[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const page = await supabase.from('registered_users').select('*').order('email', { ascending: true }).range(from, from + PAGE - 1);
+      if (page.error) throw page.error;
+      data.push(...(page.data ?? []));
+      if (!page.data || page.data.length < PAGE) break;
+    }
+    if (data.length === 0) return null;
     return data.map((row: any) => ({
       email: row.email,
       name: row.name ?? undefined,
@@ -257,7 +270,8 @@ export async function hydrateSubscribersFromDb(): Promise<Map<string, ServerSubs
     const pageSize = 1000;
     let from = 0;
     for (;;) {
-      const { data, error } = await supabase.from('subscribers').select('*').range(from, from + pageSize - 1);
+      // A fixed order keeps the pages from skipping or repeating rows (2026-12-29).
+      const { data, error } = await supabase.from('subscribers').select('*').order('email', { ascending: true }).range(from, from + pageSize - 1);
       if (error) throw error;
       if (!data || data.length === 0) break;
       for (const row of data) map.set(row.email, fromSubscriberRow(row));
