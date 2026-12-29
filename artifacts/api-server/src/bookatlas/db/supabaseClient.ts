@@ -24,10 +24,26 @@ export function withClockSkewRetry(base: typeof fetch, waitMs = 400): typeof fet
   };
 }
 
+/**
+ * A database query gets at most `ms` to answer (2026-12-29). On 2026-12-28 the database stopped answering for over
+ * three hours; every request then hung until Vercel cut it off at 60 seconds, so the whole site seemed to load forever.
+ * With a limit the request fails fast with "temporarily unavailable" and the edge serves its last good copy.
+ * Only table and function calls (/rest/v1/) are limited: file storage moves large files and keeps its own pace.
+ */
+export const DB_TIMEOUT_MS = Number(process.env.BOOKATLAS_DB_TIMEOUT_MS) > 0 ? Number(process.env.BOOKATLAS_DB_TIMEOUT_MS) : 8_000;
+export function withTimeout(base: typeof fetch, ms = DB_TIMEOUT_MS): typeof fetch {
+  return (input, init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (!url.includes('/rest/v1/')) return base(input, init);
+    const limit = AbortSignal.timeout(ms);
+    return base(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit });
+  };
+}
+
 export const supabase: SupabaseClient | null = isDbConfigured
   ? createClient(config.url as string, config.key as string, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { fetch: withClockSkewRetry(fetch) },
+    global: { fetch: withClockSkewRetry(withTimeout(fetch)) },
   })
   : null;
 

@@ -448,12 +448,18 @@ const clerkIdentityProvider: IdentityProvider = {
   },
 };
 
+/** How long a new server instance waits for its first database read before it starts answering (2026-12-29). */
+const STARTUP_WAIT_MS = 4_000;
+
 export async function createApp(identityProvider: IdentityProvider = clerkIdentityProvider) {
   const app = express();
   app.disable('x-powered-by');
 
+  // The application state is read in the background (2026-12-29): start-up waits at most a few seconds, so a slow
+  // database no longer holds every new server instance until Vercel's 60-second limit. Whole-table writes stay
+  // refused until the books were really read (see db.booksLoaded()).
   if (isDbConfigured) {
-    try {
+    const hydration = (async () => { try {
       const [dbBooks, dbCategories, dbUsers, dbSubscribers, dbCampaigns] = await Promise.all([
         db.hydrateBooksFromDb(),
         db.hydrateCategoriesFromDb(),
@@ -480,7 +486,8 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       logger.info('[db] Read application state from Supabase without seeding demo records');
     } catch (err) {
       logger.error({ err }, '[db] Hydration failed, continuing with in-memory seed data');
-    }
+    } })();
+    await Promise.race([hydration, new Promise((resolve) => setTimeout(resolve, STARTUP_WAIT_MS))]);
   }
 
   // Storefront reads go to the catalogue store: Postgres in production, this process's memory locally.
@@ -492,7 +499,9 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   });
   // The demo titles are the owner's forthcoming books (2026-12-03): stored records are converted to "coming
   // soon" by Apehgong Edwin Chi once; after that this is a single lookup.
-  try {
+  // The catalogue's start-up checks (coming-soon titles, recommended books) run in the background (2026-12-29); they
+  // change nothing once done, and requests must not wait for them.
+  void (async () => { try {
     // Every title shown on the homepage is in the store as coming soon (owner request 2026-12-03): one query
     // tells whether any is missing or not yet converted.
     const cards = await catalog.getMany(INITIAL_BOOKS.map((b) => b.id));
@@ -546,7 +555,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     }
   } catch (err) {
     logger.error({ err }, '[catalog] Converting demo titles to coming soon failed');
-  }
+  } })();
   mountReadiness(app);
   mountCatalog(app, catalog, () => [...GENRES.filter((g: string) => g !== 'All Genres'), ...customCategories]);
   // Before the JSON parser: the Stripe webhook is verified against its raw body.
@@ -2498,6 +2507,7 @@ Return a valid JSON object matching this schema:
 
   // 5. Reset to Seed Books
   app.post('/api/books/reset-default', (req, res) => {
+    if (!db.booksLoaded()) { res.status(503).json({ success: false, error: 'The catalogue is still loading from the database. Try again in a minute.' }); return; }
     liveCatalog = JSON.parse(JSON.stringify(INITIAL_BOOKS));
     void db.replaceAllBooksInDb(liveCatalog);
     addLog('inventory_sync', 'Catalog Reset to Default Seed', 'Restored all original 14+ category flagship titles.');
@@ -2916,6 +2926,7 @@ Return a valid JSON object:
 
   // G. Smart Dynamic Pricing & Profit Optimization (Gemini 3.7 Flash)
   app.post('/api/manager/dynamic-pricing-optimize', async (req, res) => {
+    if (!db.booksLoaded()) { res.status(503).json({ success: false, error: 'The catalogue is still loading from the database. Try again in a minute.' }); return; }
     try {
       const { targetObjective } = req.body;
       const objective = targetObjective || 'maximize_revenue_and_plus_subscriptions';

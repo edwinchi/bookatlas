@@ -174,7 +174,7 @@ export function mountSeo(app: Express, catalog: CatalogStore, appUrl: string) {
         res.send(injectHead(html, `<title>Book not found | ${SITE_NAME}</title>\n    <meta name="robots" content="noindex" />`));
         return;
       }
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=86400');
       res.send(injectBody(injectHead(html, bookHead(book, appUrl).html), bookBody(book, appUrl)));
     } catch (err) {
       logger.error({ err, event: 'seo.book_page_failed', id }, 'Book page could not be rendered');
@@ -265,7 +265,7 @@ export function mountSeo(app: Express, catalog: CatalogStore, appUrl: string) {
         <ul>${profile.books.map((b) => `<li><a href="${appUrl}/books/${encodeURIComponent(b.id)}">${esc(b.title)}</a>${b.price > 0 ? ` · eBook €${b.price.toFixed(2)}` : ''}</li>`).join('')}</ul>
       </main>
     </noscript>`;
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=86400');
       res.send(injectBody(injectHead(html, head), body));
     } catch (err) {
       logger.error({ err, event: 'seo.author_page_failed', slug }, 'Author page could not be rendered');

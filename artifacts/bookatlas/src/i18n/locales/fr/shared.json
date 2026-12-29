@@ -51,5 +51,7 @@
   "© 2026 Atlantean Globals Services (Zwolle, Netherlands) | W3C EPUB3 & DRM Verified": "© 2026 Atlantean Globals Services (Zwolle, Pays-Bas) | Vérifié W3C EPUB3 et DRM",
   "Exported for: {email}": "Exporté pour : {email}",
   "carousel": "carrousel",
-  "slide": "diapositive"
+  "slide": "diapositive",
+  "BooksAtlas is busier than usual. Please try again in a moment.": "BooksAtlas est plus sollicité que d’habitude. Veuillez réessayer dans un instant.",
+  "BooksAtlas is busier than usual. Still loading…": "BooksAtlas est plus sollicité que d’habitude. Chargement en cours…"
 }

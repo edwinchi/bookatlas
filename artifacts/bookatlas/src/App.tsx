@@ -1327,10 +1327,16 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
 
                 {/* Books Grid */}
                 {catalogPage.error && !filteredBooks.length ? (
-                  <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{catalogPage.error}</p>
+                  <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                    <span className="flex-1">{catalogPage.error}</span>
+                    <button type="button" onClick={catalogPage.retry} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-500 cursor-pointer">{t('Try again')}</button>
+                  </div>
                 ) : catalogPage.loading && !filteredBooks.length ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6" aria-hidden>
-                    {Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-[3/5] rounded-xl bg-slate-200/70 animate-pulse" />)}
+                  <div className="space-y-3">
+                    {catalogPage.slow && <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">{t('BooksAtlas is busier than usual. Still loading…')}</p>}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6" aria-hidden>
+                      {Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-[3/5] rounded-xl bg-slate-200/70 animate-pulse" />)}
+                    </div>
                   </div>
                 ) : filteredBooks.length === 0 && filters.genre !== 'All Genres' && !filters.searchQuery.trim() && filters.format === 'all' && filters.priceCategory === 'all' && !filters.minRating && !filters.bookatlasPlusOnly && (!filters.language || filters.language === 'all') ? (
                   // A category with no books at all (not a narrowed search): invite authors to publish the first one.

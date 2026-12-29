@@ -36,6 +36,7 @@ export async function hydrateBooksFromDb(): Promise<Book[] | null> {
     // The admin studio keeps the most recent titles in memory; the storefront queries the catalogue (TASK-0005).
     const { data, error } = await supabase.from('books').select('data').order('updated_at', { ascending: false }).limit(1000);
     if (error) throw error;
+    booksRead = true;
     if (!data || data.length === 0) return null;
     return data.map((row: any) => row.data as Book);
   } catch (err) {
@@ -80,8 +81,20 @@ export async function deleteBookFromDb(id: string): Promise<void> {
   }
 }
 
+/**
+ * True once this server instance has read the books from the database (2026-12-29). Until then its in-memory list holds
+ * only the demo seed, and writing that list over the whole table would erase the real catalogue (possible when the
+ * database is slow at start-up, as on 2026-12-28).
+ */
+let booksRead = false;
+export const booksLoaded = () => booksRead || !supabase;
+
 export async function replaceAllBooksInDb(books: Book[]): Promise<void> {
   if (!supabase) return;
+  if (!booksRead) {
+    logger.error({ count: books.length }, '[db] replaceAllBooksInDb refused: the books were not read from the database yet');
+    return;
+  }
   try {
     const { error: delError } = await supabase.from('books').delete().neq('id', '__none__');
     if (delError) throw delError;

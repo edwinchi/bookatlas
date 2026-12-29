@@ -6,9 +6,15 @@ import { feedToBooks } from './feeds.js';
 import { bundleProduct, bundleViews } from '../narration/bundles.js';
 import { isBundleId } from '@workspace/bookatlas-catalog';
 
-/** Public catalogue answers are the same for everyone, so Vercel's edge caches them. */
-const edgeCache = (res: Response, seconds: number) =>
-  res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=${seconds * 5}`);
+/**
+ * Public catalogue answers are the same for everyone, so Vercel's edge caches them. A copy is fresh for `seconds`;
+ * after that the edge still answers with it at once while it fetches a new one, for up to a day, and keeps it when the
+ * database fails (2026-12-29: a three-hour database outage outlasted the old five-minute window).
+ */
+export const STALE_SECONDS = 86_400;
+export const edgeCacheValue = (seconds: number) =>
+  `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=${STALE_SECONDS}, stale-if-error=${STALE_SECONDS}`;
+const edgeCache = (res: Response, seconds: number) => res.setHeader('Cache-Control', edgeCacheValue(seconds));
 
 function guarded(handler: (req: Request, res: Response) => Promise<void>) {
   return async (req: Request, res: Response) => {
