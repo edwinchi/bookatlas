@@ -3,13 +3,17 @@ import { asComingSoon } from './comingSoon';
 import { PALM_WINE_PROPHET } from './palmWineProphet';
 export { COMING_SOON_AUTHOR, asComingSoon, isComingSoon, renameInText } from './comingSoon';
 import { RECOMMENDED_READING } from './recommended';
-import { SCHOOL_BOOKS } from './schoolBooks';
+import { COVER_TO_FOLLOW, SCHOOL_BOOKS } from './schoolBooks';
 export { recommendedBook, slugOf, type RecommendationInput } from './recommended';
 import { PRIMARY_SCHOOL_BOOKS } from './primarySchoolBooks';
+/** A listed book needs a real cover (owner request 2026-12-29): one still showing the "cover to follow" card is left out. */
+export const hasRealCover = (b: Pick<Book, 'coverImage'>) => !!b.coverImage && b.coverImage !== COVER_TO_FOLLOW;
 /** Books BooksAtlas lists but does not sell: the reading list, the MINESEC school books and the nursery and primary books (2026-12-22). */
-export const RECOMMENDED_BOOKS = [...RECOMMENDED_READING, ...SCHOOL_BOOKS, ...PRIMARY_SCHOOL_BOOKS];
+export const RECOMMENDED_BOOKS = [...RECOMMENDED_READING, ...SCHOOL_BOOKS, ...PRIMARY_SCHOOL_BOOKS].filter(hasRealCover);
+/** Listed books taken out of the store until they have a real cover; the server removes any stored copy. */
+export const RECOMMENDED_WITHOUT_COVER = [...RECOMMENDED_READING, ...SCHOOL_BOOKS, ...PRIMARY_SCHOOL_BOOKS].filter((b) => !hasRealCover(b));
 export { FREE_CLASSICS, FREE_CLASSICS_GENRE, SCHOOL_SET_BOOKS_GENRE, type FreeClassic } from './freeClassics';
-export { SCHOOL_BOOKS, SCHOOL_TEXTBOOKS_GENRE } from './schoolBooks';
+export { COVER_TO_FOLLOW, SCHOOL_BOOKS, SCHOOL_TEXTBOOKS_GENRE } from './schoolBooks';
 export { MEETLEARN_URL, PRIMARY_SCHOOL_BOOKS } from './primarySchoolBooks';
 export { AUDIO_BUNDLES, BUNDLE_PREFIX, CLASSIC_AUDIO_PRICE, bundleById, bundlesWith, isBundleId, type AudioBundle } from './bundles';
 

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
-import { INITIAL_BOOKS, GENRES, RECOMMENDED_BOOKS, FREE_CLASSICS, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
+import { INITIAL_BOOKS, GENRES, RECOMMENDED_BOOKS, RECOMMENDED_WITHOUT_COVER, COVER_TO_FOLLOW, FREE_CLASSICS, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
 import { lookupBook, recommendationFrom, RecommendationError } from './catalog/recommend.js';
 import { storeRecommendedCover } from './ebookPrep/service.js';
 import { ClassicImportError, classicBook, classicBookId, downloadStep, prepareClassic, storeClassic } from './ebookPrep/classics.js';
@@ -522,6 +522,14 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
         logger.info({ count: updates.length }, '[catalog] Coming-soon titles converted or added');
       }
     }
+    // Books without a real cover leave the store (owner request 2026-12-29); one whose cover was added since stays.
+    const coverless = (await catalog.getMany(RECOMMENDED_WITHOUT_COVER.map((b) => b.id))).filter((c) => !c.coverImage || c.coverImage === COVER_TO_FOLLOW);
+    for (const card of coverless) {
+      await catalog.remove(card.id);
+      const at = liveCatalog.findIndex((b: Book) => b.id === card.id);
+      if (at >= 0) liveCatalog.splice(at, 1);
+    }
+    if (coverless.length) logger.info({ count: coverless.length }, '[catalog] Books without a cover removed from the store');
     // Recommended books shipped with the code (2026-12-04) are added once if missing.
     const storedRecommendations = await catalog.getMany(RECOMMENDED_BOOKS.map((b) => b.id));
     const recommended = new Set(storedRecommendations.map((c) => c.id));

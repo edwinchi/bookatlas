@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FREE_CLASSICS, RECOMMENDED_BOOKS, SCHOOL_BOOKS } from '@workspace/bookatlas-catalog';
+import { COVER_TO_FOLLOW, FREE_CLASSICS, RECOMMENDED_BOOKS, RECOMMENDED_WITHOUT_COVER, SCHOOL_BOOKS } from '@workspace/bookatlas-catalog';
 import { SHELVES, matchesQuery } from '@workspace/bookatlas-catalog/query';
 
 test('the MINESEC list: every copyrighted title once, listed (not sold), with the official class and price', () => {
@@ -18,6 +18,11 @@ test('the MINESEC list: every copyrighted title once, listed (not sold), with th
   const hosted = FREE_CLASSICS.filter((c) => c.list === 'school').map((c) => c.title);
   assert.equal(hosted.length, 7);
   for (const title of ['Silas Marner', 'Hamlet', 'Hard Times']) assert.ok(!SCHOOL_BOOKS.some((b) => b.title.startsWith(title)), `${title} is a free classic`);
+});
+
+test('books without a real cover are not listed in the store (owner request 2026-12-29)', () => {
+  assert.ok(!RECOMMENDED_BOOKS.some((b) => !b.coverImage || b.coverImage === COVER_TO_FOLLOW), 'every listed book has a cover');
+  assert.equal(RECOMMENDED_WITHOUT_COVER.length, 85, 'the MINESEC books wait for their covers');
 });
 
 test('school books have their own shelf and stay off the recommended reading shelf', () => {
