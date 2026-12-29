@@ -10,6 +10,7 @@ import type { ServerLang } from '@workspace/bookatlas-catalog/server-text';
 import { startCheckRun } from './githubWorker.js';
 import { logger } from '../../lib/logger.js';
 import { RULES, type EpubcheckMessage } from './rules.js';
+import { cleanParagraphs } from './textQuality.js';
 import { previewChapters, readerContent, sampleChapters, type ReaderContent } from './content.js';
 import { PART_BYTES, getFile, getObject, getPart, putFile, putObject, putPart, removeFile, removeObject, sha256 } from './store.js';
 import {
@@ -695,12 +696,19 @@ export async function publishTextDraft(who: Identity, bookId: string) {
   if (!draft) throw new PrepError('There are no saved changes to publish.', 409);
   contentCache.delete(bookId);
   const current = await bookContent(bookId);
-  const merged = mergeEdits(current.chapters, draft);
+  // The same manuscript checks as an upload (textQuality.ts): fixes inside paragraphs are made, the rest is reported.
+  const quality = { changes: [] as string[], notes: [] as string[] };
+  const merged = mergeEdits(current.chapters, draft).map((c) => {
+    const cleaned = cleanParagraphs(c.content, undefined, { keepCount: true });
+    quality.changes.push(...cleaned.changes);
+    quality.notes.push(...cleaned.left);
+    return { ...c, content: cleaned.paragraphs };
+  });
   const changed = merged.flatMap((c, i) => (c.title !== current.chapters[i]!.title || c.content.some((p, j) => p !== current.chapters[i]!.content[j]) ? [i] : []));
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   await putObject(bookKey(bookId, `content-before-${stamp}.json`), new TextEncoder().encode(JSON.stringify(current)), 'application/json');
   await putObject(bookKey(bookId, 'content.json'), new TextEncoder().encode(JSON.stringify({ chapters: merged, imageTypes: current.imageTypes })), 'application/json');
   await removeObject(draftKey(bookId)).catch(() => undefined);
   contentCache.delete(bookId);
-  return { changedChapters: changed, sampleChapters: sampleChapters(merged) };
+  return { changedChapters: changed, sampleChapters: sampleChapters(merged), quality: { changes: quality.changes.slice(0, 50), notes: quality.notes.slice(0, 50) } };
 }

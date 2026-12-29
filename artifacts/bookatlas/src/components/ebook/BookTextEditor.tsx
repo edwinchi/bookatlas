@@ -27,6 +27,8 @@ export function BookTextEditor({ api, bookId, title, open, onOpenChange, onPubli
   const [busy, setBusy] = useState<'load' | 'save' | 'publish' | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirm, setConfirm] = useState(false);
+  // What the manuscript checks corrected on publishing, and what they left for the author (textQuality.ts).
+  const [quality, setQuality] = useState<{ changes: string[]; notes: string[] } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -65,11 +67,18 @@ export function BookTextEditor({ api, bookId, title, open, onOpenChange, onPubli
 
   const publish = async () => {
     if (!edited) return;
-    setBusy('publish'); setMessage(null); setConfirm(false);
+    setBusy('publish'); setMessage(null); setConfirm(false); setQuality(null);
     try {
       if (unsaved) { await api.saveBookText(bookId, edited.map((c) => ({ title: c.title, content: c.content }))); setSavedDraft(current); }
       const r = await api.publishBookText(bookId);
       setPublished(edited); setSavedDraft(null);
+      const changes = r.quality?.changes.map((c) => c.message) ?? [], notes = r.quality?.notes.map((c) => c.message) ?? [];
+      setQuality(changes.length || notes.length ? { changes, notes } : null);
+      if (changes.length) {
+        // Show the corrected text, as readers now see it.
+        const fresh = await api.bookText(bookId);
+        setPublished(fresh.chapters); setEdited(fresh.chapters);
+      }
       setMessage({ ok: true, text: r.narrated && r.changedChapters.length
         ? t('Published. Readers see the new text now. The audiobook still reads the old words in the changed chapters; narrate the book again when you are done editing.')
         : t('Published. Readers see the new text now.') });
@@ -104,6 +113,18 @@ export function BookTextEditor({ api, bookId, title, open, onOpenChange, onPubli
           </header>
 
           {message && <p role={message.ok ? 'status' : 'alert'} className={`flex items-start gap-1.5 px-3 py-2 text-xs sm:px-5 ${message.ok ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-800'}`}>{message.ok && <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />}{message.text}</p>}
+
+          {quality && (
+
+            <div className="max-h-40 overflow-y-auto border-b border-slate-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 sm:px-5">
+
+              {quality.changes.length > 0 && <><p className="font-semibold">{t('Corrected before publishing:')}</p><ul className="ml-4 list-disc">{quality.changes.map((c, i) => <li key={i}>{c}</li>)}</ul></>}
+
+              {quality.notes.length > 0 && <><p className="mt-1 font-semibold">{t('Please check these yourself:')}</p><ul className="ml-4 list-disc">{quality.notes.map((c, i) => <li key={i}>{c}</li>)}</ul></>}
+
+            </div>
+
+          )}
 
           {busy === 'load' || !edited || !c ? (
             <p className="flex items-center gap-2 p-6 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />{t('Loading…')}</p>

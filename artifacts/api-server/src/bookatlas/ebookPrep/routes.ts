@@ -113,7 +113,9 @@ export function mountEbookPrep(app: Express, onPublished: (book: Book, categorie
     const result = await publishTextDraft(req.bookatlasIdentity!, id);
     const book = await catalog.get(id);
     if (book) await catalog.save({ ...book, sampleChapters: result.sampleChapters });
-    res.json({ changedChapters: result.changedChapters, narrated: !!book?.narrator });
+    // Each text is sent as { message } so it is translated into the author's language (localizeBody).
+    const listed = (texts: string[]) => texts.map((message) => ({ message }));
+    res.json({ changedChapters: result.changedChapters, narrated: !!book?.narrator, quality: { changes: listed(result.quality.changes), notes: listed(result.quality.notes) } });
   }));
 
   // Authors (signed-in readers) and admins

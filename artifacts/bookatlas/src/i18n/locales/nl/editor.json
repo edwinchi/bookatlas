@@ -16,5 +16,7 @@
   "Paragraph {n}": "Alinea {n}",
   "Publish your changes?": "Uw wijzigingen publiceren?",
   "Readers see the new text straight away. The previous text is kept as a backup.": "Lezers zien de nieuwe tekst meteen. De vorige tekst wordt als reservekopie bewaard.",
-  "Edit the text": "Tekst bewerken"
+  "Edit the text": "Tekst bewerken",
+  "Corrected before publishing:": "Verbeterd vóór het publiceren:",
+  "Please check these yourself:": "Controleer deze punten zelf:"
 }

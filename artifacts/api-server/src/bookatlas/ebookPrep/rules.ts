@@ -5,6 +5,7 @@ import type { EpubFiles } from './archive.js';
 import { PackageDocument, attributes, decodeEntities, escapeXml, relativeHref, resolvePath, type ManifestItem } from './opf.js';
 import { crop, decodeImage, encodeJpeg, encodePng, findFrontPanel, imageSize, resize, type Raster } from './images.js';
 import { deobfuscate, forbidsEmbedding, inspectFont, isRedistributionRestricted } from './fonts.js';
+import { TEXT_CHECKS, languageOf, parseDoc, renderDoc } from './textQuality.js';
 
 export type Severity = 'error' | 'warning' | 'info';
 export interface Finding { rule: string; severity: Severity; message: string; fixable: boolean }
@@ -629,7 +630,33 @@ const epubcheck: Rule = {
 };
 
 /** Order matters: structure first, then content, then checks that read the result. */
-export const RULES: Rule[] = [container, epub3Package, toc, metadata, copyrightYear, isbn, coverFrontOnly, coverSize, fonts, barcode, imageWeight, fileSize, epubcheck];
+// --- Manuscript quality (textQuality.ts, docs/manuscript-quality-rules.md) ------------------------
+
+/** The reading pages, without the table of contents (its list must not be joined or renumbered). */
+function manuscriptPages(ctx: PrepContext) {
+  return spineTexts(ctx).filter(({ item }) => !item.properties.includes('nav')).map(({ item, html }) => ({ item, html, doc: parseDoc(item.path, html) }));
+}
+
+const textRules: Rule[] = TEXT_CHECKS.map((check) => ({
+  id: check.id,
+  title: check.title,
+  storeMessages: [],
+  check(ctx) {
+    return check.run(manuscriptPages(ctx).map((p) => p.doc), languageOf(ctx.intake.language), false).issues
+      .map((issue) => finding(check.id, 'warning', issue.message, issue.fixable));
+  },
+  fix(ctx) {
+    const pages = manuscriptPages(ctx);
+    const { changes } = check.run(pages.map((p) => p.doc), languageOf(ctx.intake.language), true);
+    for (const page of pages) {
+      const html = renderDoc(page.doc);
+      if (html !== page.html) ctx.epub.setText(page.item.path, html);
+    }
+    return changes;
+  },
+}));
+
+export const RULES: Rule[] = [container, epub3Package, toc, metadata, copyrightYear, isbn, coverFrontOnly, coverSize, fonts, barcode, imageWeight, fileSize, ...textRules, epubcheck];
 
 export function fingerprint(bytes: Uint8Array) {
   return createHash('sha256').update(bytes).digest('hex');

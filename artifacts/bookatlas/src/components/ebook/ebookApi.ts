@@ -367,7 +367,7 @@ export function useEbookApi() {
     // Editing a published book's text (2026-12-04): its author or an administrator.
     bookText: (bookId: string) => json<{ chapters: { title: string; content: string[]; headings: number[] }[]; draft: { title: string; content: string[] }[] | null }>(`/api/book-text/${encodeURIComponent(bookId)}`),
     saveBookText: (bookId: string, chapters: { title: string; content: string[] }[]) => json<{ saved: boolean }>(`/api/book-text/${encodeURIComponent(bookId)}`, 'PUT', { chapters }),
-    publishBookText: (bookId: string) => json<{ changedChapters: number[]; narrated: boolean }>(`/api/book-text/${encodeURIComponent(bookId)}/publish`, 'POST', {}),
+    publishBookText: (bookId: string) => json<{ changedChapters: number[]; narrated: boolean; quality?: { changes: { message: string }[]; notes: { message: string }[] } }>(`/api/book-text/${encodeURIComponent(bookId)}/publish`, 'POST', {}),
     // Recommended books (2026-12-04): find a title, then add it to the store.
     lookupRecommendation: (title: string, author: string) => json<RecommendationLookup>('/api/manager/recommendations/lookup', 'POST', { title, author }),
     addRecommendation: (input: Record<string, unknown>) => json<{ book: { id: string; title: string } }>('/api/manager/recommendations', 'POST', input),

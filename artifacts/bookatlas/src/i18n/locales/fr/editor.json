@@ -16,5 +16,7 @@
   "Paragraph {n}": "Paragraphe {n}",
   "Publish your changes?": "Publier vos modifications ?",
   "Readers see the new text straight away. The previous text is kept as a backup.": "Les lecteurs voient immédiatement le nouveau texte. Le texte précédent est conservé en sauvegarde.",
-  "Edit the text": "Modifier le texte"
+  "Edit the text": "Modifier le texte",
+  "Corrected before publishing:": "Corrigé avant la publication :",
+  "Please check these yourself:": "Veuillez vérifier ces points vous-même :"
 }

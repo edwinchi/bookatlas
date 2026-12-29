@@ -1,6 +1,6 @@
 # Audiobook manuscript rules (BooksAtlas)
 
-**Owner's rules, 2026-12-22.** Follow these whenever an audiobook is created on BooksAtlas: the natural-voice narration of a published book, a narrated sample, or any text sent to a text-to-speech voice. See [bookatlas-narration.md](bookatlas-narration.md) for how narration works.
+**Owner's rules, 2026-12-22.** Follow these whenever an audiobook is created on BooksAtlas: the natural-voice narration of a published book, a narrated sample, or any text sent to a text-to-speech voice. See [bookatlas-narration.md](bookatlas-narration.md) for how narration works. Before any of this, the text must pass the manuscript quality rules in [manuscript-quality-rules.md](manuscript-quality-rules.md) (no repeated paragraphs, split sentences, editor's notes or chat leftovers); the narration reads the prepared, checked text.
 
 A manuscript prepared for an audiobook, especially one narrated by AI text-to-speech, must contain only words intended to be spoken, plus the punctuation that guides natural narration. The goal is a clean, professional audiobook without unwanted symbols, formatting instructions or unnatural narration.
 
