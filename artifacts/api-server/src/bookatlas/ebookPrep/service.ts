@@ -14,7 +14,7 @@ import { previewChapters, readerContent, sampleChapters, type ReaderContent } fr
 import { PART_BYTES, getFile, getObject, getPart, putFile, putObject, putPart, removeFile, removeObject, sha256 } from './store.js';
 import {
   addFeedback, createSubmission, expiredUploads, learnedBlockingRules, listFeedback, listSubmissions,
-  anonymiseSubmission, deleteSubmission, loadSubmission, nextForCheck, saveSubmission, submissionForBook, type Submission, type SubmissionData,
+  anonymiseSubmission, deleteSubmission, loadSubmission, nextForCheck, saveSubmission, submissionForBook, submissionsForBook, type Submission, type SubmissionData,
 } from './submissions.js';
 
 export const MAX_CHECK_ROUNDS = 3;
@@ -361,10 +361,33 @@ export async function publishSubmission(id: string, onPublished: (book: Book, ca
     } : {}),
   };
   onPublished(book, intake.categories);
-  return saveSubmission(row, {
+  const published = await saveSubmission(row, {
     status: 'published', book_id: target,
     purge_after: new Date(Date.now() + RETENTION_DAYS * 86_400_000).toISOString(),
   });
+  if (row.data.replacesBookId) await removeOlderVersions(target, row.id);
+  return published;
+}
+
+/**
+ * Owner request (2026-12-29): when a new version goes on sale, the book's older versions are removed — their
+ * submission records and their files (upload, prepared EPUB, covers). The book keeps its id, page, buyers, reviews
+ * and audiobook; the nightly backups still hold the old files. A failure here never undoes the publish.
+ */
+async function removeOlderVersions(bookId: string, keepId: string) {
+  try {
+    for (const old of await submissionsForBook(bookId)) {
+      if (old.id === keepId) continue;
+      if (old.data.upload && !old.data.upload.purged) await removeFile(uploadKey(old.id), old.data.upload.parts).catch(() => undefined);
+      if (old.data.prepared) await removeFile(preparedKey(old.id), old.data.prepared.parts).catch(() => undefined);
+      if (old.data.cover) await removeFile(coverKey(old.id), old.data.cover.parts).catch(() => undefined);
+      if (old.data.coverFix?.kind === 'upload') await removeFile(coverUploadKey(old.id), old.data.coverFix.file.parts).catch(() => undefined);
+      await deleteSubmission(old.id);
+      logger.info({ bookId, removed: old.id }, '[ebook] Older version removed after a new version was published');
+    }
+  } catch (err) {
+    logger.error({ err, bookId }, '[ebook] Removing older versions failed; the new version is published');
+  }
 }
 
 export async function rejectSubmission(id: string, reason: string) {

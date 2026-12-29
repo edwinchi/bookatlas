@@ -247,6 +247,11 @@ test('the author replaces the EPUB with a corrected one until the book is publis
   assert.equal(after.publishDate, before.publishDate, 'the first publication date stays');
   const reader = await (await fetch(`/api/reader/catalog/${published.bookId}/content`, as('reader'))).json();
   assert.equal(reader.access, 'full', 'the author still reads the whole book');
+  // Owner request 2026-12-29: publishing a new version removes the older versions.
+  const mine = (await (await fetch('/api/ebook-submissions', as('reader'))).json()).submissions as { id: string; bookId: string | null }[];
+  assert.ok(!mine.some((s) => s.id === submission.id), 'the first version is removed');
+  assert.ok(mine.some((s) => s.id === version.id && s.bookId === published.bookId), 'the new version stays, under the same book');
+  assert.equal((await fetch(`/api/catalog/books/${published.bookId}`)).status, 200, 'the book stays on sale');
 });
 
 test('a rejected submission is corrected and resubmitted', async () => {
