@@ -16,6 +16,7 @@ import { createNarrationCheckout, refundPayment, setNarrationPaidHandler } from 
 import { pcm16ToMp3, pcmSeconds, toPcm16 } from './mp3.js';
 import { MAX_AUDIO_PRICE, MIN_AUDIO_PRICE, forgetAudioAccess, narratedFields } from './edition.js';
 import { isLocalNarration, localVoiceLabel } from './localVoices.js';
+import { sendAudiobookReady } from './readyEmail.js';
 
 /** Shown to the author (translated by the routes); fixed text so it has a Dutch and French. fees.test.ts keeps the floor. */
 export const AUDIO_PRICE_ERROR = `Enter 0 to include the audiobook with the eBook, or a price from €${MIN_AUDIO_PRICE.toFixed(2)} to €${MAX_AUDIO_PRICE}.`;
@@ -303,8 +304,21 @@ async function listNarrated(n: Pick<Narration, 'book_id' | 'voice' | 'seconds'> 
   return next;
 }
 
-/** List the finished audiobook in the store (used by the local narrator too). */
-export const markNarrated = (n: Narration) => { forgetFinished(n.book_id); return listNarrated(n); };
+/**
+ * A narration just finished (in the cloud or on the owner's computer): list the audiobook in the store and, the first
+ * time this book has one, email its author to set a price. Never throws.
+ */
+export async function markNarrated(n: Narration) {
+  forgetFinished(n.book_id);
+  try {
+    const book = await listNarrated(n);
+    if (book) await sendAudiobookReady(n, book, (await forBook(n.book_id)).some((o) => o.id !== n.id && o.status === 'done'));
+    return book;
+  } catch (err) {
+    logger.warn({ err, event: 'narration.listing_failed', narration: n.id }, 'Audiobook listing failed');
+    return null;
+  }
+}
 
 // ---------------------------------------------------------------------------------------------- author
 
@@ -528,7 +542,7 @@ export async function step(id?: string): Promise<{ id: string | null; more: bool
       });
       if (done >= n.total) {
         logger.info({ event: 'narration.done', narration: n.id, book: n.book_id }, 'Narration complete');
-        await listNarrated({ ...n, segments, seconds: n.seconds + seconds }).catch((err) => logger.warn({ err, event: 'narration.listing_failed' }, 'Audiobook listing failed'));
+        await markNarrated({ ...n, segments, seconds: n.seconds + seconds });
       }
       return { id: n.id, more: done < n.total };
     } catch (err) {
@@ -604,6 +618,16 @@ export async function narrationsDue(now = Date.now()): Promise<string[]> {
     } else if (!n.lease_until || Date.parse(n.lease_until) <= now) due.push(n.id);
   }
   return due;
+}
+
+/**
+ * The daily catch-up for narrations finished in the last 23 hours, in case listing the audiobook or emailing its author
+ * failed at that moment. Resend remembers each narration's key for 24 hours, so nobody gets the email twice.
+ */
+export async function catchUpFinished(now = Date.now()): Promise<number> {
+  const recent = (await listNarrations(['done'])).filter((n) => now - Date.parse(n.updated_at) < 23 * 3_600_000).slice(0, 10);
+  for (const { id } of recent) { const n = await getNarration(id); if (n) await markNarrated(n); }
+  return recent.length;
 }
 
 /** A Gemini "quota exceeded" (HTTP 429, RESOURCE_EXHAUSTED) as a message an administrator can act on. */

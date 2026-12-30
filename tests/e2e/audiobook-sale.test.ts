@@ -34,10 +34,21 @@ const fakeStripe = {
 } as unknown as StripeClient;
 const voice = { async speak() { return { audio: new Uint8Array(24_000 * 2).map((_, i) => (i % 2 ? 0x10 : 0)), mimeType: 'audio/L16;codec=pcm;rate=24000' }; } };
 
+// The emails the server sends through Resend are caught here; every other request goes out as usual.
+const emails: { to: string[]; subject: string; text?: string }[] = [];
+const realFetch = globalThis.fetch;
+const emailEnv = { key: process.env.RESEND_API_KEY, from: process.env.EMAIL_FROM };
+
 let service: typeof import('../../artifacts/api-server/src/bookatlas/narration/service.ts');
 let edition: typeof import('../../artifacts/api-server/src/bookatlas/narration/edition.ts');
 let purchases: typeof import('../../artifacts/api-server/src/bookatlas/payments/purchases.ts');
 before(async () => {
+  process.env.RESEND_API_KEY = 're_test'; process.env.EMAIL_FROM = 'BooksAtlas <news@example.com>';
+  globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    if (!String(input instanceof Request ? input.url : input).startsWith('https://api.resend.com/')) return realFetch(input, init);
+    emails.push(...[JSON.parse(String(init?.body))].flat());
+    return new Response('{}', { status: 200 });
+  }) as typeof fetch;
   (await import('../../artifacts/api-server/src/bookatlas/payments/checkout.ts')).setStripeClient(fakeStripe);
   service = await import('../../artifacts/api-server/src/bookatlas/narration/service.ts');
   edition = await import('../../artifacts/api-server/src/bookatlas/narration/edition.ts');
@@ -45,7 +56,10 @@ before(async () => {
   service.setNarrationProvider(voice);
   service.setFreeTierProvider(null);
 });
-after(async () => { service.setNarrationProvider(null); service.setFreeTierProvider(undefined); delete process.env.STRIPE_WEBHOOK_SECRET; await closeSharedTestServer(); });
+after(async () => {
+  globalThis.fetch = realFetch;
+  for (const [k, v] of [['RESEND_API_KEY', emailEnv.key], ['EMAIL_FROM', emailEnv.from]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  service.setNarrationProvider(null); service.setFreeTierProvider(undefined); delete process.env.STRIPE_WEBHOOK_SECRET; await closeSharedTestServer(); });
 
 const send = (method: string, body: unknown, role: string) => ({ method, headers: { 'content-type': 'application/json', 'x-test-role': role }, body: JSON.stringify(body) });
 const as = (role: string) => ({ headers: { 'x-test-role': role } });
@@ -87,6 +101,12 @@ test('a finished narration lists the book as an audiobook; the author sells it a
   assert.equal((await sale({ audioPrice: 3.99 })).status, 409, 'nothing to sell before the narration is finished');
   await narrate(fetch, bookId);
 
+  // The author hears about it at once, with a link to the price box.
+  const ready = emails.filter((e) => /audiobook is ready/.test(e.subject));
+  assert.equal(ready.length, 1, 'one email when the narration finishes');
+  assert.deepEqual([ready[0]!.to, ready[0]!.subject], [['author.zwolle@bookatlas.nl'], 'Your audiobook is ready: The Spoken Codex']);
+  assert.match(ready[0]!.text!, new RegExp(`/user-portal\\?view=publish&audiobook=${bookId}`));
+
   // The store: 🎧 badge, Audiobooks filter and shelf.
   const quote = await (await fetch(`/api/narration/books/${bookId}`, as('author'))).json();
   assert.deepEqual(quote.sale, { ebookPrice: 4.99, audioPrice: 0, audioPricedAt: null }, 'included with the eBook until the author prices it');
@@ -109,6 +129,8 @@ test('a finished narration lists the book as an audiobook; the author sells it a
   assert.equal(priced.audioPrice, 3.99);
   assert.ok(priced.audioPricedAt);
   assert.equal((await (await sale({ audioPrice: 5.49 })).json()).audioPricedAt, priced.audioPricedAt, 'a new price keeps the on-sale date');
+  assert.equal(await service.catchUpFinished(), 1, 'the daily catch-up looks at it again');
+  assert.equal(emails.filter((e) => /audiobook is ready/.test(e.subject)).length, 1, 'but a priced audiobook gets no second email');
 
   // Access: the eBook alone now gives the preview narration; the author always hears it all.
   const manifest = async (role: string) => (await (await fetch(`/api/reader/catalog/${bookId}/narration`, as(role))).json()).narration;

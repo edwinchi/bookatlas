@@ -1,4 +1,10 @@
+/** A published book's id, as in the audiobook-ready email's link. */
+export const AUDIOBOOK_ID = /^atlas-ebook-[0-9a-f]{8}$/;
+
 const privateReturnPaths = new Set(['/user-portal', '/checkout']);
+
+/** The deployed base path as a prefix: '' at the root, whether it is written '/', '' or 'bookatlas/'. */
+const prefixOf = (basePath: string) => { const clean = basePath.replace(/^\/+|\/+$/g, ''); return clean ? `/${clean}` : ''; };
 
 /** Accept only same-origin BooksAtlas destinations that have a rendered route. */
 export function safeReaderReturnPath(
@@ -6,7 +12,7 @@ export function safeReaderReturnPath(
   origin = 'https://bookatlas.invalid',
   basePath = '/',
 ): string {
-  const base = basePath === '/' ? '' : `/${basePath.replace(/^\/+|\/+$/g, '')}`;
+  const base = prefixOf(basePath);
   if (!candidate?.startsWith('/') || candidate.startsWith('//') || /[\\\u0000-\u001f]/.test(candidate)) return '/';
   let url: URL;
   try { url = new URL(candidate, origin); } catch { return '/'; }
@@ -24,7 +30,10 @@ export function safeReaderReturnPath(
     const view = url.searchParams.get('view');
     const service = url.searchParams.get('service');
     if (resume === 'checkout') allowed.set('resume', resume);
-    if (view === 'wishlist' || view === 'ai') allowed.set('view', view);
+    if (view === 'wishlist' || view === 'ai' || view === 'publish') allowed.set('view', view);
+    // "Set your audiobook price" in the audiobook-ready email: the book whose price box opens on the Publish page.
+    const audiobook = url.searchParams.get('audiobook') ?? '';
+    if (view === 'publish' && AUDIOBOOK_ID.test(audiobook)) allowed.set('audiobook', audiobook);
     if (view === 'ai' && ['studio', 'chat', 'voice', 'matchmaker', 'search'].includes(service || '')) allowed.set('service', service!);
     return `/user-portal${allowed.size ? `?${allowed.toString()}` : ''}`;
   }
@@ -43,9 +52,26 @@ export function safeReaderReturnPath(
   return '/';
 }
 
+const RETURN_KEY = 'bookatlas:sign-in-return';
+/**
+ * Where to go after signing in, and for what. The sign-in form moves on to further steps (/sign-in/factor-one, a code by
+ * email, back from Google) whose addresses no longer say so: those steps use what the first one asked for, for 30 minutes.
+ */
+export function signInIntent(pathname: string, search: string, store: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null, now = Date.now()): { returnTo: string | null; feature: string | null } {
+  const params = new URLSearchParams(search);
+  const asked = { returnTo: params.get('returnTo'), feature: params.get('feature') };
+  try {
+    if (asked.returnTo) { store?.setItem(RETURN_KEY, JSON.stringify({ ...asked, at: now })); return asked; }
+    if (!/\/sign-(?:in|up)\/./.test(pathname)) { store?.removeItem(RETURN_KEY); return asked; }
+    const saved = JSON.parse(store?.getItem(RETURN_KEY) ?? 'null') as { returnTo?: unknown; feature?: unknown; at?: unknown } | null;
+    if (saved && typeof saved.returnTo === 'string' && now - Number(saved.at) < 30 * 60_000) return { returnTo: saved.returnTo, feature: typeof saved.feature === 'string' ? saved.feature : null };
+  } catch { /* storage blocked: only the address counts */ }
+  return asked;
+}
+
 export function readerReturnUrl(path: string, origin: string, basePath: string): string {
   const safePath = safeReaderReturnPath(path, origin, basePath);
-  const base = basePath === '/' ? '' : `/${basePath.replace(/^\/+|\/+$/g, '')}`;
+  const base = prefixOf(basePath);
   return `${origin}${base}${safePath === '/' ? '/' : safePath}`;
 }
 

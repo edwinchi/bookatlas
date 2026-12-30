@@ -110,7 +110,7 @@ export async function uploadLocalPart(id: string, index: number, leaseToken: str
   });
   if (finished) {
     logger.info({ event: 'narration.done', narration: n.id, book: n.book_id, provider: LOCAL_PROVIDER }, 'Narration complete');
-    await markNarrated({ ...n, segments, seconds: n.seconds + seconds }).catch((err) => logger.warn({ err, event: 'narration.listing_failed' }, 'Audiobook listing failed'));
+    await markNarrated({ ...n, segments, seconds: n.seconds + seconds });
     return { done, total: n.total, next: null };
   }
   return { done, total: n.total, next: { n: done, text: await partText(n, done) } };

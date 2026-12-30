@@ -3,6 +3,7 @@ import { ReaderReportsQueue } from './ReaderReportsQueue';
 import { BookUp, CheckCircle2, ClipboardList, ExternalLink, Loader2, Plus, Sparkles } from 'lucide-react';
 import { EBOOK_REQUIREMENTS, PRINT_REQUIREMENTS, AMAZON_PRINT_REQUIREMENTS, LULU_PRINT_REQUIREMENTS, HARDCOPY_HELP, type PaperId, type Requirement, type TrimSizeId } from '@workspace/bookatlas-catalog/publishing';
 import { useAccount } from '../../auth/AuthContext';
+import { AUDIOBOOK_ID } from '../../auth/navigation';
 import { EbookApiError, saveBlob, useEbookApi, type FeedbackOverview, type Submission } from './ebookApi';
 import { AuthorSalesDashboard } from './AuthorSalesDashboard';
 import { SocialKit } from './SocialKit';
@@ -116,6 +117,31 @@ export const EbookPublishing: React.FC = () => {
     window.addEventListener(REQUIREMENTS_EVENT, open);
     return () => window.removeEventListener(REQUIREMENTS_EVENT, open);
   }, []);
+  // The audiobook-ready email's button (?audiobook=<book id>): that book's price box opens and scrolls into view.
+  const [priceBook, setPriceBook] = useState<string | null>(() => {
+    const id = new URLSearchParams(window.location.search).get('audiobook') ?? '';
+    return AUDIOBOOK_ID.test(id) ? id : null;
+  });
+  // Someone already typing or clicking elsewhere keeps their place: the box is prepared, but the page does not jump.
+  const busyElsewhere = useRef(false);
+  useEffect(() => {
+    if (!priceBook) return;
+    const mark = () => { busyElsewhere.current = true; };
+    window.addEventListener('input', mark);
+    window.addEventListener('click', mark);
+    return () => { window.removeEventListener('input', mark); window.removeEventListener('click', mark); };
+  }, [priceBook]);
+  /** Handled: a reload no longer asks. Returns whether the page may move to the box. */
+  const priceAsked = () => {
+    const params = new URLSearchParams(window.location.search);
+    params.delete('audiobook');
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`);
+    setPriceBook(null);
+    return !busyElsewhere.current;
+  };
+  /** The book in the store behind a submission; a new version in progress belongs to the book it will replace. */
+  const liveBook = (s: Submission) => (s.status === 'published' ? s.bookId : s.replacesBookId);
+  const priceCard = priceBook ? submissions?.find((s) => liveBook(s) === priceBook)?.id : undefined;
   const [calc, setCalc] = useState<{ trimSize: TrimSizeId; paper: PaperId; pageCount: number }>({ trimSize: '6x9', paper: 'cream', pageCount: 300 });
 
   const load = useCallback(() => {
@@ -183,6 +209,10 @@ export const EbookPublishing: React.FC = () => {
 
       {!mode && <ServicesOverview />}
 
+      {priceBook && submissions && !priceCard && (
+        <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{t('That audiobook belongs to another account. Sign in with the email address you published the book with to set its price.')}</p>
+      )}
+
       {problem && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{problem.message}</p>}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -238,7 +268,10 @@ export const EbookPublishing: React.FC = () => {
                       : fix === 'original' ? api.originalCover(s.id) : api.replaceCover(s.id, fix.upload))}
                     onPublish={async () => handle(() => api.publish(s.id))}
                     onReject={async (reason) => handle(() => api.reject(s.id, reason))}
-                    extra={s.status === 'published' && s.bookId ? <><EditBookTextButton api={api} bookId={s.bookId} title={s.intake.title} /><NarrationPanel api={api} bookId={s.bookId} title={s.intake.title} /></> : null}
+                    extra={<>
+                      {s.status === 'published' && s.bookId && <EditBookTextButton api={api} bookId={s.bookId} title={s.intake.title} />}
+                      {liveBook(s) && <NarrationPanel api={api} bookId={liveBook(s)!} title={s.intake.title} askPrice={s.id === priceCard} onPriceAsked={priceAsked} />}
+                    </>}
                   />
                 ))}
           </section>

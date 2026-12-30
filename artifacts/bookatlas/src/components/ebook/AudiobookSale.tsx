@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as RadioGroup from '@radix-ui/react-radio-group';
 import { Loader2, Tag } from 'lucide-react';
 import type { NarrationSale, useEbookApi } from './ebookApi';
@@ -13,9 +13,14 @@ const NL_VAT = 0.09;
  * Cycle 9: the author decides how readers get the finished audiobook: included with the eBook, or sold as an
  * add-on (a second line in the cart, with the same 81% author share).
  */
-export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<typeof useEbookApi>; bookId: string; sale: NarrationSale; onSaved: () => void }) {
+export function AudiobookSale({ api, bookId, sale, onSaved, ask = false, onAsked }: {
+  api: ReturnType<typeof useEbookApi>; bookId: string; sale: NarrationSale; onSaved: () => void;
+  /** Opened from the "Set your audiobook price" email: bring this box into view with the add-on chosen (nothing is saved).
+   * `onAsked` answers false when the author is already busy elsewhere on the page: then it does not move. */
+  ask?: boolean; onAsked?: () => boolean;
+}) {
   const { t, lang, formatPrice: euro, formatDate } = useT();
-  const [mode, setMode] = useState<'included' | 'addon'>(sale.audioPrice > 0 ? 'addon' : 'included');
+  const [mode, setMode] = useState<'included' | 'addon'>(sale.audioPrice > 0 || ask ? 'addon' : 'included');
   // Shown with the language's decimal sign (3,99 in Dutch and French); both signs are accepted.
   const [price, setPrice] = useState(() => { const p = (sale.audioPrice > 0 ? sale.audioPrice : 4.99).toFixed(2); return lang === 'en' ? p : p.replace('.', ','); });
   const [busy, setBusy] = useState(false);
@@ -23,6 +28,23 @@ export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<
   const amount = Number(price.replace(',', '.'));
   const valid = mode === 'included' || (Number.isFinite(amount) && amount >= MIN_AUDIO_PRICE && amount <= 999);
   const changed = mode === 'included' ? sale.audioPrice > 0 : Math.round(amount * 100) !== Math.round(sale.audioPrice * 100);
+
+  const box = useRef<HTMLDivElement>(null);
+  const settle = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!ask) return;
+    setMode('addon');
+    if (onAsked?.() === false) return;
+    box.current?.focus({ preventScroll: true });
+    // The sales figures above load a moment later and push the box down: follow it until the author scrolls or types.
+    const show = () => box.current?.scrollIntoView({ block: 'center' });
+    const timers = [0, 400, 1200, 2500].map((ms) => setTimeout(show, ms));
+    const stop = () => timers.forEach(clearTimeout);
+    const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    events.forEach((e) => window.addEventListener(e, stop, { once: true, passive: true }));
+    settle.current = () => { stop(); events.forEach((e) => window.removeEventListener(e, stop)); };
+  }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => settle.current?.(), []);
 
   const save = async () => {
     setBusy(true); setMessage(null);
@@ -43,7 +65,7 @@ export function AudiobookSale({ api, bookId, sale, onSaved }: { api: ReturnType<
   );
 
   return (
-    <div className="space-y-2.5 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
+    <div ref={box} tabIndex={-1} data-testid="audiobook-price" className="space-y-2.5 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 focus:outline-none focus:ring-2 focus:ring-indigo-400">
       <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900"><Tag className="h-3.5 w-3.5 text-indigo-600" aria-hidden />{t('How readers get the audiobook')}</p>
       <RadioGroup.Root value={mode} onValueChange={(v) => setMode(v as 'included' | 'addon')} className="grid gap-2 sm:grid-cols-2" aria-label={t('How readers get the audiobook')}>
         {option('addon', t('Sell it as an add-on'), t('Readers buy the eBook, then add the audiobook. Everyone hears a free narrated preview.'))}

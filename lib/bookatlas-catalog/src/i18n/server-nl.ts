@@ -649,4 +649,16 @@ export const SERVER_NL: Record<string, string> = {
   "Same ISBN in the book, the barcode and the store": "Hetzelfde ISBN in het boek, de barcode en de winkel",
   "Leave the box empty and let KDP or Lulu print the barcode, or check all 13 digits. A free Lulu ISBN cannot be used on KDP, nor the other way round.": "Laat het vak leeg en laat KDP of Lulu de barcode drukken, of controleer alle 13 cijfers. Een gratis Lulu-ISBN mag niet op KDP worden gebruikt, en andersom ook niet.",
   "Found. Open the website and send a test email; a dead address is printed in every copy.": "Aanwezig. Open de website en stuur een testmail; een dood adres staat in elk exemplaar.",
+
+  // Audiobook-ready email (narration/readyEmail.ts), 2026-12-30
+  "{n} min": "{n} min",
+  "{h} h {m} min": "{h} u {m} min",
+  "Your audiobook is ready: {title}": "Uw luisterboek is klaar: {title}",
+  "The audiobook of “{title}” is finished ({length}) and live on BooksAtlas.": "Het luisterboek van ‘{title}’ is klaar ({length}) en staat live op BooksAtlas.",
+  "Until you set a price, it is included with your eBook at no extra charge. With a price, readers add it to the eBook and you keep {share} of every audiobook sale, excluding VAT.": "Zolang u geen prijs instelt, krijgen lezers het zonder extra kosten bij uw e-book. Met een prijs voegen lezers het toe aan het e-book en houdt u {share} van elke verkoop van het luisterboek, exclusief btw.",
+  "Our suggestion: between {low} and {high}. You can change it at any time.": "Ons advies: tussen {low} en {high}. U kunt de prijs altijd wijzigen.",
+  "Set your audiobook price": "Prijs van uw luisterboek instellen",
+  "Readers who bought your eBook before you set a price keep the whole audiobook. Would you rather keep it included? Then you do not need to do anything.": "Lezers die uw e-book kochten voordat u een prijs instelde, houden het hele luisterboek. Wilt u het liever inbegrepen houden? Dan hoeft u niets te doen.",
+  "You receive this email once, because the audiobook of your book is finished.": "U ontvangt deze e-mail eenmalig, omdat het luisterboek van uw boek klaar is.",
+  "Your eBook is free: once you set a price, readers hear a free preview and pay for the whole audiobook. Would you rather keep it included? Then you do not need to do anything.": "Uw e-book is gratis: zodra u een prijs instelt, horen lezers een gratis voorproefje en betalen zij voor het hele luisterboek. Wilt u het liever inbegrepen houden? Dan hoeft u niets te doen.",
 };

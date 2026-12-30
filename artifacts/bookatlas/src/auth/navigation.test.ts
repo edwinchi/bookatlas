@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readerReturnUrl, safeReaderReturnPath } from './navigation';
+import { readerReturnUrl, safeReaderReturnPath, signInIntent } from './navigation';
 
 const origin = 'https://books.example.test';
 
@@ -39,4 +39,30 @@ test('never replays an unsupported destination or admin action', () => {
   assert.equal(safeReaderReturnPath('/user-portal?view=admin&role=admin', origin), '/user-portal');
   assert.equal(safeReaderReturnPath('/admin?token=not-kept', origin), '/admin');
   assert.equal(readerReturnUrl('/user-portal?resume=checkout', origin, '/bookatlas'), `${origin}/bookatlas/user-portal?resume=checkout`);
+});
+
+test('the audiobook price link keeps the Publish page and the book through sign-in, and nothing else', () => {
+  assert.equal(safeReaderReturnPath('/user-portal?view=publish', origin), '/user-portal?view=publish');
+  assert.equal(safeReaderReturnPath('/user-portal?view=publish&audiobook=atlas-ebook-0ffab4d9&x=1', origin), '/user-portal?view=publish&audiobook=atlas-ebook-0ffab4d9');
+  assert.equal(safeReaderReturnPath('/user-portal?view=publish&audiobook=../../admin', origin), '/user-portal?view=publish');
+  assert.equal(safeReaderReturnPath('/user-portal?audiobook=atlas-ebook-0ffab4d9', origin), '/user-portal');
+});
+
+test('at the site root the return address has one slash, however the base path is written', () => {
+  for (const base of ['', '/']) {
+    assert.equal(readerReturnUrl('/user-portal?resume=checkout', origin, base), `${origin}/user-portal?resume=checkout`);
+    assert.equal(readerReturnUrl('/', origin, base), `${origin}/`);
+  }
+});
+
+test('later sign-in steps still know where to go; a new sign-in does not', () => {
+  const kept = new Map<string, string>();
+  const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+  const asked = { returnTo: '/user-portal?view=publish', feature: 'eBook publishing' };
+  assert.deepEqual(signInIntent('/sign-in', `?${new URLSearchParams(asked)}`, store, 0), asked);
+  assert.deepEqual(signInIntent('/sign-in/factor-one', '', store, 60_000), asked);
+  assert.equal(signInIntent('/sign-in/factor-one', '', store, 31 * 60_000).returnTo, null, 'forgotten after 30 minutes');
+  assert.equal(signInIntent('/sign-in', '', store, 60_000).returnTo, null);
+  assert.equal(signInIntent('/sign-in/factor-one', '', store, 60_000).returnTo, null, 'a plain sign-in clears it');
+  assert.equal(signInIntent('/sign-in/factor-one', '', null).returnTo, null, 'storage blocked');
 });

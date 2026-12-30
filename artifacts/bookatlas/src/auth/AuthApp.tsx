@@ -8,7 +8,7 @@ import { AccountProvider, useAccount } from './AuthContext';
 import { HeaderAccountSlot } from './headerAccountSlot';
 import { PhoneAccountMenu } from './PhoneAccountMenu';
 import { ReadingUpdatePreferences } from '../components/ReadingUpdatePreferences';
-import { readerReturnUrl, safeReaderReturnPath, clerkRouterPath, likelySignedIn } from './navigation';
+import { readerReturnUrl, signInIntent, safeReaderReturnPath, clerkRouterPath, likelySignedIn } from './navigation';
 import { AccountPrivacy } from '../components/AccountPrivacy';
 import { AccountInvoices } from '../components/AccountInvoices';
 import { LegalNotice } from '../components/LegalNotice';
@@ -148,7 +148,12 @@ function Store({ portal = false, resumeCheckout = false }: { portal?: boolean; r
   // so they, account pages and checkout still wait; a wrong guess only means the store re-draws once.
   const waiting = !isLoaded ? portal || resumeCheckout || likelySignedIn() : !!isSignedIn && loading;
   if (!authUnavailable && waiting) return <div className="flex min-h-screen items-center justify-center text-indigo-950" role="status">{t('Loading your BooksAtlas account…')}</div>;
-  if (portal && !isSignedIn) return <Redirect to="/" />;
+  if (portal && !isSignedIn) {
+    // A link to the Publish page (the audiobook-ready email) signs the author in first and then continues there.
+    const wanted = safeReaderReturnPath(`/user-portal${window.location.search}`, window.location.origin, basePath);
+    const publish = !authUnavailable && wanted.startsWith('/user-portal?view=publish');
+    return <Redirect replace to={publish ? `/sign-in?feature=${encodeURIComponent('eBook publishing')}&returnTo=${encodeURIComponent(wanted)}` : '/'} />;
+  }
   if (isSignedIn && (!account || error)) return <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-5 p-6 text-center">
     <img src={`${basePath}/logo-192.webp`} alt="BooksAtlas" width={687} height={192} className="h-12 w-auto max-w-full" />
     <h1 className="text-2xl font-bold">{t('We couldn’t verify your account')}</h1>
@@ -191,12 +196,14 @@ function SignupConsentStep({ onAccept }: { onAccept: () => void }) {
 function AuthPage({ signup = false }: { signup?: boolean }) {
   const [consented, setConsented] = useState(() => !!readSignupConsent());
   const { t } = useT();
-  const returnTo = safeReaderReturnPath(
-    new URLSearchParams(window.location.search).get('returnTo'),
-    window.location.origin,
-    basePath,
-  );
-  const feature = new URLSearchParams(window.location.search).get('feature');
+  // Kept from the first sign-in step: the next steps' addresses no longer carry it.
+  const [intent] = useState(() => {
+    let store: Storage | null = null;
+    try { store = window.sessionStorage; } catch { /* storage blocked */ }
+    return signInIntent(window.location.pathname, window.location.search, store);
+  });
+  const returnTo = safeReaderReturnPath(intent.returnTo, window.location.origin, basePath);
+  const feature = intent.feature;
   const descriptions: Record<string, string> = {
     wishlist: t('Sign in to save your wishlist to your account.'),
     library: t('Sign in to open your personal library.'),
@@ -211,7 +218,7 @@ function AuthPage({ signup = false }: { signup?: boolean }) {
   const preservedIntent = `?${new URLSearchParams({ feature: feature || '', returnTo }).toString()}`;
   return <main className="min-h-[100dvh] bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 px-4 py-10">
     <div className="mx-auto mb-8 max-w-md text-center text-white">
-      <Link href={returnTo} className="inline-flex min-h-11 items-center text-sm text-indigo-100 underline underline-offset-4">{t('← Cancel and return to BooksAtlas')}</Link>
+      <Link href={returnTo.startsWith('/user-portal') ? '/' : returnTo} className="inline-flex min-h-11 items-center text-sm text-indigo-100 underline underline-offset-4">{t('← Cancel and return to BooksAtlas')}</Link>
       <h1 className="mt-7 font-serif text-3xl font-bold">{signup ? t('A bookshelf of your own.') : t('Continue with BooksAtlas')}</h1>
       <p className="mt-3 text-sm leading-relaxed text-indigo-100">{feature && descriptions[feature] ? descriptions[feature] : signup ? t('Create your BooksAtlas account to save your wishlist, build your library, and pick up where you left off.') : t('Sign in to continue. You can still browse the bookstore without an account.')}</p>
     </div>

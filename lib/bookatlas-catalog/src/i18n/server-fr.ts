@@ -649,4 +649,16 @@ export const SERVER_FR: Record<string, string> = {
   "Same ISBN in the book, the barcode and the store": "Même ISBN dans le livre, le code-barres et la boutique",
   "Leave the box empty and let KDP or Lulu print the barcode, or check all 13 digits. A free Lulu ISBN cannot be used on KDP, nor the other way round.": "Laissez le cadre vide et laissez KDP ou Lulu imprimer le code-barres, ou vérifiez les 13 chiffres. Un ISBN gratuit de Lulu ne peut pas servir sur KDP, ni l’inverse.",
   "Found. Open the website and send a test email; a dead address is printed in every copy.": "Présents. Ouvrez le site et envoyez un e-mail d’essai ; une adresse morte est imprimée dans chaque exemplaire.",
+
+  // Audiobook-ready email (narration/readyEmail.ts), 2026-12-30
+  "{n} min": "{n} min",
+  "{h} h {m} min": "{h} h {m} min",
+  "Your audiobook is ready: {title}": "Votre livre audio est prêt : {title}",
+  "The audiobook of “{title}” is finished ({length}) and live on BooksAtlas.": "Le livre audio de « {title} » est terminé ({length}) et en ligne sur BooksAtlas.",
+  "Until you set a price, it is included with your eBook at no extra charge. With a price, readers add it to the eBook and you keep {share} of every audiobook sale, excluding VAT.": "Tant que vous ne fixez pas de prix, il est inclus avec votre eBook sans supplément. Avec un prix, les lecteurs l’ajoutent à l’eBook et vous gardez {share} de chaque vente du livre audio, hors TVA.",
+  "Our suggestion: between {low} and {high}. You can change it at any time.": "Notre conseil : entre {low} et {high}. Vous pouvez modifier le prix à tout moment.",
+  "Set your audiobook price": "Fixer le prix de votre livre audio",
+  "Readers who bought your eBook before you set a price keep the whole audiobook. Would you rather keep it included? Then you do not need to do anything.": "Les lecteurs qui ont acheté votre eBook avant que vous fixiez un prix gardent le livre audio en entier. Vous préférez le laisser inclus ? Vous n’avez alors rien à faire.",
+  "You receive this email once, because the audiobook of your book is finished.": "Vous recevez cet e-mail une seule fois, parce que le livre audio de votre livre est terminé.",
+  "Your eBook is free: once you set a price, readers hear a free preview and pay for the whole audiobook. Would you rather keep it included? Then you do not need to do anything.": "Votre eBook est gratuit : dès que vous fixez un prix, les lecteurs entendent un extrait gratuit et paient le livre audio complet. Vous préférez le laisser inclus ? Vous n’avez alors rien à faire.",
 };

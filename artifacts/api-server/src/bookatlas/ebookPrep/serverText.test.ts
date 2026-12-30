@@ -21,7 +21,7 @@ export function markedKeys(code: string) {
 const keys = new Set([
   ...['rules.ts', 'readiness.ts', 'textQuality.ts', 'bookProduction.ts'].flatMap((f) => markedKeys(readFileSync(join(here, f), 'utf8'))),
   ...PAYMENT_ERRORS, ...NARRATION_ERRORS, AUDIO_PRICE_ERROR,
-  ...[['reader', 'digest.ts'], ['reader', 'routes.ts'], ['follows', 'service.ts'], ['follows', 'routes.ts']].flatMap(([dir, f]) => markedKeys(readFileSync(join(here, '..', dir!, f!), 'utf8'))),
+  ...[['reader', 'digest.ts'], ['reader', 'routes.ts'], ['follows', 'service.ts'], ['follows', 'routes.ts'], ['narration', 'readyEmail.ts']].flatMap(([dir, f]) => markedKeys(readFileSync(join(here, '..', dir!, f!), 'utf8'))),
   ...['confirmation.ts', 'checkout.ts', 'invoices.ts', 'authorSales.ts'].flatMap((f) => markedKeys(readFileSync(join(here, '..', 'payments', f), 'utf8'))),
   ...PAPERS.map((p) => p.label), ...PRINT_PROBLEMS, ...AUTHOR_ERRORS,
 ]);

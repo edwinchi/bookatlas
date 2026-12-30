@@ -10,9 +10,10 @@ import { audioKey, validAudioKey } from './audioKey.js';
 import { PrepError } from '../ebookPrep/archive.js';
 import { PaymentError } from '../payments/purchases.js';
 import { confirmCheckout } from '../payments/checkout.js';
-import { NarrationError, createRedo, decide, getNarration, getNarrationRow, listNarrations, narrationsDue, order, quote, readerManifest, readerSegment, readerStreamParts, streamPlan, STREAM_CHUNK, setAudioPrice, step, summary, voiceSample } from './service.js';
+import { NarrationError, catchUpFinished, createRedo, decide, getNarration, getNarrationRow, listNarrations, narrationsDue, order, quote, readerManifest, readerSegment, readerStreamParts, streamPlan, STREAM_CHUNK, setAudioPrice, step, summary, voiceSample } from './service.js';
 import { audioAccess } from './edition.js';
 import { MAX_PART_BYTES, claimLocal, openForLocal, releaseLocal, uploadLocalPart, workerAllowed } from './local.js';
+import { setReadyEmailUrl } from './readyEmail.js';
 
 /** The key the server uses to call its own next narration step; derived from the session secret. */
 export const stepKey = () => derivedKey('bookatlas-narration-step-v1').toString('hex');
@@ -51,6 +52,7 @@ const KICK_WAIT_MAX_MS = 45_000;
 
 export function mountNarration(app: Express, findBook: (id: string) => Promise<Book | null | undefined>, appUrl: string) {
   const json = express.json({ limit: '16kb' });
+  setReadyEmailUrl(appUrl);
 
   /** Run the next step after this response; on Vercel `waitUntil` keeps the call alive. */
   const kick = (id: string) => {
@@ -162,6 +164,7 @@ export function mountNarration(app: Express, findBook: (id: string) => Promise<B
     }
     const due = await narrationsDue();
     for (const id of due) kick(id);
+    waitUntil(catchUpFinished().then(() => undefined).catch((err) => logger.warn({ err, event: 'narration.catch_up_failed' }, 'Finished narrations could not be checked')));
     logger.info({ event: 'narration.cron', resumed: due.length }, 'Narration schedule ran');
     res.json({ resumed: due.length });
   }));

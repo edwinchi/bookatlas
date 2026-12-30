@@ -20,7 +20,11 @@ const VOICES: Record<NarrationVoice, { label: string; style: string }> = {
  * "Add a natural audiobook" on a published book (TASK-0008): what it is, the price and length, voice samples,
  * ordering through Stripe, then the order's progress until readers can listen.
  */
-export function NarrationPanel({ api, bookId, title }: { api: ReturnType<typeof useEbookApi>; bookId: string; title?: string }) {
+export function NarrationPanel({ api, bookId, title, askPrice = false, onPriceAsked }: {
+  api: ReturnType<typeof useEbookApi>; bookId: string; title?: string;
+  /** Opened from the audiobook-ready email: the price box is offered as an add-on and brought into view. */
+  askPrice?: boolean; onPriceAsked?: () => boolean;
+}) {
   const [narrator, setNarrator] = useState<NarratorVoiceId>('af_heart');
   const [quote, setQuote] = useState<NarrationQuote | null>(null);
   const [error, setError] = useState('');
@@ -153,7 +157,7 @@ export function NarrationPanel({ api, bookId, title }: { api: ReturnType<typeof 
           {/* Waiting for Google's free-tier limit: it continues by itself (owner request 2026-11-16). */}
           {current.status === 'running' && current.error && <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 p-2 text-amber-900"><Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{current.error}</p>}
           {current.status === 'done' && <p className="flex items-center gap-1.5 font-semibold text-emerald-800"><CheckCircle2 className="h-4 w-4" aria-hidden />{t('Your natural audiobook is live ({length}). Readers choose “Listen to the book”.', { length: length(current.seconds) })}</p>}
-          {current.status === 'done' && quote?.sale && <AudiobookSale api={api} bookId={bookId} sale={quote.sale} onSaved={() => void load()} />}
+          {current.status === 'done' && quote?.sale && <AudiobookSale api={api} bookId={bookId} sale={quote.sale} onSaved={() => void load()} ask={askPrice} onAsked={onPriceAsked} />}
           {current.status === 'failed' && (quote?.free ? (
             // Administrators see the reason and can resume here.
             <div className="space-y-2 rounded-lg bg-rose-50 p-2.5 text-rose-800">
