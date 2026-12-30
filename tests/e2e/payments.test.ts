@@ -83,7 +83,7 @@ function signedEvent(type: string, object: Record<string, unknown>) {
 
 test('buying a prepared eBook through Stripe Checkout unlocks it; a refund locks it again', async () => {
   const { fetch } = await getSharedTestServer();
-  assert.deepEqual(await (await fetch('/api/payments/config')).json(), { enabled: true, crypto: false, currency: 'EUR' });
+  assert.deepEqual(await (await fetch('/api/payments/config')).json(), { enabled: true, crypto: false, mobileMoney: [], currency: 'EUR' });
   const bookId = await publishPaidBook(fetch);
   const access = async () => (await (await fetch(`/api/reader/catalog/${bookId}/content`, as('reader'))).json()).access;
   assert.equal(await access(), 'preview');
@@ -143,7 +143,7 @@ test('buying a prepared eBook through Stripe Checkout unlocks it; a refund locks
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type') ?? '', /text\/html/);
   const html = await page.text();
-  for (const text of ['The Bought Codex', '9%', 'Country: DE', 'art. 59c', invoices[0].number]) assert.ok(html.includes(text), `invoice shows ${text}`);
+  for (const text of ['The Bought Codex', '9%', 'Country: Germany', 'art. 59c', invoices[0].number]) assert.ok(html.includes(text), `invoice shows ${text}`);
   assert.equal((await fetch(`/api/invoices/${invoices[0].seq}`, as('admin'))).status, 404, 'another account cannot open this invoice');
   assert.equal((await fetch('/api/invoices/abc', as('reader'))).status, 404);
   assert.equal((await fetch('/api/manager/vat-summary', as('reader'))).status, 403, 'the VAT summary is admin-only');

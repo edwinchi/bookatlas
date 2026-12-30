@@ -157,3 +157,8 @@ test('sets apostrophes and interrupted speech the right way round', () => {
   const out = clean([...lines, ...Array.from({ length: 10 }, (_, i) => `Line ${i}: do not say "never" again.`)]).paragraphs;
   assert.deepEqual(out.slice(0, 3), ['Get ’em now ’cause it’s rock ’n’ roll, ’til dawn.', '“I thought—” she stopped. “Never mind.', '“‘Stop’ is what he said,” she whispered.']);
 });
+
+test('a sum or a list after a colon is not a stray footnote number', () => {
+  const lines = ['The number is derived from 12 times 12 times 1,000:', '12 x 12: Represents the 12 strands and the 12 tones of the human family.'];
+  assert.deepEqual(clean(lines).paragraphs, lines);
+});

@@ -424,12 +424,15 @@ test('SCENARIO-6: Offline Storefront & PWA Cart Simulation: manifest validation,
   setActiveTab('audiobooks');
   assert.equal(activeTab, 'audiobooks');
 
+  // The coming-soon titles have no audio (asComingSoon), so two narrated books stand in for the shelf.
+  assert.ok(INITIAL_BOOKS.every((b) => !b.narrator && !b.audioDurationMinutes));
+  const narrated: Book[] = INITIAL_BOOKS.slice(0, 2).map((b, i) => ({ ...b, id: `narrated-${i}`, format: 'bundle', price: 4.99 }));
   const audiobooks = filterCatalog(
-    INITIAL_BOOKS,
+    [...INITIAL_BOOKS, ...narrated],
     { searchQuery: '', genre: 'All Genres', format: 'all', priceCategory: 'all', minRating: 0, sortBy: 'featured', bookatlasPlusOnly: false },
     'audiobooks'
   );
-  assert.ok(audiobooks.length > 0);
+  assert.deepEqual(audiobooks.map((b) => b.id).sort(), ['narrated-0', 'narrated-1']);
   assert.ok(audiobooks.every(b => b.format === 'audiobook' || b.format === 'bundle'));
 
   // Step 4: Guest Cart Management & Promo Code Application

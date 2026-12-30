@@ -64,9 +64,13 @@ async function insert(n: Narration) {
 /** Exported for tests. */
 export async function update(id: string, patch: Partial<Narration>) {
   const next = { ...patch, updated_at: new Date().toISOString() };
-  if (!db()) { const n = memory.get(id); if (n) memory.set(id, { ...n, ...structuredClone(next) }); return; }
-  const r = await db()!.from('narrations').update(next).eq('id', id);
-  if (r.error) throw new NarrationError('The narration could not be updated.', 503);
+  if (!db()) { const n = memory.get(id); if (n) memory.set(id, { ...n, ...structuredClone(next) }); }
+  else {
+    const r = await db()!.from('narrations').update(next).eq('id', id);
+    if (r.error) throw new NarrationError('The narration could not be updated.', 503);
+  }
+  // A just-finished narration is heard and can be priced at once: "not finished yet" may still be remembered.
+  if (patch.status === 'done') forgetFinished();
 }
 export async function getNarration(id: string): Promise<Narration | null> {
   if (!db()) return structuredClone(memory.get(id) ?? null);
@@ -338,6 +342,7 @@ export async function quote(who: Identity, bookId: string) {
  */
 export async function setAudioPrice(who: Identity, bookId: string, input: unknown) {
   await ownedPublishedBook(who, bookId);
+  forgetFinished(bookId); // it may have finished on another server instance
   const n = await finishedForBook(bookId);
   if (!n) throw new NarrationError('The audiobook can be priced once its narration is finished.', 409);
   if (!catalogAccess) throw new NarrationError('The store is temporarily unavailable. Please retry.', 503);

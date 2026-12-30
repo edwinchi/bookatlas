@@ -104,7 +104,7 @@ function splitParagraphs(docs: Doc[], lang: Lang, apply: boolean): Outcome {
       // ends it unless the next paragraph goes on in lower case.
       if (!ta || !tb || /[.!?…]["”’»)\]]*$/.test(ta)) continue;
       const soft = ENDS_SENTENCE.test(ta);
-      const footnote = /^\d{1,2}\s+(?=\p{Ll})/u.exec(tb);
+      const footnote = /:$/.test(ta) ? null : /^\d{1,2}\s+(?=\p{Ll})(?!x\s*\d)/u.exec(tb); // not "12 x 12", nor a list after a colon
       const rest = footnote ? tb.slice(footnote[0].length) : tb;
       const lastWord = /[\p{L}’']+$/u.exec(ta)?.[0].toLowerCase();
       const hyphenated = /\p{L}[-\u2010\u2011]$/u.test(ta);

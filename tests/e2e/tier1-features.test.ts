@@ -103,9 +103,11 @@ test('F1-2: genre filtering isolates primary and secondary book genres', () => {
 });
 
 test('F1-3: format filtering correctly isolates ebooks and audiobooks', () => {
-  const audioOnly = filterCatalog(INITIAL_BOOKS, { ...defaultFilters, format: 'audiobook' }, 'store');
-  assert.ok(audioOnly.length > 0);
-  assert.ok(audioOnly.every(b => b.format === 'audiobook' || b.format === 'bundle'));
+  // The coming-soon titles are eBooks only, so a narrated book and an audiobook are added.
+  const books: Book[] = [...INITIAL_BOOKS, { ...INITIAL_BOOKS[0], id: 'f1-bundle', format: 'bundle' }, { ...INITIAL_BOOKS[1], id: 'f1-audio', format: 'audiobook' }];
+  const ids = (format: FilterOptions['format']) => filterCatalog(books, { ...defaultFilters, format }, 'store').map(b => b.id);
+  assert.deepEqual(ids('audiobook').sort(), ['f1-audio', 'f1-bundle']);
+  assert.ok(ids('ebook').includes('f1-bundle') && !ids('ebook').includes('f1-audio'));
 });
 
 test('F1-4: price category filtering enforces under5 and free price tiers', () => {
@@ -393,13 +395,13 @@ test('F7-4: service worker sends every API request to the network; only the publ
   assert.doesNotMatch(swCode, /return cachedResponse \|\| fetchPromise/, 'no cache-first answers for the API');
 });
 
-test('F7-5: mobile bottom nav supports 5 primary destinations (Explore, Audio, AI Studio, Bookshelf, Cart)', () => {
+test('F7-5: mobile bottom nav supports 5 primary destinations (Explore, Audio, Reading Companion, Bookshelf, Cart)', () => {
   const navCode = readFileSync('artifacts/bookatlas/src/components/MobileBottomNav.tsx', 'utf8');
-  assert.match(navCode, /aria-label="Store Explore"/);
-  assert.match(navCode, /aria-label="Audio books"/);
-  assert.match(navCode, /aria-label="Gemini AI Studio Hub"/);
-  assert.match(navCode, /aria-label="My Bookshelf"/);
-  assert.match(navCode, /aria-label=\{`Cart \(\$\{cartCount\} \$\{cartCount === 1 \? 'item' : 'items'\}\)`\}/);
+  assert.match(navCode, /aria-label=\{t\('Store Explore'\)\}/);
+  assert.match(navCode, /aria-label=\{t\('Audio books'\)\}/);
+  assert.match(navCode, /aria-label=\{t\('Reading Companion'\)\}/);
+  assert.match(navCode, /aria-label=\{t\('My Bookshelf'\)\}/);
+  assert.match(navCode, /aria-label=\{tn\(cartCount, 'Cart \(\{n\} item\)', 'Cart \(\{n\} items\)'\)\}/);
 });
 
 // ----------------------------------------------------------------------------
@@ -889,18 +891,20 @@ test('F16-2: bookatlasTable throws error on unmapped or malicious table requests
   assert.throws(() => bookatlasTable('__proto__'), /Unknown/);
 });
 
-// 27 since the schools-and-teams tables (Reading Intelligence phase 3, 2026-11-25).
-test('F16-3: setup SQL schema contains exactly 27 tables with Row Level Security enabled', () => {
+test('F16-3: every table the setup SQL creates has Row Level Security enabled', () => {
   const sql = readFileSync('artifacts/api-server/src/bookatlas/db/schema.sql', 'utf8').replace(/--[^\n]*/g, '');
-  const rlsStatements = [...sql.matchAll(/alter table public\.(\w+) enable row level security/gi)];
-  assert.equal(rlsStatements.length, 27);
-  assert.ok(rlsStatements.every(match => match[1].startsWith('bookatlas_')));
+  const names = (re: RegExp) => [...sql.matchAll(re)].map(match => match[1]).sort();
+  const created = names(/create table (?:if not exists )?(?:public\.)?(\w+)/gi);
+  assert.ok(created.length >= 32);
+  assert.deepEqual(names(/alter table public\.(\w+) enable row level security/gi), created, 'each created table is protected');
+  assert.ok(created.every(name => name.startsWith('bookatlas_')));
 });
 
 test('F16-4: setup SQL schema contains no drop, truncate, or demo insert statements', () => {
   const sql = readFileSync('artifacts/api-server/src/bookatlas/db/schema.sql', 'utf8').replace(/--[^\n]*/g, '');
   assert.doesNotMatch(sql, /\b(?:drop\s+table|truncate)\b/i);
-  assert.doesNotMatch(sql, /\binsert\s+into\b/i);
+  // The visit counter's function inserts when a visit comes in; running the script itself inserts nothing.
+  assert.doesNotMatch(sql.replace(/create or replace function[\s\S]*?as \$\$[\s\S]*?\$\$;/gi, ''), /\binsert\s+into\b/i);
 });
 
 test('F16-5: repository calls scoped database client without cross-tenant crossover', () => {

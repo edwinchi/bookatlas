@@ -82,7 +82,7 @@ test('natural narration: author orders and pays, an administrator approves, step
   assert.ok((imageSize(new Uint8Array(await small.arrayBuffer()))?.width ?? 0) <= 360, 'the card size is at most 360 pixels wide');
   assert.equal((await fetch(`/api/catalog/covers/${bookId}-w999.jpg`)).status, 404, 'only the defined sizes');
   const q = await (await fetch(`/api/narration/books/${bookId}`, as('author'))).json();
-  assert.equal(q.priceCents, 2499);
+  assert.equal(q.priceCents, 4900, 'the Standard package, up to 60,000 words');
   assert.equal(q.free, false, 'authors pay');
   assert.deepEqual(q.voices, ['Sulafat', 'Charon']);
   assert.equal(q.current, null);
@@ -93,7 +93,7 @@ test('natural narration: author orders and pays, an administrator approves, step
   assert.match((await ordered.json()).url, /^https:\/\/checkout\.stripe\.com\//);
   const [session] = [...sessions.values()];
   assert.equal(session!.metadata.kind, 'narration');
-  assert.equal(session!.params.line_items[0].price_data.unit_amount, 2499, 'the server sets the price');
+  assert.equal(session!.params.line_items[0].price_data.unit_amount, 4900, 'the server sets the price');
   assert.equal((await fetch(`/api/narration/books/${bookId}/order`, json({ voice: 'Charon' }, 'author'))).status, 201, 'an unpaid order can be replaced');
 
   // Paying: the signed webhook marks the order paid and issues a 21% VAT invoice.
@@ -103,7 +103,7 @@ test('natural narration: author orders and pays, an administrator approves, step
   assert.equal(paid.status, 200);
   const invoices = (await (await fetch('/api/invoices', as('author'))).json()).invoices;
   const inv = invoices.find((i: { books: { title: string }[] }) => /Natural audiobook narration/.test(i.books[0]!.title));
-  assert.deepEqual({ gross: inv.grossCents, vat: inv.vatCents }, { gross: 2499, vat: 434 }, '21% Dutch VAT on the service');
+  assert.deepEqual({ gross: inv.grossCents, vat: inv.vatCents }, { gross: 4900, vat: 850 }, '21% Dutch VAT on the service');
 
   const list = (await (await fetch('/api/manager/narrations', as('admin'))).json()).narrations;
   const order = list.find((n: { status: string }) => n.status === 'paid');

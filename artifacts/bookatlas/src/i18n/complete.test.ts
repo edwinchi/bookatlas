@@ -32,7 +32,8 @@ const used = new Map<string, string>();
 // Only files that use the site's translations (other files have helpers of their own called t).
 const usesI18n = (code: string) => /from '(?:\.{1,2}\/)+(?:[\w-]+\/)*i18n(?:\/core)?'/.test(code);
 for (const f of files) {
-  const code = readFileSync(f, 'utf8');
+  // JavaScript reads a line break in a template text as \n, also in a Windows checkout (\r\n).
+  const code = readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
   if (!usesI18n(code) || f.includes(`${join('src', 'i18n')}`)) continue;
   for (const k of keysIn(code)) if (!used.has(k)) used.set(k, f.slice(src.length + 1));
 }

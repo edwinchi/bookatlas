@@ -1,9 +1,10 @@
 import { getLang, hasDictionary, isLang, langFromPath, pathForLang, pickStartLang, setCurrentLang, setDictionary, type Dict, type Lang } from './core';
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+// Vite fills these in; the tests load this file without Vite, where neither exists.
+const BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '');
 
 /** Each area's Dutch and French file, fetched only when that language is used (they are not in the first download). */
-const files = import.meta.glob<{ default: Dict }>('./locales/*/*.json');
+const files = import.meta.env ? import.meta.glob<{ default: Dict }>('./locales/*/*.json') : {};
 const SAVED = 'bookatlas:lang';
 
 export async function loadLang(lang: Lang): Promise<void> {
