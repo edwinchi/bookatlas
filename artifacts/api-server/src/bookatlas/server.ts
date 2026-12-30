@@ -22,7 +22,7 @@ import { announceBook, mountSeo } from './seo.js';
 import type { Book } from '@workspace/bookatlas-catalog/types';
 import { mountNarration } from './narration/routes.js';
 import { mountSamples } from './narration/samples.js';
-import { setNarrationCatalog } from './narration/service.js';
+import { setNarrationCatalog, withClassicPrices } from './narration/service.js';
 import { withAudioEditions } from './narration/edition.js';
 import { withBundles } from './narration/bundles.js';
 import { mountReviews } from './reviews/routes.js';
@@ -470,7 +470,13 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
 
       // Connecting an existing database is not consent to write demo records.
       // In particular, seeded subscribers must never become a live audience.
-      if (dbBooks) liveCatalog = dbBooks;
+      if (dbBooks) {
+        // Narrated free classics at the old flat €2.49 move to their length price, saved once (owner request 2026-12-30).
+        const priced = withClassicPrices(dbBooks);
+        liveCatalog = priced.books;
+        for (const book of priced.changed) void db.upsertBookInDb(book);
+        if (priced.changed.length) logger.info({ event: 'audiobook.classics_repriced', books: priced.changed.map((b: Book) => b.id) }, 'Classic audiobooks priced by length');
+      }
 
       if (dbCategories) customCategories = dbCategories;
 

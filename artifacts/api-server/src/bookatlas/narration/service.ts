@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import { STUDIO_SPEECH_MODEL, narrationDirection } from '@workspace/bookatlas-catalog/voices';
 import type { Book } from '@workspace/bookatlas-catalog/types';
-import { CLASSIC_AUDIO_PRICE, FREE_CLASSICS_GENRE } from '@workspace/bookatlas-catalog';
+import { FREE_CLASSICS_GENRE, OLD_CLASSIC_AUDIO_PRICE, classicAudioPriceFor } from '@workspace/bookatlas-catalog';
 import type { Identity } from '../../auth/policy.js';
 import { logger } from '../../lib/logger.js';
 import { bookatlasDb } from '../db/supabaseClient.js';
@@ -268,16 +268,32 @@ export interface NarrationCatalog { get(id: string): Promise<Book | null>; save(
 let catalogAccess: NarrationCatalog | null = null;
 export function setNarrationCatalog(c: NarrationCatalog | null) { catalogAccess = c; }
 
-async function listNarrated(n: Pick<Narration, 'book_id' | 'voice' | 'seconds'> & Partial<Pick<Narration, 'segments'>>) {
+/**
+ * Narrated free classics still at the old flat €2.49 get their length price (owner request 2026-12-30), from their
+ * listening time. Run when the catalogue loads; returns the books and the ones that changed (to be saved once).
+ */
+export function withClassicPrices<B extends Pick<Book, 'genres' | 'audioPrice' | 'audioDurationMinutes'>>(books: B[]): { books: B[]; changed: B[] } {
+  const changed: B[] = [];
+  const out = books.map((b) => {
+    if (!b.genres?.includes(FREE_CLASSICS_GENRE) || b.audioPrice !== OLD_CLASSIC_AUDIO_PRICE || !((b.audioDurationMinutes ?? 0) > 0)) return b;
+    const next = { ...b, audioPrice: classicAudioPriceFor(null, b.audioDurationMinutes) };
+    changed.push(next);
+    return next;
+  });
+  return { books: out, changed };
+}
+
+async function listNarrated(n: Pick<Narration, 'book_id' | 'voice' | 'seconds'> & Partial<Pick<Narration, 'segments' | 'words'>>) {
   if (!catalogAccess) return null;
   const book = await catalogAccess.get(n.book_id);
   if (!book) return null;
   const fields = narratedFields(n, n.segments ? localVoiceLabel(n as Pick<Narration, 'segments'>) : null);
   if (book.format === fields.format && book.narrator === fields.narrator && book.audioDurationMinutes === fields.audioDurationMinutes) return book;
-  // A narrated free classic is sold on its own at the add-on floor and in its audiobook bundles (owner request
-  // 2026-12-22); the eBook stays free. A price set before is kept.
-  const classicPrice = book.genres?.includes(FREE_CLASSICS_GENRE) && !((book.audioPrice ?? 0) > 0)
-    ? { audioPrice: CLASSIC_AUDIO_PRICE, audioPricedAt: new Date().toISOString() } : {};
+  // A narrated free classic is sold on its own, priced by its length (owner request 2026-12-30: from €3.69), and in its
+  // audiobook bundles; the eBook stays free. A price set before is kept, unless it is the old flat €2.49.
+  const oldPrice = book.audioPrice ?? 0;
+  const classicPrice = book.genres?.includes(FREE_CLASSICS_GENRE) && (!(oldPrice > 0) || oldPrice === OLD_CLASSIC_AUDIO_PRICE)
+    ? { audioPrice: classicAudioPriceFor(n.words, fields.audioDurationMinutes), audioPricedAt: book.audioPricedAt ?? new Date().toISOString() } : {};
   const next = { ...book, ...fields, ...classicPrice };
   await catalogAccess.save(next);
   return next;

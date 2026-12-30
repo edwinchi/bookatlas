@@ -15,7 +15,7 @@ export const RECOMMENDED_WITHOUT_COVER = [...RECOMMENDED_READING, ...SCHOOL_BOOK
 export { FREE_CLASSICS, FREE_CLASSICS_GENRE, SCHOOL_SET_BOOKS_GENRE, type FreeClassic } from './freeClassics';
 export { COVER_TO_FOLLOW, SCHOOL_BOOKS, SCHOOL_TEXTBOOKS_GENRE } from './schoolBooks';
 export { MEETLEARN_URL, PRIMARY_SCHOOL_BOOKS } from './primarySchoolBooks';
-export { AUDIO_BUNDLES, BUNDLE_PREFIX, CLASSIC_AUDIO_PRICE, bundleById, bundlesWith, isBundleId, type AudioBundle } from './bundles';
+export { AUDIO_BUNDLES, BUNDLE_PREFIX, CLASSIC_AUDIO_MAX_PRICE, CLASSIC_AUDIO_PRICE, CLASSIC_AUDIO_TIERS, OLD_CLASSIC_AUDIO_PRICE, SPOKEN_WORDS_PER_MINUTE, classicAudioPrice, classicAudioPriceFor, bundleById, bundlesWith, isBundleId, type AudioBundle } from './bundles';
 
 export const AFRICAN_LITERATURE_GENRES = [
   'African Literature & Classics',
