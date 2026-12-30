@@ -102,6 +102,7 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
   const pushTimer = useRef<number | null>(null);
   const retryTimer = useRef<number | null>(null);
   const attempt = useRef(0);
+  const linked = useRef(false); // a deck opened from a menu link stays open when the account's copy arrives
   const retry = (err?: unknown) => {
     // The trial ended while the page was open: show the subscribe screen instead of retrying.
     if (err instanceof EbookApiError && err.status === 402) { onExpired(); return; }
@@ -115,7 +116,9 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
     if (!account) return;
     api.innerAtlas().then((r) => {
       if (!r.available) { setSync('unavailable'); return; }
-      const merged = merge(load(), r.data);
+      const local = load();
+      const merged = merge(local, r.data);
+      if (linked.current) { merged.deck = local.deck; linked.current = false; }
       setSaved(merged); store(merged);
       return api.saveInnerAtlas(merged).then(() => { attempt.current = 0; setSync('synced'); });
     }).catch(retry);
@@ -160,6 +163,24 @@ function InnerAtlas({ access, onAccess, onExpired }: { access: InnerAtlasAccess 
   // "My own": the reader's own statements, one version each (no Belief Bridge tiers).
   const [tab, setTab] = useState<'affirm' | 'flower'>('affirm');
   const mine = deck === OWN_DECK;
+  // A link into one part (the site menu's /inner-atlas#calm or #flower) opens that deck or tab.
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
+  useEffect(() => {
+    const open = () => {
+      const part = window.location.hash.slice(1);
+      // Used once: a reload must not undo the deck the reader picks afterwards.
+      const used = () => window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      if (part === 'flower') { setTab('flower'); used(); return; }
+      if (!DECKS.some((d) => d.id === part) && !scriptById(part as DeckChoice) && part !== OWN_DECK) return;
+      used(); linked.current = syncRef.current !== 'synced';
+      setTab('affirm'); setIndex(0);
+      if (savedRef.current.deck !== part) save({ ...savedRef.current, deck: part as DeckChoice });
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
   // Afformations: the deck as "How did I…" or "Why did…" questions instead of statements; remembered on this device.
   const [mode, setModeState] = useState<'statement' | AskMode>(() => {
     try { const m = localStorage.getItem('bookatlas:inner-atlas:mode'); return m === 'how' || m === 'why' ? m : 'statement'; } catch { return 'statement'; }

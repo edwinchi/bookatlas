@@ -62,10 +62,10 @@ async function openMenu(page, label) {
   await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(100);
   const first = await page.evaluate(() => document.activeElement?.textContent ?? '');
-  ok('ArrowDown opens and focuses first item', /All eBooks/.test(first), first.slice(0, 40));
+  ok('ArrowDown opens and focuses first item', /Fiction and stories/.test(first), first.slice(0, 40));
   await page.keyboard.press('ArrowDown');
   const second = await page.evaluate(() => document.activeElement?.textContent ?? '');
-  ok('ArrowDown moves to next item', /Audiobooks/.test(second), second.slice(0, 40));
+  ok('ArrowDown moves to next item', /African voices/.test(second), second.slice(0, 40));
   await page.locator('#landing-title').click();
   ok('Outside click closes menu', (await btn.getAttribute('aria-expanded')) === 'false');
   await site(page).getByRole('button', { name: 'Publish', exact: true }).hover();
@@ -107,7 +107,7 @@ const sectionItems = [
 }
 for (const [menu, item, check] of [
   ['Bookstore', 'Audiobooks', 'tab'], ['Bookstore', 'Deals under €4.99', 'tab'], ['Bookstore', 'BooksAtlas Plus', 'tab'],
-  ['Bookstore', 'AI Matchmaker', 'signin'], ['Bookstore', 'AI Studio', 'signin'], ['Bookstore', 'Live Voice companion', 'signin'],
+  ['Bookstore', 'BooksAtlas Matchmaker', 'signin'], ['Bookstore', 'Reading Companion', 'signin'], ['Bookstore', 'Live Voice companion', 'signin'],
   ['Resources', 'EPUB and technical specs', 'dialog'],
 ]) {
   const page = await fresh();

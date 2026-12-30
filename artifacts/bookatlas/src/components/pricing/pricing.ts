@@ -68,17 +68,17 @@ export function audiobookPlan(words: number, addOnPrice: number, vatPercent: num
 
 /**
  * Print: what one copy earns when the author sells it through Amazon KDP or the Lulu Bookstore, given the printer's
- * cost per copy (taken from the printer's own calculator). KDP pays 60% of the price excluding VAT on Amazon, less
- * printing; Lulu pays 80% of what remains after printing.
+ * cost per copy (taken from the printer's own calculator). KDP pays 50% of the price excluding VAT below €9.99 and
+ * 60% from there, less printing (kdp.amazon.com G201834330, read 2026-12-30); Lulu pays 80% of what remains after printing.
  */
 export function printEarnings(price: number, vatPercent: number, printCost: number) {
   const net = excludingVat(price, vatPercent);
   const cost = Math.max(0, printCost);
   return {
-    kdp: cents(Math.max(0, 0.6 * net - cost)),
+    kdp: cents(Math.max(0, (net >= 9.99 ? 0.6 : 0.5) * net - cost)),
     lulu: cents(Math.max(0, (net - cost) * 0.8)),
     /** The lowest price (incl. VAT) at which a KDP copy earns anything. */
-    kdpMinimumPrice: cents((cost / 0.6) * (1 + Math.max(0, vatPercent) / 100)),
+    kdpMinimumPrice: cents((cost / 0.5 < 9.99 ? cost / 0.5 : Math.max(9.99, cost / 0.6)) * (1 + Math.max(0, vatPercent) / 100)),
   };
 }
 

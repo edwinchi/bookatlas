@@ -36,11 +36,12 @@ test('audiobook: narration price, earnings per sale and the copies that pay it b
   assert.equal(audiobookPlan(50_000, 0, 9).paysBackAfter, null);
 });
 
-test('print: KDP pays 60% of the price excluding VAT less printing; Lulu 80% of what remains', () => {
+test('print: KDP pays 50% of the price excluding VAT, 60% from €9.99, less printing; Lulu 80% of what remains', () => {
   const p = printEarnings(14.99, 9, 4.35);
   assert.equal(p.kdp, 3.9, '0.6 × 13.75 − 4.35');
   assert.equal(p.lulu, 7.52, '(13.75 − 4.35) × 0.8');
-  assert.equal(p.kdpMinimumPrice, 7.9, 'below this KDP pays nothing');
+  assert.equal(p.kdpMinimumPrice, 9.48, 'below this KDP pays nothing');
+  assert.equal(printEarnings(9.99, 9, 4.35).kdp, 0.23, '0.5 × 9.17 − 4.35');
   assert.equal(printEarnings(5, 9, 10).kdp, 0, 'never negative');
 });
 

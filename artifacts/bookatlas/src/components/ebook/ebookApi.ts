@@ -90,6 +90,15 @@ export interface ReadinessPackage {
   metadata: { title: string; subtitle?: string; author: string; contributors: string[]; language: string; categories: string[]; keywords: string[]; isbn: { ebook?: string; print?: string } };
   description: string;
   copyright: string;
+  /** Front cover to back cover (ebookPrep/bookProduction.ts, 2026-12-30). */
+  production?: {
+    sections: { id: string; title: string; items: { label: string; status: Check; detail: string }[] }[];
+    googlePlay: { label: string; status: Check; detail: string }[];
+    booksAtlas: { label: string; status: Check; detail: string }[];
+    drafts: { id: string; title: string; text: string }[];
+    pricing: { market: string; currency: string; ebook: number; ebookRoyalty: number; print?: { cost: number; minimum: number; suggested: number; royalty: number } }[];
+    done: number; total: number;
+  };
   markdown: string;
 }
 

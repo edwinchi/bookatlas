@@ -867,6 +867,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         onOpenAdminAuth={openAdminAuthForFeature}
         onAdminLogout={handleAdminLogout}
         registeredUser={registeredUser}
+        categoryCounts={facets ? Object.fromEntries(facets.categories.map((c) => [c.name, c.count])) : null}
         onNavigateSection={goToSection}
       />
 

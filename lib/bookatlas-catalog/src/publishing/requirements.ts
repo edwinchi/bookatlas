@@ -112,7 +112,7 @@ export const AMAZON_PRINT_REQUIREMENTS: Requirement[] = [
   { id: 'kdp-barcode', scope: 'amazon', group: 'Cover', label: 'Barcode', detail: 'KDP prints the ISBN barcode for free. Keep 2 × 1.2 in clear on the back, lower right.' },
   { id: 'kdp-previewer', scope: 'amazon', group: 'Publishing', label: 'Print Previewer', detail: 'After uploading, KDP\'s previewer flags text outside the margins and low-resolution images. Fix everything it shows.' },
   { id: 'kdp-proof', scope: 'amazon', group: 'Publishing', label: 'Proof copy', detail: 'Order a printed proof from KDP to check colours, margins and the spine before you publish.' },
-  { id: 'kdp-pricing', scope: 'amazon', group: 'Publishing', label: 'Price and royalties', detail: '60% of the list price minus the printing cost on Amazon marketplaces, 40% through Expanded Distribution. KDP shows the minimum price for your page count.' },
+  { id: 'kdp-pricing', scope: 'amazon', group: 'Publishing', label: 'Price and royalties', detail: '50% of the list price below $9.99 or €9.99 (£7.99 in the UK) and 60% from there, minus the printing cost; 40% through Expanded Distribution. KDP shows the minimum price for your page count.' },
   { id: 'kdp-review', scope: 'amazon', group: 'Publishing', label: 'Review', detail: 'KDP reviews a new print book, usually within 72 hours, then it goes on sale on Amazon.' },
 ];
 

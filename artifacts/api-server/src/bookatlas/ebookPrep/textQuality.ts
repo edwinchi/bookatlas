@@ -108,6 +108,8 @@ function splitParagraphs(docs: Doc[], lang: Lang, apply: boolean): Outcome {
       const rest = footnote ? tb.slice(footnote[0].length) : tb;
       const lastWord = /[\p{L}’']+$/u.exec(ta)?.[0].toLowerCase();
       const hyphenated = /\p{L}[-\u2010\u2011]$/u.test(ta);
+      // A list item, including Word's "o" sub-bullet, starts its own line.
+      if (/^(?:[•·▪◦–]|o)\s+\p{Lu}/u.test(rest)) continue;
       // Short lines on both sides are verse or a list, not a page break.
       if (!hyphenated && ta.length < 50) continue;
       const lower = /^["“‘«(]?\p{Ll}/u.test(rest);
@@ -116,7 +118,9 @@ function splitParagraphs(docs: Doc[], lang: Lang, apply: boolean): Outcome {
       if (titleCase(ta) && (!lower || tb.length < 40)) continue;
       // Ending on a small word ("the", "in") joins a capitalised next line only after a full-width line, not a heading.
       const smallEnd = !!lastWord && small.has(lastWord) && ta.length >= 80 && !/^(\d+[.)]|[•·▪◦o]\s)/.test(rest);
-      const joins = soft ? lower : hyphenated || lower || /^[—–]/.test(rest) || smallEnd;
+      // An affirmation or quotation still open at a comma goes on in the next paragraph.
+      const openQuote = /,$/.test(ta) && (norm(ta).match(/"/g)?.length ?? 0) % 2 === 1 && /^\p{L}/u.test(rest) && (norm(rest).match(/"/g)?.length ?? 0) % 2 === 1;
+      const joins = soft ? lower : openQuote || hyphenated || lower || /^[—–]/.test(rest) || smallEnd;
       if (!joins) continue;
       joined += 1;
       if (footnote) footnotes += 1;
@@ -379,9 +383,209 @@ function brokenLinks(docs: Doc[], apply: boolean): Outcome {
   };
 }
 
+// --- Lessons from the full edit of The Revelation Protocol (owner request 2026-12-30) ------------
+
+/** Applies a change to the words of a block only, never to its tags. */
+const inWords = (inner: string, change: (words: string) => string) => inner.split(/(<[^>]+>)/).map((part) => (part.startsWith('<') ? part : change(part))).join('');
+
+/** One mechanical, word-level fix: counted when checking, made and listed when applying. */
+function wordFix(docs: Doc[], apply: boolean, change: (words: string, hit: (example: string) => void) => string, issue: (n: number) => string, done: (n: number, examples: string) => string): Outcome {
+  const examples: string[] = [];
+  let n = 0;
+  const hit = (example: string) => { n += 1; if (examples.length < 3 && !examples.includes(example)) examples.push(example); };
+  for (const doc of docs) for (const b of doc.blocks) {
+    const next = inWords(b.inner, (words) => change(words, hit));
+    if (apply) b.inner = next;
+  }
+  if (!n) return { issues: [], changes: [] };
+  return { issues: [{ message: issue(n), fixable: true }], changes: apply ? [done(n, `“${examples.join('”, “')}”`)] : [] };
+}
+
+/** "self- judgment" → "self-judgment". Only after "self-": "pre- and post-war", "in- als uitvoer" and "ein- und ausgehen" are correct. */
+const HANGING = /(?<![\p{L}-])(self)([-\u2010\u2011]) (?!(?:and|or|to|nor|but|than|then|versus|vs|through|as|so|en|of|et|ou)\b)(\p{Ll}{2,})/gu;
+const brokenHyphens = (docs: Doc[], apply: boolean) => wordFix(docs, apply,
+  (w, hit) => w.replace(HANGING, (m, a: string, h: string, b: string) => { hit(m); return `${a}${h}${b}`; }),
+  (n) => st('{n} hyphenated words have a stray space (“self- judgment”).', { n }),
+  (n, examples) => st('Closed the stray space in {n} hyphenated words: {examples}', { n, examples }));
+
+/** English compounds that lose their hyphen when a PDF is converted. */
+const GLUED = /(?<![\w.@/#-])(?:(self)(aware(?:ness)?|reflection|sustaining|correcting|identit(?:y|ies)|judge?ment|worth|esteem|control|confidence|discipline|doubt|discovery|mastery|healing|knowledge|governance|sufficien(?:t|cy))|(high|low|higher|lower)(frequency|voltage|vibration(?:al)?|density|dimensional|conductivity|quality))\b(?![\w-]*(?:@|\/|\.\w))/gi;
+const gluedWords = (docs: Doc[], lang: Lang, apply: boolean): Outcome => (lang !== 'en' ? { issues: [], changes: [] } : wordFix(docs, apply,
+  (w, hit) => w.replace(GLUED, (m, s?: string, s2?: string, h?: string, h2?: string) => { hit(m); return `${s ?? h}-${s2 ?? h2}`; }),
+  (n) => st('{n} compound words lost their hyphen (“selfawareness”).', { n }),
+  (n, examples) => st('Restored the hyphen in {n} compound words: {examples}', { n, examples })));
+
+/** Markdown left by a writing tool: **bold**, # headings, a stray ">" before a quotation. */
+function markdownLeftovers(docs: Doc[], apply: boolean): Outcome {
+  let n = 0;
+  for (const doc of docs) for (const b of doc.blocks) {
+    const next = inWords(b.inner, (w) => w
+      .replace(/(?<![\w*])\*\*(?=\S)([^*]{1,300}?\S)\*\*(?![\w*])/g, '<strong>$1</strong>')
+      .replace(/(?<![\w*])\*(?=[^\s*])([^*\n]{1,120}?[^\s*])\*(?![\w*])/g, '<em>$1</em>')
+      .replace(/^(\s*)#{1,6}\s+(?=[^\s#])/, '$1')
+      .replace(/(:\s*)(?:&gt;|>)\s+(?=["“«&])/g, '$1'));
+    if (next === b.inner) continue;
+    n += 1;
+    if (apply) b.inner = next;
+  }
+  return n ? { issues: [{ message: st('{n} paragraphs contain formatting marks from a writing tool, such as ** or #.', { n }), fixable: true }],
+    changes: apply ? [st('Turned the formatting marks (** or #) in {n} paragraphs into real formatting.', { n })] : [] } : { issues: [], changes: [] };
+}
+
+/** Straight and curly quotation marks: a printed book uses one kind. English only; other languages have their own marks. */
+const ELIDED = /^'(?:em|til|cause|n|tis|twas|bout|round)\b/i;
+function curly(inner: string) {
+  if (/<(?:code|pre|kbd|samp)\b/i.test(inner)) return inner; // program text keeps its straight marks
+  const parts = inner.split(/(<[^>]+>)/).map((p) => (p.startsWith('<') ? p : p.replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")));
+  const words = parts.map((p) => (p.startsWith('<') ? '' : p)).join('');
+  const inches = (i: number) => /\d/.test(words[i - 1] ?? '') && /^"\s*(?:[x×]\s*\d|(?:wide|tall|thick|by)\b)/.test(words.slice(i));
+  const marks = [...words.matchAll(/["“”]/g)].map((m) => m.index!).filter((i) => !inches(i));
+  const opensAt = (i: number) => /^$|[\s([—–/‘]/.test(words[i - 1] ?? '');
+  // An even number of marks is open, close, open, close. Otherwise the neighbours decide.
+  const paired = marks.length % 2 === 0 && marks.every((i, k) => (k % 2 ? !/\s/.test(words[i - 1] ?? ' ') : !/\s/.test(words[i + 1] ?? ' ')));
+  let open = false;
+  const to = new Map(marks.map((i, k) => {
+    // After a dash the mark closes when a quotation is open: “I thought—” she stopped.
+    open = paired ? k % 2 === 0 : opensAt(i) && !(open && /[—–]/.test(words[i - 1] ?? ''));
+    return [i, open ? '“' : '”'];
+  }));
+  let at = 0;
+  return parts.map((p) => {
+    if (p.startsWith('<')) return p;
+    const out = [...Array(p.length).keys()].map((k) => {
+      const i = at + k, c = p[k]!;
+      if (to.has(i)) return to.get(i)!;
+      if (c !== "'") return c;
+      if (ELIDED.test(words.slice(i, i + 8))) return '’';
+      return (opensAt(i) || to.get(i - 1) === '“') && /\p{L}/u.test(words[i + 1] ?? '') ? '‘' : '’';
+    }).join('');
+    at += p.length;
+    return out;
+  }).join('');
+}
+function typography(docs: Doc[], lang: Lang, apply: boolean): Outcome {
+  let straight = 0, dots = 0, dashes = 0;
+  for (const doc of docs) for (const b of doc.blocks) {
+    const t = textOf(b.inner);
+    straight += t.match(/"/g)?.length ?? 0;
+    dots += t.match(/(?<!\.)\.{3}(?!\.)/g)?.length ?? 0;
+    dashes += t.match(/(?<=\p{L}\s?)--(?=\s?\p{L})/gu)?.length ?? 0;
+  }
+  const quotes = lang === 'en' && straight >= 20;
+  if (!quotes && dots + dashes < 3) return { issues: [], changes: [] };
+  if (apply) for (const doc of docs) for (const b of doc.blocks) {
+    if (quotes) b.inner = curly(b.inner);
+    if (dots + dashes >= 3) b.inner = inWords(b.inner, (w) => w.replace(/(?<!\.)\.{3}(?!\.)/g, '…').replace(/(?<=\p{L}\s?)--(?=\s?\p{L})/gu, '—'));
+  }
+  const n = (quotes ? straight : 0) + (dots + dashes >= 3 ? dots + dashes : 0);
+  return {
+    issues: [{ message: st('{n} straight quotation marks, loose dots or double hyphens; books use “ ”, … and —.', { n }), fixable: true }],
+    changes: apply ? [st('Set {n} quotation marks, ellipses and dashes in book typography (“ ”, …, —).', { n })] : [],
+  };
+}
+
+/** "2. Audit your habits. 3. Accept the reward: …": two steps printed in one paragraph. */
+function gluedSteps(docs: Doc[], apply: boolean): Outcome {
+  const changes: string[] = [];
+  let n = 0;
+  for (const doc of docs) for (let i = 0; i < doc.blocks.length; i += 1) {
+    const b = doc.blocks[i]!, step = STEP.exec(textOf(b.inner));
+    if (!step || b.tag !== 'p' || b.inner.includes('<')) continue;
+    const next = Number(step[1]) + 1;
+    const cut = new RegExp(String.raw`[.!?]["”’]?\s+(?=${next}\.\s\p{Lu}[^.:]{2,60}:)`, 'u').exec(b.inner);
+    if (!cut) continue;
+    n += 1;
+    if (!apply) continue;
+    const at = cut.index + cut[0].length;
+    changes.push(st('Put step {n} on its own line.', { n: next }));
+    doc.blocks.splice(i + 1, 0, { ...b, open: b.open.replace(/\sid="[^"]*"/, ''), inner: b.inner.slice(at), gap: '\n' });
+    b.inner = b.inner.slice(0, at).trimEnd();
+  }
+  return { issues: n ? [{ message: st('{n} numbered steps are printed inside the step before them.', { n }), fixable: true }] : [], changes };
+}
+
+const HEAD_SMALL = new Set('of the and or a an to in on for with as at by from into vs & — – - is are within through without beyond'.split(' '));
+const BODY_START = /^(?:The|This|That|It|When|In|As|You|Your|If|A|An|To|We|Our|My|Every|Each|And|But|So|Now|Here|There|These|Those|What|How|Why|Once|While|After|Before|For|With|Through|Instead|Imagine|Visualize|Notice)$/;
+/** Where a title runs straight into its first sentence: "The Great Airing Out What emerges from the abyss…". */
+export function gluedHeadingEnd(s: string): number | null {
+  if (/^\d/.test(s) || QUOTED.test(s)) return null;
+  const words = [...s.matchAll(/\S+/g)];
+  let capitals = 0;
+  for (let k = 0; k < Math.min(words.length - 3, 18); k += 1) {
+    const w = words[k]![0], core = w.replace(/^["“”‘’([]+|[)\]"“”’:,]+$/g, '');
+    if (!core) continue;
+    if (/["“”]/.test(w) || (/[.!?;]$/.test(w))) return null;
+    const capital = /^[\p{Lu}\d]/u.test(core);
+    if (!capital && !HEAD_SMALL.has(core.toLowerCase())) return null;
+    const after = [words[k + 1]![0], words[k + 2]![0]].map((x) => x.replace(/^["“‘(]/, ''));
+    const last = words[k - 1]?.[0] ?? '';
+    if (capital && k >= 3 && capitals >= 3 && BODY_START.test(core) && after.every((x) => /^\p{Ll}/u.test(x)) && !/[:,—–-]$/.test(last) && !HEAD_SMALL.has(last.toLowerCase())) return words[k]!.index!;
+    if (capital) capitals += 1;
+  }
+  return null;
+}
+function gluedHeadings(docs: Doc[]): Outcome {
+  const found: string[] = [];
+  for (const doc of docs) for (const b of doc.blocks) {
+    if (b.tag !== 'p') continue;
+    const t = textOf(b.inner), end = gluedHeadingEnd(t);
+    if (end) found.push(t.slice(0, end).trim());
+  }
+  if (!found.length) return { issues: [], changes: [] };
+  const examples = `“${found.slice(0, 5).map((f) => excerpt(f, 60)).join('”, “')}”`;
+  return { issues: [{ message: st('{n} headings run straight into their first sentence; put each on its own line, for example {examples}', { n: found.length, examples }), fixable: false }], changes: [] };
+}
+
+/** Words that point outside the book: to a chat, a transcript, a picture that is not there. */
+const OUTSIDE = /\b(?:in your (?:broader )?(?:framework|diagnostic|investigation)|(?:network|topic|subject)s? you (?:researched|asked about|mentioned)|as you requested|within this granular download|(?:the|this) transcript(?:'s|’s)?\b(?! of\b)|(?:the|this) (?:video|podcast) (?:says|explains|notes)|the speaker (?:also )?(?:says|criticizes|claims|notes)|on the day this was documented|identified in the investigation)\b/i;
+const PICTURE_REF = /\b(?:as shown in the (?:image|picture|diagram|figure)|the (?:diagram|image|picture|chart|figure) (?:above|below|presented here|shown here))\b/i;
+function outsideReferences(docs: Doc[]): Outcome {
+  const issues: Issue[] = [];
+  for (const doc of docs) doc.blocks.forEach((b, i) => {
+    if (issues.length >= 10) return;
+    const t = textOf(b.inner);
+    const m = OUTSIDE.exec(t);
+    if (m) issues.push({ message: st('This refers to something outside the book (a chat, a video, a transcript); rewrite it: “{text}”', { text: excerpt(t.slice(Math.max(0, m.index - 40)), 120) }), fixable: false });
+    const p = PICTURE_REF.exec(t);
+    if (p && !doc.blocks.slice(Math.max(0, i - 6), i + 7).some((x) => hasPicture(x.gap + x.inner))) {
+      issues.push({ message: st('The text points to a picture that is not there: “{text}”', { text: excerpt(t.slice(Math.max(0, p.index - 40)), 120) }), fixable: false });
+    }
+  });
+  return { issues, changes: [] };
+}
+
+/** A long paragraph that stops on a comma or a small word: the end of the sentence is missing. */
+function unfinishedSentences(docs: Doc[], lang: Lang): Outcome {
+  const small = new Set(SMALL_WORDS[lang].split(' ').filter(Boolean));
+  const issues: Issue[] = [];
+  for (const doc of docs) for (const [i, b] of doc.blocks.entries()) {
+    if (b.tag !== 'p' || issues.length >= 10) continue;
+    if (/^\p{Ll}/u.test(textOf(doc.blocks[i + 1]?.inner ?? ''))) continue; // split over two paragraphs: joined by splitParagraphs
+    const t = textOf(b.inner);
+    if (t.length < 120 || titleCase(t)) continue;
+    const last = /[\p{L}’']+$/u.exec(t)?.[0].toLowerCase();
+    if (/,$/.test(t) || (last && small.has(last))) issues.push({ message: st('This paragraph stops in the middle of a sentence: “{text}”', { text: `…${t.slice(-80)}` }), fixable: false });
+  }
+  return { issues, changes: [] };
+}
+
+/** Verses per chapter of the Book of Revelation: a reference past the last verse is a slip ("Verse 28" of chapter 21). */
+const REVELATION_VERSES = [20, 29, 22, 11, 14, 17, 17, 13, 21, 11, 19, 17, 18, 20, 8, 21, 18, 24, 21, 15, 27, 21];
+function verseReferences(docs: Doc[]): Outcome {
+  const wrong = new Set<string>();
+  for (const doc of docs) for (const b of doc.blocks) {
+    for (const m of textOf(b.inner).matchAll(/\b(?:Revelation|Rev\.|Openbaring|Apocalypse)\s(\d{1,2})(?::|,?\s(?:verse|vers|verset)\s)(\d{1,3})(?:\s?[–-]\s?(\d{1,3}))?/gi)) {
+      const verses = REVELATION_VERSES[Number(m[1]) - 1];
+      if (!verses || Number(m[3] ?? m[2]) > verses) wrong.add(m[0]);
+    }
+  }
+  return { issues: wrong.size ? [{ message: st('These Bible references do not exist; check chapter and verse: {examples}', { examples: [...wrong].slice(0, 8).join(', ') }), fixable: false }] : [], changes: [] };
+}
+
 /** Each check, in the order the fixes run (joins first, so repeats are compared as whole paragraphs). */
 export const TEXT_CHECKS: { id: string; title: string; run(docs: Doc[], lang: Lang, apply: boolean): Outcome }[] = [
   { id: 'split-paragraphs', title: 'Sentences split over two paragraphs', run: (d, l, a) => splitParagraphs(d, l, a) },
+  { id: 'glued-steps', title: 'Steps printed in one paragraph', run: (d, _l, a) => gluedSteps(d, a) },
   { id: 'editor-notes', title: 'Editor’s notes left in the text', run: (d, _l, a) => editorNotes(d, a) },
   { id: 'chat-leftovers', title: 'Lines left over from a writing assistant', run: (d, _l, a) => chatLeftovers(d, a) },
   { id: 'repeated-paragraphs', title: 'Paragraphs printed twice', run: (d, _l, a) => repeatedParagraphs(d, a) },
@@ -389,6 +593,14 @@ export const TEXT_CHECKS: { id: string; title: string; run(docs: Doc[], lang: La
   { id: 'orphan-credits', title: 'Picture credits without a picture', run: (d, _l, a) => orphanCredits(d, a) },
   { id: 'step-numbering', title: 'Numbered steps', run: (d, _l, a) => stepNumbering(d, a) },
   { id: 'broken-links', title: 'Web addresses', run: (d, _l, a) => brokenLinks(d, a) },
+  { id: 'broken-hyphens', title: 'Hyphenated words with a stray space', run: (d, _l, a) => brokenHyphens(d, a) },
+  { id: 'glued-words', title: 'Compound words without their hyphen', run: (d, l, a) => gluedWords(d, l, a) },
+  { id: 'markdown-leftovers', title: 'Formatting marks from a writing tool', run: (d, _l, a) => markdownLeftovers(d, a) },
+  { id: 'typography', title: 'Quotation marks, dashes and ellipses', run: (d, l, a) => typography(d, l, a) },
+  { id: 'glued-headings', title: 'Headings glued to their text', run: (d) => gluedHeadings(d) },
+  { id: 'outside-references', title: 'References to something outside the book', run: (d) => outsideReferences(d) },
+  { id: 'unfinished-sentences', title: 'Unfinished sentences', run: (d, l) => unfinishedSentences(d, l) },
+  { id: 'verse-references', title: 'Bible references', run: (d) => verseReferences(d) },
 ];
 
 /**

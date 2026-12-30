@@ -4,7 +4,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { normalisePrintLink, printCoverSpec, validateIntake, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
 import { prepareEpub, matchStoreMessage } from './engine.js';
 import { previewChapters, readerContent, sampleChapters } from './content.js';
-import { unpackEpub } from './archive.js';
+import { packEpub, unpackEpub } from './archive.js';
 import { imageSize } from './images.js';
 import { accessFor } from '../../auth/policy.js';
 import { epub2, frontCover } from './testFixtures.js';
@@ -108,6 +108,20 @@ test('reader content keeps chapters, subtitles, numbered lists and no markup', (
   assert.ok(ch1.content.includes('3. Matthew 7:13') && ch1.content.includes('4. John 14:6'));
   assert.ok(chapters.every((c) => c.content.every((p) => !/[<>]/.test(p))));
   assert.equal(sampleChapters(chapters).at(-1)!.title, 'Chapter 1: Welcome', 'the sample runs up to the first full chapter');
+});
+
+test('a lone title-page heading is the book title; the chapters are the headings below it', () => {
+  const epub = unpackEpub(prepareEpub(epub2(), intake).epub);
+  const page = (body: string) => `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body>${body}</body></html>`;
+  let opf = epub.text('content.opf');
+  epub.setText('front.html', page('<h1>The Test Codex</h1><p>Ada Writer</p>'));
+  for (const n of [1, 2, 3]) {
+    epub.setText(`c${n}.html`, page(`<h2>Part of the story ${n}</h2><p>Some text.</p>`));
+    opf = opf.replace('</manifest>', `<item id="c${n}" href="c${n}.html" media-type="application/xhtml+xml"/></manifest>`).replace('</spine>', `<itemref idref="c${n}"/></spine>`);
+  }
+  epub.setText('content.opf', opf);
+  const { chapters } = readerContent(packEpub(epub), intake.title);
+  assert.deepEqual(chapters.slice(-3).map((c) => c.title), ['Part of the story 1', 'Part of the story 2', 'Part of the story 3']);
 });
 
 test('the free preview runs up to and including the introduction', () => {

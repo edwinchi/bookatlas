@@ -237,11 +237,18 @@ const readinessCache = new Map<string, ReadinessPackage>();
 export async function readinessFor(who: Identity, id: string, lang: ServerLang = 'en') {
   const row = owned(await loadSubmission(id), who);
   if (!row.data.prepared) throw new PrepError('The book has not been prepared yet.', 409);
-  const key = `${lang}:${row.data.prepared.sha256}:${JSON.stringify(row.data.intake)}`;
+  // This author's other published titles, for "Also by" at the back of the book. An account can hold books by several
+  // authors or pen names: only the same author name counts, and never an older version of this book.
+  const book = row.book_id ?? row.data.replacesBookId;
+  const name = (s?: string) => (s ?? '').trim().toLowerCase();
+  const otherBooks = (await listSubmissions(row.owner_id))
+    .filter((r) => r.id !== id && r.status === 'published' && (!book || r.book_id !== book) && name(r.data.intake.author) === name(row.data.intake.author))
+    .map((r) => r.data.intake.title);
+  const key = `${lang}:${row.data.prepared.sha256}:${JSON.stringify([row.data.intake, otherBooks])}`;
   const cached = readinessCache.get(key);
   if (cached) return cached;
   const epub = await getFile(preparedKey(id), row.data.prepared);
-  const pkg = readinessPackage(row.data.intake, row.data.report ?? null, readerContent(epub, row.data.intake.title).chapters, lang);
+  const pkg = readinessPackage(row.data.intake, row.data.report ?? null, readerContent(epub, row.data.intake.title).chapters, lang, [...new Set(otherBooks)]);
   if (readinessCache.size > 20) readinessCache.delete(readinessCache.keys().next().value!);
   readinessCache.set(key, pkg);
   return pkg;

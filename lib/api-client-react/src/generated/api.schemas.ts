@@ -271,6 +271,8 @@ export type ReadinessPackageLuluItem = { [key: string]: unknown };
 
 export type ReadinessPackageMetadata = { [key: string]: unknown };
 
+export type ReadinessPackageProduction = { [key: string]: unknown };
+
 export interface ReadinessPackage {
   /**
      * @minimum 0
@@ -287,6 +289,7 @@ export interface ReadinessPackage {
   metadata: ReadinessPackageMetadata;
   description: string;
   copyright: string;
+  production?: ReadinessPackageProduction;
   markdown: string;
 }
 

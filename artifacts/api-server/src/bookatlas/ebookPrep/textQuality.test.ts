@@ -109,3 +109,51 @@ test('never joins a title to its byline, or a heading to the paragraph under it'
   ];
   assert.deepEqual(clean(paragraphs).paragraphs, paragraphs);
 });
+
+// Lessons from the full edit of The Revelation Protocol (owner request 2026-12-30).
+test('repairs hyphens, compounds, markdown and steps printed together', () => {
+  const out = clean(['The voice of self- judgment and selfawareness is **loud** here, in pre- and post-war years.',
+    '2. Audit your habits: Ask whether they nurture you. 3. Accept the Reward: Practice the art of receiving.']);
+  assert.deepEqual(out.paragraphs, ['The voice of self-judgment and self-awareness is loud here, in pre- and post-war years.',
+    '2. Audit your habits: Ask whether they nurture you.', '3. Accept the Reward: Practice the art of receiving.']);
+});
+
+test('sets quotation marks one way, whatever mix they came in', () => {
+  const out = clean(['He said "yes" and “no" and "maybe”.', ...Array.from({ length: 10 }, (_, i) => `Line ${i}: don't say "never" again... it's over.`), 'A 6" x 9" page.']);
+  assert.equal(out.paragraphs[0], 'He said “yes” and “no” and “maybe”.');
+  assert.equal(out.paragraphs[1], 'Line 0: don’t say “never” again… it’s over.');
+  assert.match(out.paragraphs.at(-1)!, /^A 6" x 9/);
+  assert.deepEqual(clean(out.paragraphs).changes, [], 'a second run changes nothing');
+});
+
+test('reports glued headings, references outside the book, missing pictures, unfinished sentences and impossible verses', () => {
+  const { left } = clean([
+    'The Great Airing Out What emerges from the abyss is overwhelming at first.',
+    'This is the noise defined in your diagnostic.',
+    'As shown in the image, the gland sits in the middle.',
+    'See Revelation 21:28 and Revelation 22:17.',
+    'The Lamb of God is a symbol that readers know.',
+    'This paragraph is long enough to be a real one in a real book, and it goes on and on until it suddenly comes to a stop on the',
+  ]);
+  assert.equal(left.length, 5, left.join('\n'));
+  assert.match(left.join('\n'), /“The Great Airing Out”/);
+  assert.match(left.join('\n'), /: Revelation 21:28$/m);
+});
+
+test('a sub-bullet after a colon stays on its own line', () => {
+  const list = ['The Smoke and the "No Entry" Protocol, also known as Radiation Containment:', 'o The Physics: The Temple fills with smoke, and nobody may enter.'];
+  assert.deepEqual(clean(list).paragraphs, list);
+});
+
+// Found by the review before release, 2026-12-30: the automatic fixes must leave correct text alone.
+test('leaves hanging hyphens, addresses, censored words and scene breaks alone', () => {
+  const keep = ['Het geldt voor binnen- als buitenland, zowel in- als uitvoer.', 'Man kann ein- und ausgehen, an- oder abmelden.', 'It is a long- versus short-term choice.',
+    'Visit www.selfmastery.com or https://selfdiscovery.org/start, mail info@selfhealing.org and use #selfworth.', '"F**k this," he said. "I am so f**king tired."', '# # #'];
+  assert.deepEqual(clean(keep).paragraphs, keep);
+});
+
+test('sets apostrophes and interrupted speech the right way round', () => {
+  const lines = ["Get 'em now 'cause it's rock 'n' roll, 'til dawn.", '"I thought—" she stopped. "Never mind.', `"'Stop' is what he said," she whispered.`];
+  const out = clean([...lines, ...Array.from({ length: 10 }, (_, i) => `Line ${i}: do not say "never" again.`)]).paragraphs;
+  assert.deepEqual(out.slice(0, 3), ['Get ’em now ’cause it’s rock ’n’ roll, ’til dawn.', '“I thought—” she stopped. “Never mind.', '“‘Stop’ is what he said,” she whispered.']);
+});

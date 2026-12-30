@@ -11,6 +11,7 @@ import type { ReadinessPackageKdpEbookItem } from './readinessPackageKdpEbookIte
 import type { ReadinessPackageKdpPrintItem } from './readinessPackageKdpPrintItem';
 import type { ReadinessPackageLuluItem } from './readinessPackageLuluItem';
 import type { ReadinessPackageMetadata } from './readinessPackageMetadata';
+import type { ReadinessPackageProduction } from './readinessPackageProduction';
 
 export interface ReadinessPackage {
   /**
@@ -28,5 +29,6 @@ export interface ReadinessPackage {
   metadata: ReadinessPackageMetadata;
   description: string;
   copyright: string;
+  production?: ReadinessPackageProduction;
   markdown: string;
 }

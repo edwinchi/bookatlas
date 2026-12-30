@@ -1668,6 +1668,7 @@ export const GetEbookReadinessResponse = zod.object({
   "metadata": zod.record(zod.string(), zod.unknown()),
   "description": zod.string(),
   "copyright": zod.string(),
+  "production": zod.record(zod.string(), zod.unknown()).optional(),
   "markdown": zod.string()
 })
 

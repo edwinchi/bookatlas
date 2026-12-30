@@ -8,6 +8,7 @@ import type { Chapter } from '@workspace/bookatlas-catalog/types';
 import { PAPERS, printCoverSpec, type SubmissionIntake } from '@workspace/bookatlas-catalog/publishing';
 import { localize, translator, type ServerLang, type Translate } from '@workspace/bookatlas-catalog/server-text';
 import type { PrepReport } from './engine.js';
+import { bookProduction, productionMarkdown, type BookProduction } from './bookProduction.js';
 
 export type Check = 'ok' | 'review' | 'fix' | 'manual' | 'n/a';
 export interface ChapterAudit {
@@ -31,6 +32,8 @@ export interface ReadinessPackage {
   metadata: { title: string; subtitle?: string; author: string; contributors: string[]; series?: string; language: string; categories: string[]; keywords: string[]; isbn: { ebook?: string; print?: string } };
   description: string;
   copyright: string;
+  /** Front cover to back cover, Google Play, prices and drafts (owner checklist 2026-12-30). */
+  production: BookProduction;
   markdown: string;
 }
 
@@ -66,10 +69,10 @@ const STORE_CATEGORIES: Record<string, string[]> = {
   'Science & Technology': ['Science > General', 'Technology & Engineering > General'],
 };
 
-const PLACEHOLDER = /lorem ipsum|\bTODO\b|\bTBD\b|\[insert|\bxxx+\b|\?\?\?|\[citation needed\]|placeholder text/i;
+const PLACEHOLDER = /lorem ipsum|\bTODO\b|\bTBD\b|\[insert (?:text|title|image|picture|here|name here|chapter|quote)\b|\bxxx+\b|\?\?\?|\[citation needed\]|placeholder text/i;
 /** "the The architect": a doubled word, usually left by find-and-replace. Some doubles are correct English. */
-const REPEATED_WORD = /\b(?!(?:that|had|is|do|so|no|very|bye|ha|ho|la|na|well)\b)([a-z]{2,})\s+\1\b/i;
-const FRONT_MATTER = /^(introduction|preface|foreword|prologue|epilogue|afterword|acknowledg|about the author|dedication|contents|copyright)/i;
+const REPEATED_WORD = /\b(?!(?:that|had|is|do|so|no|very|bye|ha|ho|la|na|well|thousand)\b)([a-z]{2,})\s+\1\b/i;
+const FRONT_MATTER = /^(introduction|preface|foreword|prologue|epilogue|afterword|acknowledg|about the author|thank you for reading|also by|dedication|contents|copyright)/i;
 const CLAIM = /\b(1[0-9]{3}|20[0-9]{2})\b|\d+(?:\.\d+)?\s?%|\b(according to|studies show|research shows|scientists|proven|statistics)\b/gi;
 
 const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -136,7 +139,7 @@ export function copyrightPage(intake: SubmissionIntake) {
 const MARK: Record<Check, string> = { ok: '✅', review: '⚠️ Review', fix: '❌ Fix', manual: '🔎 Verify', 'n/a': '—' };
 
 /** The readiness package in the visitor's language (`lang`); the copyright page is in the book's language. */
-export function readinessPackage(intake: SubmissionIntake, report: PrepReport | null, chapters: Chapter[], lang: ServerLang = 'en'): ReadinessPackage {
+export function readinessPackage(intake: SubmissionIntake, report: PrepReport | null, chapters: Chapter[], lang: ServerLang = 'en', otherBooks: string[] = []): ReadinessPackage {
   const t = translator(lang);
   const locale = lang === 'nl' ? 'nl-NL' : lang === 'fr' ? 'fr-FR' : 'en-US';
   const num = (n: number) => n.toLocaleString(locale);
@@ -225,6 +228,7 @@ export function readinessPackage(intake: SubmissionIntake, report: PrepReport | 
     categories, keywords: (intake.keywords ?? []).slice(0, 7), isbn: { ebook: intake.ebookIsbn, print: intake.printIsbn },
   };
   const copyright = copyrightPage(intake);
+  const production = bookProduction(intake, report, chapters, { subjects: categories, copyright, otherBooks, lang });
 
   const table = (items: ChecklistItem[]) => items.map((i) => `- [${i.status === 'ok' ? 'x' : ' '}] **${i.label}** — ${mark(i.status)}. ${i.detail}`).join('\n');
   const markdown = [
@@ -239,6 +243,7 @@ export function readinessPackage(intake: SubmissionIntake, report: PrepReport | 
     '|---|---|---|---|---|---|---|---|',
     ...audits.map((a) => `| ${a.title.replace(/\|/g, '/')} | ${num(a.words)} | ${mark(a.editing)} | ${mark(a.formatting)} | ${mark(a.duplication)} | ${mark(a.factCheck)} | ${mark(a.imagesCheck)} | ${a.ready ? t('Yes') : t('No')} |`),
     '', ...audits.filter((a) => a.notes.length).map((a) => `- **${a.title}:** ${a.notes.join('; ')}.`), '',
+    productionMarkdown(production, t, mark), '',
     `# ${t('Amazon KDP Upload Checklist — eBook')}`, '', table(kdpEbook), '',
     `# ${t('Amazon KDP Upload Checklist — Print')}`, '', table(kdpPrint), '',
     `# ${t('Lulu Upload Checklist')}`, '', table(lulu), '',
@@ -253,6 +258,6 @@ export function readinessPackage(intake: SubmissionIntake, report: PrepReport | 
     `# ${t('Copyright Page')}`, '', copyright, '',
   ].join('\n');
 
-  return { score, verdict, verdictText, summary, issues, corrections, chapters: audits, kdpEbook, kdpPrint, lulu, metadata, description, copyright, markdown };
+  return { score, verdict, verdictText, summary, issues, corrections, chapters: audits, kdpEbook, kdpPrint, lulu, metadata, description, copyright, production, markdown };
 }
 

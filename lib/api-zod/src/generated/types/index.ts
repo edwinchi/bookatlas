@@ -86,6 +86,7 @@ export * from './readinessPackageKdpEbookItem';
 export * from './readinessPackageKdpPrintItem';
 export * from './readinessPackageLuluItem';
 export * from './readinessPackageMetadata';
+export * from './readinessPackageProduction';
 export * from './readingUpdateInput';
 export * from './readingUpdatePreference';
 export * from './registeredReader';

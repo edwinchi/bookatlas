@@ -155,7 +155,7 @@
   "print-ready files from BooksAtlas, once per book": "fichiers prêts à imprimer par BooksAtlas, une fois par livre",
   "Enter the printer's cost per copy to see your royalty on KDP and Lulu.": "Saisissez le coût d’impression par exemplaire pour voir vos revenus sur KDP et Lulu.",
   "KDP on Amazon": "KDP sur Amazon",
-  "per copy. KDP pays 60% of the price excluding VAT less printing (it pays nothing below {price}); Lulu pays 80% of what remains after printing.": "par exemplaire. KDP verse 60 % du prix HT moins l’impression (rien en dessous de {price}) ; Lulu verse 80 % de ce qui reste après l’impression.",
+  "per copy. KDP pays 50% of the price excluding VAT below €9.99 and 60% from there, less printing (it pays nothing below {price}); Lulu pays 80% of what remains after printing.": "par exemplaire. KDP verse 50 % du prix HT en dessous de 9,99 € et 60 % à partir de ce prix, moins l’impression (rien en dessous de {price}) ; Lulu verse 80 % de ce qui reste après l’impression.",
   "Included with BooksAtlas": "Inclus avec BooksAtlas",
   "No setup, delivery or listing fee": "Aucuns frais de mise en place, de livraison ou de référencement",
   "Word and PDF converted to EPUB for you": "Word et PDF convertis en EPUB pour vous",

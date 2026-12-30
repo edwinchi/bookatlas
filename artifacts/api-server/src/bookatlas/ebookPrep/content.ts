@@ -98,8 +98,15 @@ export function readerContent(epubBytes: Uint8Array, bookTitle: string): ReaderC
   const opf = new PackageDocument(epub);
   const pages = opf.spine().filter((i) => epub.has(i.path) && !i.properties.includes('nav'));
   const docs = pages.map((page) => tokenize(epub.text(page.path), page.path.includes('/') ? page.path.slice(0, page.path.lastIndexOf('/')) : ''));
-  const levels = docs.flat().flatMap((t) => (t.block.kind === 'h' ? [t.block.level] : []));
-  const chapterLevel = levels.length ? Math.min(...levels) : 0;
+  const pageLevels = docs.map((tokens) => tokens.flatMap((t) => (t.block.kind === 'h' ? [t.block.level] : [])));
+  const levels = pageLevels.flat();
+  let chapterLevel = levels.length ? Math.min(...levels) : 0;
+  // One top heading on a title page of its own is the book's title, not a chapter: the chapters are one level down
+  // (without this, the whole book became a single chapter; found on The Revelation Protocol, 2026-12-30).
+  const below = Math.min(...levels.filter((l) => l > chapterLevel));
+  if (levels.filter((l) => l === chapterLevel).length === 1 && Number.isFinite(below)
+    && !pageLevels.some((page) => page.includes(chapterLevel) && page.includes(below))
+    && pageLevels.filter((page) => page.includes(below)).length >= 3) chapterLevel = below;
 
   const images = new Map<string, ReaderContent['images'][number]>();
   const imageName = (path: string) => {

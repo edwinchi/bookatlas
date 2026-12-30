@@ -328,5 +328,16 @@
   "Proofread": "Relecture",
   "Suggestions are not available right now, so the details were taken from your book. Please check them.": "Les suggestions ne sont pas disponibles pour l’instant ; les informations ont été tirées de votre livre. Vérifiez-les, s’il vous plaît.",
   "Improving the details… You can already continue.": "Amélioration des informations… Vous pouvez déjà continuer.",
-  "A Word or PDF file is converted to EPUB on your device. To suggest the description, categories and keywords, the opening pages are sent to a writing assistant (see the privacy notice). Your cover is the first image in the file.": "Un fichier Word ou PDF est converti en EPUB sur votre appareil. Pour suggérer la description, les catégories et les mots-clés, les premières pages sont envoyées à un assistant de rédaction (voir la politique de confidentialité). Votre couverture est la première image du fichier."
+  "A Word or PDF file is converted to EPUB on your device. To suggest the description, categories and keywords, the opening pages are sent to a writing assistant (see the privacy notice). Your cover is the first image in the file.": "Un fichier Word ou PDF est converti en EPUB sur votre appareil. Pour suggérer la description, les catégories et les mots-clés, les premières pages sont envoyées à un assistant de rédaction (voir la politique de confidentialité). Votre couverture est la première image du fichier.",
+  "Cover to cover": "De bout en bout",
+  "Drafts and prices": "Projets et prix",
+  "{done} of {total} points are in order.": "{done} points sur {total} sont en ordre.",
+  "Google Play Books": "Google Play Livres",
+  "Drafted from what you already wrote. Read each one before you use it.": "Rédigés à partir de vos propres textes. Relisez chacun avant de l’utiliser.",
+  "Print cost": "Coût d’impression",
+  "Lowest print price": "Prix imprimé minimum",
+  "Suggested print price": "Prix imprimé conseillé",
+  "Black-ink paperback. Before VAT and tax; check the final amounts in Amazon’s calculator.": "Broché à l’encre noire. Hors TVA et impôts ; vérifiez les montants définitifs dans le calculateur d’Amazon.",
+  "Publication readiness for Amazon KDP, Lulu, Google Play and BooksAtlas.": "Conformité pour la publication sur Amazon KDP, Lulu, Google Play et BooksAtlas.",
+  "Front cover to back cover: a score, a checklist for every part of the book, drafts for what is missing, prices, metadata and upload checklists.": "De la couverture à la quatrième : une note, une liste de contrôle pour chaque partie, des projets pour ce qui manque, les prix, les métadonnées et les listes d’envoi."
 }

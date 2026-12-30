@@ -274,7 +274,7 @@ export default function PricingPage() {
                         <dl className="grid grid-cols-2 gap-3 text-sm">
                           <div><dt className="text-[11px] text-indigo-100">{t('KDP on Amazon')}</dt><dd className="text-xl font-bold">{euro(print.kdp)}</dd></div>
                           <div><dt className="text-[11px] text-indigo-100">Lulu Bookstore</dt><dd className="text-xl font-bold">{euro(print.lulu)}</dd></div>
-                          <p className="col-span-2 text-[11px] text-indigo-100">{t('per copy. KDP pays 60% of the price excluding VAT less printing (it pays nothing below {price}); Lulu pays 80% of what remains after printing.', { price: euro(print.kdpMinimumPrice) })}</p>
+                          <p className="col-span-2 text-[11px] text-indigo-100">{t('per copy. KDP pays 50% of the price excluding VAT below €9.99 and 60% from there, less printing (it pays nothing below {price}); Lulu pays 80% of what remains after printing.', { price: euro(print.kdpMinimumPrice) })}</p>
                         </dl>
                       )}
                   </div>

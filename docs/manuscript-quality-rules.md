@@ -20,6 +20,11 @@ Every change is listed in the preparation report, with the words it touched, in 
 | `orphan-credits` | Picture credits or descriptions with no picture next to them ("Image by Shutterstock", "Image left: An ornate golden chalice…"). | Removes them. A credit next to a picture stays. |
 | `step-numbering` | A numbered practice that repeats or skips a number (1, 1, 2, 3 or 1, 2, 4). | Renumbers it 1, 2, 3, 4. A number going down (two lists in a row) is left alone. |
 | `broken-links` | Web addresses missing "//" ("https:booksatlas.shop"). | Repairs them, in the text and in the link. |
+| `glued-steps` | Two steps printed in one paragraph ("2. Audit… 3. Accept the Reward: …"). | Puts the second step on its own line. |
+| `broken-hyphens` | A stray space after a hyphen ("self- judgment"). "Pre- and post-war" and Dutch "voor- en nadelen" are correct and stay. | Closes the space. |
+| `glued-words` | English compounds that lost their hyphen in a PDF ("selfawareness", "highfrequency"). | Restores the hyphen. |
+| `markdown-leftovers` | `**bold**`, `*italic*`, `# heading` marks and a stray ">" before a quotation. | Turns them into real formatting. |
+| `typography` | Straight and curly quotation marks mixed (English), loose dots "..." and double hyphens "--". Inch marks (6" x 9") stay. | Sets “ ”, ’, … and — throughout. |
 
 ## What is reported for the author (left as written)
 
@@ -28,6 +33,12 @@ Every change is listed in the preparation report, with the words it touched, in 
 - **A sentence repeated inside a paragraph that could not be removed safely** (it crosses formatting).
 - **Chat questions that cannot be rewritten safely**, such as "Are you ready to transition from … ?", "I am excited to dive deeper…", or "Let us proceed to me to synthesize…". Rewrite them as part of the book.
 - **Editor's markers left in the text**: "consider cutting", "DUPLICATE", "TODO", "[citation needed]", "[placeholder]".
+
+- **Headings glued to their first sentence** ("The Great Airing Out What emerges from the abyss…").
+- **References to something outside the book**: "as defined in your diagnostic", "the network you researched", "the transcript", "the speaker says".
+- **A picture that is not there**: "as shown in the image", "the diagram above".
+- **Unfinished sentences**: a long paragraph that stops on a comma or a small word.
+- **Bible references that do not exist** (Revelation 21:28; the chapter has 27 verses).
 
 ## Directives for whoever edits a book (people and assistants)
 
@@ -43,6 +54,18 @@ When editing, proofreading or translating a book for BooksAtlas, also check by e
 8. **Every change goes into both editions.** A repeat removed from the French is removed from the English too, and the other way round. Note each change in the book's change list (for *The Revelation Protocol*: `Français/GLOSSAIRE.md`).
 9. **Formal address.** Dutch uses "u", French uses "vous".
 10. **Never rewrite the author's meaning.** Fix what is broken (repeats, splits, notes, leftovers, typos). Report what is a matter of judgement.
+11. **Claims about living people and events** (from Revelation 13). Check each at the source. Attribute contested claims to whoever makes them, mark opinion as the author's own ("in my view"), quote people word for word or not at all, and say when a complaint is anonymous or unproven. Being named in a document proves nothing. Put numbered notes in the text and "Notes and Sources" at the end of the chapter.
+12. **Blocks in the wrong chapter.** Commentary on Revelation 17 or 18 stood inside chapters 11, 12 and 15. Move it to the verses it explains.
+13. **Tables scrambled by a PDF.** Rebuild them row by row.
+14. **Never guess the end of a cut-off sentence.** Look it up in an earlier version, or ask the author.
+15. **Open every web address and send a test email** before printing. *The Revelation Protocol* printed a domain that did not exist.
+16. **Read the cover image word by word.** Image tools garble words, names, web addresses and ISBNs and leave a mark in the corner. The barcode, the printed ISBN and the store ISBN must be the same number.
+
+## Front cover to back cover
+
+The readiness report ([bookProduction.ts](../artifacts/api-server/src/bookatlas/ebookPrep/bookProduction.ts), owner checklist 2026-12-30) checks the front cover, front matter, main body, back matter, back cover, and the files and metadata for Amazon KDP, Lulu, Google Play Books and BooksAtlas. It drafts what is missing from the author's own words: title page, copyright page, review invitation, other books, back-cover text, the Amazon description in HTML and seven search phrases. It never invents a biography, a quote or a review. Prices use Amazon's published tables; check them again when Amazon changes its rates.
+
+What a program cannot see is marked "Verify": the words on the cover, the page layout in print, and the facts.
 
 ## When a book is uploaded
 

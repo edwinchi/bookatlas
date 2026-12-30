@@ -511,6 +511,7 @@ test('an empty category invites authors to publish its first book; a search with
   const page = await open('/');
   const site = page.getByRole('navigation', { name: 'Site' });
   await site.getByRole('button', { name: 'Bookstore', exact: true }).click();
+  await site.getByRole('tab', { name: 'Life and leisure', exact: true }).click();
   await site.getByRole('button', { name: 'Notebooks & Journals', exact: true }).click();
   const shelf = page.getByRole('region', { name: 'This shelf is waiting for its first book' });
   await shelf.waitFor();

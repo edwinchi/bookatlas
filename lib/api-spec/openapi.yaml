@@ -926,6 +926,7 @@ components:
         metadata: { type: object, additionalProperties: true }
         description: { type: string }
         copyright: { type: string }
+        production: { type: object, additionalProperties: true }
         markdown: { type: string }
     ReaderNarrationInput:
       type: object

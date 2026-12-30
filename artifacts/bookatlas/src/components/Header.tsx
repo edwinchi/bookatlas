@@ -52,7 +52,10 @@ import {
   Star,
   UserRound,
   LogIn,
-  UserPlus
+  UserPlus,
+  Wind,
+  Moon,
+  Flower2
 } from 'lucide-react';
 import { SiteNavMenu, MobileNavSections, type SiteMenu } from './HeaderNavMenu';
 import { AtlasStar } from './landing/AtlasStar';
@@ -62,20 +65,23 @@ import { enquiryHref, openEnquiry } from './StartBookDialog';
 import { GENRES, AFRICAN_LITERATURE_GENRES, CONSCIOUSNESS_COMMUNITY_GENRES, GENERAL_GENRES } from '../data/booksData';
 
 /**
- * Every bookstore category in four themed columns for the Bookstore menu (owner request 2026-11-23), A to Z within
- * each. A category not placed below (one added later) still shows, in "Life and leisure".
+ * The store's departments for the Bookstore menu (owner request 2026-12-30; first four columns, 2026-11-23), A to Z
+ * within each. A category not placed below (one added later) still shows, in "Life and leisure". CATALOG_ONLY are
+ * categories that exist only in the catalogue; they show once it has titles for them.
  */
-const CATEGORY_COLUMNS: { heading: string; categories: string[] }[] = (() => {
-  const themes: { heading: string; categories: string[] }[] = [
-    { heading: tk('Fiction and stories'), categories: ['Fiction & Literature', 'Sci-Fi & Fantasy', 'Afrofuturism & Speculative Fiction', 'Mystery & Suspense', 'Thriller & Crime', 'Romance & Contemporary', 'Historical Fiction', 'Contemporary African Voices & Fiction', 'Graphic Novels & Manga', 'Poetry & Anthologies', 'Humor', 'Young Adult', "Children's Books"] },
-    { heading: tk('Ideas and knowledge'), categories: ['Non-Fiction & Essays', 'Biography & Memoir', 'History', 'Pan-African History & Civilizations', 'African Literature & Classics', 'African Diaspora & Black Studies', 'African Philosophy & Indigenous Traditions', 'Dutch & European Classics', 'Philosophy & Deep Thought', 'Social Science', 'Science & Technology', 'Engineering', 'Law', 'Education & Language', 'Reference', 'Business & Leadership'] },
-    { heading: tk('Mind, body and spirit'), categories: ['Religion & Spirituality', 'Consciousness & Ancient Wisdom', 'Kemetic Science & Sacred Geometry', 'Metaphysics & Higher Dimensions', 'Indigenous Spiritual Technologies', 'Mind Mastery & Quantum Awakening', 'Holistic Energy, Chakras & Kundalini', 'Self-Improvement & Psychology', 'Health & Fitness', 'Family & Relationships', 'Parenting'] },
-    { heading: tk('Life and leisure'), categories: ['Art & Photography', 'Music', 'Entertainment', 'Games & Puzzles', 'Sports', 'Travel & Adventure', 'Cookbooks & Food', 'Crafts & Hobbies', 'Home & Garden', 'Pets & Animals', 'Notebooks & Journals', 'Planners'] },
+const CATALOG_ONLY = ['Free Classics', 'School Textbooks'];
+const DEPARTMENTS: { id: string; label: string; description: string; icon: React.ElementType; categories: string[] }[] = (() => {
+  const themes = [
+    { id: 'stories', label: tk('Fiction and stories'), description: tk('Novels, poetry, comics and books for young readers.'), icon: BookOpen, categories: ['Free Classics', 'Fiction & Literature', 'Sci-Fi & Fantasy', 'Mystery & Suspense', 'Thriller & Crime', 'Romance & Contemporary', 'Historical Fiction', 'Graphic Novels & Manga', 'Poetry & Anthologies', 'Humor', 'Young Adult', "Children's Books", 'Dutch & European Classics'] },
+    { id: 'african', label: tk('African voices'), description: tk('Literature, history and thought from Africa and its diaspora.'), icon: Globe2, categories: [...AFRICAN_LITERATURE_GENRES] as string[] },
+    { id: 'spirit', label: tk('Mind, body and spirit'), description: tk('Ancient wisdom, inner work, health and family.'), icon: Sunrise, categories: ['Religion & Spirituality', ...CONSCIOUSNESS_COMMUNITY_GENRES, 'Self-Improvement & Psychology', 'Health & Fitness', 'Family & Relationships', 'Parenting'] as string[] },
+    { id: 'ideas', label: tk('Ideas and knowledge'), description: tk('True stories, science, business and study.'), icon: Brain, categories: ['School Textbooks', 'School Set Books', 'Non-Fiction & Essays', 'Biography & Memoir', 'History', 'Philosophy & Deep Thought', 'Social Science', 'Science & Technology', 'Engineering', 'Law', 'Education & Language', 'Reference', 'Business & Leadership'] },
+    { id: 'life', label: tk('Life and leisure'), description: tk('Art, food, travel, home and free time.'), icon: Compass, categories: ['Art & Photography', 'Music', 'Entertainment', 'Games & Puzzles', 'Sports', 'Travel & Adventure', 'Cookbooks & Food', 'Crafts & Hobbies', 'Home & Garden', 'Pets & Animals', 'Notebooks & Journals', 'Planners'] },
   ];
-  const all = [...AFRICAN_LITERATURE_GENRES, ...CONSCIOUSNESS_COMMUNITY_GENRES, ...GENERAL_GENRES];
-  const placed = new Set(themes.flatMap((t) => t.categories));
-  themes[3]!.categories.push(...all.filter((c) => !placed.has(c)));
-  return themes.map((t) => ({ heading: t.heading, categories: t.categories.filter((c) => all.includes(c)).sort((a, b) => a.localeCompare(b)) }));
+  const all: string[] = [...new Set<string>([...AFRICAN_LITERATURE_GENRES, ...CONSCIOUSNESS_COMMUNITY_GENRES, ...GENERAL_GENRES])];
+  const placed = new Set(themes.flatMap((d) => d.categories));
+  themes[4]!.categories.push(...all.filter((c) => !placed.has(c)));
+  return themes.map((d) => ({ ...d, categories: [...new Set(d.categories)].filter((c) => all.includes(c) || CATALOG_ONLY.includes(c)) }));
 })();
 /** The kinds of books authors publish most, for the Products menu; each opens "Start my book" with it filled in. */
 const BOOK_TYPES = [tk('Novels'), tk('Poetry collections'), tk('Memoirs and biographies'), tk("Children's books"), tk('Spiritual and wellbeing books'), tk('Educational books and workbooks'), tk('Business and self-help'), tk('Cookbooks'), tk('Comics and graphic novels'), tk('Short-story anthologies')];
@@ -109,6 +115,8 @@ interface HeaderProps {
   onOpenAdminAuth: (featureName: string, callback?: () => void) => void;
   onAdminLogout: () => void;
   registeredUser?: { email: string; name?: string } | null;
+  /** Titles per category, for the Bookstore menu; null until the catalogue has loaded. */
+  categoryCounts?: Record<string, number> | null;
   /** Shows the front page and scrolls to one of its sections (landing section ids or 'bookstore'). */
   onNavigateSection: (id: string) => void;
 }
@@ -139,6 +147,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenAdminAuth,
   onAdminLogout,
   registeredUser,
+  categoryCounts,
   onNavigateSection
 }) => {
   const { t, tn, lang } = useT();
@@ -213,7 +222,7 @@ export const Header: React.FC<HeaderProps> = ({
   /** A category from the menus: the bookstore section, showing that category. */
   const openCategory = (genre: string) => { onNavigateSection('bookstore'); setSelectedGenre(genre); };
   const bookstoreSearch = (
-    <form role="search" className="mb-5" onSubmit={(e) => { e.preventDefault(); const q = searchQuery; onNavigateSection('bookstore'); setSearchQuery(q); (document.activeElement as HTMLElement | null)?.blur(); }}>
+    <form role="search" className="mb-4" onSubmit={(e) => { e.preventDefault(); const q = searchQuery; onNavigateSection('bookstore'); setSearchQuery(q); (document.activeElement as HTMLElement | null)?.blur(); }}>
       <label className="relative block">
         <span className="sr-only">{t('Search the bookstore')}</span>
         <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" aria-hidden />
@@ -222,6 +231,14 @@ export const Header: React.FC<HeaderProps> = ({
       </label>
     </form>
   );
+  /** Inner Atlas, or one of its decks (the page reads the part after #). */
+  const innerAtlas = (part = '') => `${import.meta.env.BASE_URL}inner-atlas${part && `#${part}`}`;
+  // Categories the catalogue has but no department lists yet join "Life and leisure"; empty catalogue-only ones stay out.
+  const placed = new Set(DEPARTMENTS.flatMap((d) => d.categories));
+  const newer = Object.keys(categoryCounts ?? {}).filter((c) => !placed.has(c));
+  const departments = DEPARTMENTS.map((d, i) => ({
+    ...d, categories: [...d.categories.filter((c) => !CATALOG_ONLY.includes(c) || !!categoryCounts?.[c]), ...(i === DEPARTMENTS.length - 1 ? newer : [])],
+  }));
   const siteMenus: SiteMenu[] = [
     // Bookstore (owner request 2026-11-23): search and every category in one wide panel, next to the shop's sections.
     { label: t('Bookstore'), mega: true, top: bookstoreSearch, quickLinks: [
@@ -232,10 +249,22 @@ export const Header: React.FC<HeaderProps> = ({
               { label: t('BooksAtlas Matchmaker'), icon: BookHeart, onSelect: onOpenAIMatchmaker },
               { label: t('Reading Companion'), icon: Bot, onSelect: onOpenAIHub },
               { label: t('Live Voice companion'), icon: Headphones, onSelect: onOpenVoice },
-            ], groups: CATEGORY_COLUMNS.map((column) => ({
-              heading: t(column.heading),
-              items: column.categories.map((genre) => ({ label: genre, onSelect: () => openCategory(genre) })),
-            })) },
+            ], groups: [],
+              departments: departments.map((d) => ({
+                id: d.id, label: t(d.label), description: t(d.description), icon: d.icon,
+                items: d.categories.map((genre) => ({ label: t(genre), count: categoryCounts ? categoryCounts[genre] ?? 0 : undefined, onSelect: () => openCategory(genre) })).sort((a, b) => a.label.localeCompare(b.label, lang)),
+              })),
+              spotlight: {
+                label: t('Inner Atlas'), description: t('Affirmations for every part of your life, with your breath.'), icon: Sunrise,
+                action: t('Open Inner Atlas'), href: innerAtlas(), note: t('13 days free, then €4.99 a month.'),
+                items: [
+                  { label: t('Calm'), icon: Wind, href: innerAtlas('calm') },
+                  { label: t('Confidence'), icon: Star, href: innerAtlas('confidence') },
+                  { label: t('Ancestral sovereignty'), icon: Crown, href: innerAtlas('blood-code') },
+                  { label: t('Bedtime for children'), icon: Moon, href: innerAtlas('kids-bedtime') },
+                  { label: t('Flower of Life'), icon: Flower2, href: innerAtlas('flower') },
+                ],
+              } },
     // Read smarter (owner request 2026-11-25): the Reading Intelligence tools, each opening its part of the page.
     { label: t('Read smarter'), mega: true, groups: [
               { heading: t('Reading Intelligence'), columns: 2, items: [
