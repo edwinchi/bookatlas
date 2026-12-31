@@ -15,13 +15,15 @@ import { isDbConfigured, bookatlasDb } from './db/supabaseClient.js';
 import * as db from './db/repository.js';
 import { generateWithOpenRouter, isOpenRouterConfigured, type AiMessage } from './ai/openrouterClient.js';
 import { logger } from '../lib/logger';
+import { loadOnce } from '../lib/loadOnce.js';
+import { accessFor } from '../auth/policy.js';
 import { mountPublishingReadiness } from './publishing/routes.js';
 import { mountPublishingJobs } from './publishing/jobRoutes.js';
 import { mountEbookPrep } from './ebookPrep/routes.js';
 import { mountPayments } from './payments/routes.js';
 import { announceBook, mountSeo } from './seo.js';
 import type { Book } from '@workspace/bookatlas-catalog/types';
-import { mountNarration } from './narration/routes.js';
+import { mountNarration, setDailyShopCheck } from './narration/routes.js';
 import { mountSamples } from './narration/samples.js';
 import { setNarrationCatalog, withClassicPrices } from './narration/service.js';
 import { withAudioEditions } from './narration/edition.js';
@@ -467,21 +469,32 @@ const clerkIdentityProvider: IdentityProvider = {
   },
 };
 
-/** How long a new server instance waits for its first database read before it starts answering (2026-12-29). */
-const STARTUP_WAIT_MS = 4_000;
+/** Administrator pages that read their own tables and never the shop's in-memory lists, so they need not wait for them. */
+const OWN_TABLES = /^\/api\/manager\/(?:narrations|reader-reports|reviews|refund-requests|payouts|vat-summary|book-enquiries|publishing-readiness|workforce|study|study-check|seo)(?:\/|$)/;
 
 export async function createApp(identityProvider: IdentityProvider = clerkIdentityProvider) {
   const app = express();
   app.disable('x-powered-by');
 
-  // The application state is read in the background (2026-12-29): start-up waits at most a few seconds, so a slow
-  // database no longer holds every new server instance until Vercel's 60-second limit. Whole-table writes stay
-  // refused until the books were really read (see db.booksLoaded()).
+  // Nothing is read from the database when a server instance starts (2026-12-31). Every new instance used to read all
+  // books with their sample chapters (6.7 MB), users, subscribers and campaigns, even to answer for one cover picture;
+  // a burst of visitors started up to 54 instances in a minute and the database stopped answering for everyone.
+  // The storefront asks the catalogue store for what it shows; these lists are for the administrator's pages only.
   if (isDbConfigured) {
-    const hydration = (async () => { try {
-      const [dbBooks, dbCategories, dbUsers, dbSubscribers, dbCampaigns] = await Promise.all([
+    // The demo people belong to the local stack: never an audience, a reader or a membership tier in production.
+    registeredUsers = [];
+    subscribersMap.clear();
+  }
+  const loadCategories = loadOnce(async () => {
+    const names = await db.hydrateCategoriesFromDb();
+    if (names) customCategories = names;
+  });
+  /** Everything the administrator's pages work on. Whole-table writes stay refused until the books were really read (db.booksLoaded()). */
+  const loadShop = loadOnce(async () => {
+      if (!isDbConfigured) return;
+      const [dbBooks, , dbUsers, dbSubscribers, dbCampaigns] = await Promise.all([
         db.hydrateBooksFromDb(),
-        db.hydrateCategoriesFromDb(),
+        loadCategories(),
         db.hydrateUsersFromDb(),
         db.hydrateSubscribersFromDb(),
         db.hydrateCampaignsFromDb(),
@@ -493,18 +506,16 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
         // Narrated free classics at the old flat €2.49 move to their length price, saved once (owner request 2026-12-30).
         const priced = withClassicPrices(dbBooks);
         liveCatalog = priced.books;
-        for (const book of priced.changed) void db.upsertBookInDb(book);
+        await Promise.all(priced.changed.map((book: Book) => db.upsertBookInDb(book)));
         // BooksAtlas's own books already on sale become part of Plus Unlimited, once (owner request 2026-12-31).
         const own = await markOwnTitles(liveCatalog as Book[]).catch((err) => { logger.warn({ err }, '[plus-unlimited] Own titles could not be checked'); return []; });
         for (const book of own) {
           liveCatalog = liveCatalog.map((b: { id: string }) => (b.id === book.id ? book : b));
-          void db.upsertBookInDb(book);
+          await db.upsertBookInDb(book);
         }
         if (own.length) logger.info({ event: 'membership.titles_added', books: own.map((b) => b.id) }, 'Own titles added to Plus Unlimited');
         if (priced.changed.length) logger.info({ event: 'audiobook.classics_repriced', books: priced.changed.map((b: Book) => b.id) }, 'Classic audiobooks priced by length');
       }
-
-      if (dbCategories) customCategories = dbCategories;
 
       if (dbUsers) registeredUsers = dbUsers;
 
@@ -516,11 +527,31 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       if (dbCampaigns) subscriberCampaigns = dbCampaigns;
 
       logger.info('[db] Read application state from Supabase without seeding demo records');
-    } catch (err) {
-      logger.error({ err }, '[db] Hydration failed, continuing with in-memory seed data');
-    } })();
-    await Promise.race([hydration, new Promise((resolve) => setTimeout(resolve, STARTUP_WAIT_MS))]);
-  }
+      waitUntil(catalogueChecks());
+  });
+  /** One reader's subscriber record, read by its key and kept as the database has it now. */
+  const loadSubscriber = async (email: string) => {
+    if (!isDbConfigured) return;
+    const found = await db.readSubscriber(email);
+    if (found) subscribersMap.set(email, found); else subscribersMap.delete(email);
+  };
+  /** One reader's profile, likewise. */
+  const loadUser = async (email: string) => {
+    if (!isDbConfigured) return;
+    const found = await db.readUser(email);
+    registeredUsers = [...registeredUsers.filter((u) => u.email !== email), ...(found ? [found] : [])];
+  };
+  app.use('/api', async (req, res, next) => {
+    const path = req.originalUrl.split('?')[0]!;
+    if (req.bookatlasIdentity?.role !== 'admin' || accessFor(req.method, path) !== 'admin' || OWN_TABLES.test(path)) { next(); return; }
+    try { await loadShop(); } catch (err) {
+      // Never carry on with the demo books: an administrator's change would then be made to the wrong list.
+      logger.error({ err, event: 'shop.load_failed' }, 'The shop data could not be read');
+      res.status(503).json({ success: false, error: 'The shop data could not be read from the database. Try again in a minute.' });
+      return;
+    }
+    next();
+  });
 
   // Storefront reads go to the catalogue store: Postgres in production, this process's memory locally.
   const catalog = bookatlasDb ? postgresCatalog(bookatlasDb) : memoryCatalog(() => liveCatalog, (books) => {
@@ -531,9 +562,9 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   });
   // The demo titles are the owner's forthcoming books (2026-12-03): stored records are converted to "coming
   // soon" by Apehgong Edwin Chi once; after that this is a single lookup.
-  // The catalogue's start-up checks (coming-soon titles, recommended books) run in the background (2026-12-29); they
-  // change nothing once done, and requests must not wait for them.
-  void (async () => { try {
+  // These checks (coming-soon titles, recommended books) change nothing once done. They run after the administrator's
+  // data is read and once a day (2026-12-31), no longer in every new server instance.
+  async function catalogueChecks() { try {
     // Every title shown on the homepage is in the store as coming soon (owner request 2026-12-03): one query
     // tells whether any is missing or not yet converted.
     const cards = await catalog.getMany(INITIAL_BOOKS.map((b) => b.id));
@@ -600,7 +631,10 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     }
   } catch (err) {
     logger.error({ err }, '[catalog] Converting demo titles to coming soon failed');
-  } })();
+  } }
+  if (!isDbConfigured) void catalogueChecks();
+  // An instance that already loaded the shop keeps its lists: reading them again could undo a change made meanwhile.
+  setDailyShopCheck(loadShop);
   mountReadiness(app);
   mountCatalog(app, catalog, () => [...GENRES.filter((g: string) => g !== 'All Genres'), ...customCategories]);
   // Before the JSON parser: the Stripe webhook is verified against its raw body.
@@ -774,11 +808,17 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     if (given === 'member_subscriber' || given === 'vip_patron') return given;
     return unlimited ? 'member_subscriber' : given || 'free_reader';
   };
+  /** The tier an administrator gave by hand. When it cannot be read the reader keeps the ordinary tier for now. */
+  const readGivenTier = async (user: Identity) => {
+    if (user.role === 'admin') return;
+    await loadSubscriber(user.email).catch((err) => { logger.warn({ err, event: 'subscriber.read_failed' }, 'Subscriber record could not be read'); });
+  };
   app.get('/api/auth/me', async (req, res) => {
     const user = req.bookatlasIdentity!;
     // `unlimited`: a running Plus Unlimited membership, so the shop offers "read" instead of "buy". Read fresh, because
     // right after paying another server may still remember "no member" for a few seconds.
-    const unlimited = user.role === 'admin' || (await membershipOf(user).catch(() => null))?.state === 'active';
+    const [membership] = await Promise.all([user.role === 'admin' ? null : membershipOf(user).catch(() => null), readGivenTier(user)]);
+    const unlimited = user.role === 'admin' || membership?.state === 'active';
     res.json({ user, tier: tierOf(user, unlimited), unlimited });
   });
 
@@ -787,11 +827,23 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     res.status(409).json({ success: false, error: 'A membership starts on the BooksAtlas Plus page. No membership was created.' });
   });
 
-  app.use(['/api/subscribers/unsubscribe-info', '/api/subscribers/unsubscribe'], (req, res, next) => {
+  const notSaved = (res: express.Response) => {
+    res.status(503).json({ success: false, error: 'Your preferences are temporarily unavailable. Please try again in a minute.' });
+  };
+  app.use(['/api/subscribers/unsubscribe-info', '/api/subscribers/unsubscribe'], async (req, res, next) => {
     const source = req.method === 'GET' ? req.query : req.body;
     const email = typeof source?.email === 'string' ? source.email.trim().toLowerCase() : '';
+    // Read the record only for someone allowed to see it. An opt-out is never written over a record we could not read.
+    const proceed = async () => {
+      try { await loadSubscriber(email); } catch (err) {
+        logger.error({ err, event: 'subscriber.read_failed' }, 'Subscriber record could not be read');
+        notSaved(res);
+        return;
+      }
+      next();
+    };
     if (email && (req.bookatlasIdentity?.role === 'admin' || req.bookatlasIdentity?.email === email)) {
-      next(); return;
+      await proceed(); return;
     }
     if (!email || !isUnsubTokenValid(source?.token, generateUnsubToken(email))) {
       res.status(403).json({ error: 'Sign in to manage your own preferences, or use a valid unsubscribe link.' }); return;
@@ -799,11 +851,12 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     if (req.method !== 'GET' && source.resubscribe) {
       res.status(403).json({ error: 'Sign in to subscribe again.' }); return;
     }
-    next();
+    await proceed();
   });
 
   app.use(['/api/ai', '/api/gemini'], async (req, res, next) => {
-    const tier = tierOf(req.bookatlasIdentity!, await isMember(req.bookatlasIdentity!));
+    const [member] = await Promise.all([isMember(req.bookatlasIdentity!), readGivenTier(req.bookatlasIdentity!)]);
+    const tier = tierOf(req.bookatlasIdentity!, member);
     if (tier !== 'member_subscriber' && tier !== 'vip_patron') {
       res.status(403).json({ error: 'A member account is required for AI reading features.' }); return;
     }
@@ -879,15 +932,19 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   // CORE STORE & MANAGER REST APIS
   // ==========================================
 
+  /** The shop's own categories; the built-in list answers when they cannot be read. */
+  const knowCategories = () => loadCategories().catch((err) => { logger.warn({ err }, '[db] Categories could not be read'); });
+
   // Health check endpoint
-  app.get('/api/health', (req, res) => {
+  app.get('/api/health', async (_req, res) => {
+    const totalBooks = await catalog.facets().then((f) => f.total, () => null);
     res.json({
       status: 'ok',
       service: 'BooksAtlas Core Commerce & AI Engine',
       company: 'Atlantean Globals Services (Netherlands)',
       timestamp: new Date().toISOString(),
       aiConfigured: Boolean(process.env.GEMINI_API_KEY),
-      totalBooks: liveCatalog.length,
+      totalBooks,
       autopilot: isAutopilotActive,
     });
   });
@@ -904,7 +961,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     if (typeof search === 'string') params.set('q', search);
     params.set('limit', String(Math.min(Number(req.query.limit) || 100, 100)));
     try {
-      const page = await catalog.search(parseCatalogQuery(params));
+      const [page] = await Promise.all([catalog.search(parseCatalogQuery(params)), knowCategories()]);
       res.json({ success: true, total: page.total, books: page.books, customCategories });
     } catch {
       res.status(503).json({ success: false, error: 'The live catalog could not be loaded.' });
@@ -914,7 +971,8 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   // ==========================================
   // CATEGORY MANAGEMENT APIS (Manager & Storefront)
   // ==========================================
-  app.get('/api/categories', (req, res) => {
+  app.get('/api/categories', async (_req, res) => {
+    await knowCategories();
     const defaultGenres = GENRES.filter(g => g !== 'All Genres');
     const allUnique = Array.from(new Set([...defaultGenres, ...customCategories]));
     res.json({
@@ -982,6 +1040,8 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
         logger.info({ event: 'auth.consent_recorded', user: maskEmail(cleanEmail), version: body.data.consent.privacyNoticeVersion }, 'Sign-up consent recorded');
       }
 
+      // Read first: writing a new profile over one we could not read would lose the reader's streak and join date.
+      await loadUser(cleanEmail);
       let user = registeredUsers.find(u => u.email.toLowerCase() === cleanEmail);
       const created = !user;
       if (!user) {
@@ -998,7 +1058,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       } else {
         user.lastActive = Date.now();
       }
-      void db.upsertUserInDb(user);
+      await db.upsertUserInDb(user);
       logger.info({ event: 'auth.register', created, user: maskEmail(cleanEmail) }, 'Reader profile synced');
 
       // Registration is not marketing consent: readers opt in through the reading-updates preference.
@@ -1009,6 +1069,13 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     }
   });
 
+  app.get('/api/account/export', async (req, res, next) => {
+    const { email } = req.bookatlasIdentity!;
+    try { await Promise.all([loadUser(email), loadSubscriber(email)]); next(); } catch (err) {
+      logger.error({ err, event: 'account.export_failed' }, 'Account export failed');
+      res.status(503).json({ error: 'Your data could not be exported right now. Please try again.' });
+    }
+  });
   mountAccountRoutes(app, {
     innerAtlas: async (userId: string) => ({ progress: await exportInnerAtlas(userId), plus: await exportPlus(userId), plusUnlimited: await exportMembership(userId) }),
     profile: email => registeredUsers.find(u => u.email === email) ?? null,
@@ -2033,7 +2100,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   });
 
   // 13. Public / User 1-Click Unsubscribe Action & Opt-Out
-  app.post('/api/subscribers/unsubscribe', (req, res) => {
+  app.post('/api/subscribers/unsubscribe', async (req, res) => {
     try {
       const { email, token, reason = 'Reader preference', resubscribe = false } = req.body;
       if (!email || typeof email !== 'string' || !email.includes('@')) {
@@ -2067,7 +2134,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       if (resubscribe) {
         sub.status = 'subscribed';
         sub.unsubscribedAt = undefined;
-        void db.upsertSubscriberInDb(sub);
+        if (!(await db.upsertSubscriberInDb(sub))) { notSaved(res); return; }
         addLog('marketing_blast', `Reader Resubscribed: ${maskEmail(cleanEmail)}`, 'User re-activated email newsletter notifications.', 'Subscription Center');
         res.json({
           success: true,
@@ -2079,7 +2146,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
       } else {
         sub.status = 'unsubscribed';
         sub.unsubscribedAt = Date.now();
-        void db.upsertSubscriberInDb(sub);
+        if (!(await db.upsertSubscriberInDb(sub))) { notSaved(res); return; }
         addLog('marketing_blast', `1-Click Unsubscribe Processed: ${maskEmail(cleanEmail)}`, `Reason: ${reason}. Contact removed from future active dispatches.`, 'Unsubscribe Center');
         
         res.json({
@@ -3082,14 +3149,16 @@ Return a valid JSON object:
 
   // 1. AI Matchmaker & Book Discovery Endpoint
   app.post('/api/ai/matchmaker', async (req, res) => {
+    let candidates: any[] = Array.isArray(req.body?.candidateBooks) ? req.body.candidateBooks : [];
     try {
-      const { userPrompt, candidateBooks, userPreferences } = req.body;
+      const { userPrompt, userPreferences } = req.body;
+      if (!candidates.length) candidates = (await catalog.search({ limit: 100 })).books;
 
       const prompt = `You are the chief literary curator at BooksAtlas (by Atlantean Globals Services, Netherlands).
 A reader has requested: "${userPrompt}"
 Reader profile preferences: ${JSON.stringify(userPreferences || {})}
 Here is the available catalog candidate dataset:
-${JSON.stringify((candidateBooks || liveCatalog).map((b: any) => ({
+${JSON.stringify(candidates.map((b: any) => ({
   id: b.id,
   title: b.title,
   author: b.author,
@@ -3123,7 +3192,7 @@ Return ONLY a valid JSON array matching this exact format:
         res.json({
           success: true,
           source: 'local_heuristic',
-          recommendations: generateHeuristicMatches(userPrompt, candidateBooks || liveCatalog),
+          recommendations: generateHeuristicMatches(userPrompt, candidates),
         });
         return;
       }
@@ -3143,7 +3212,7 @@ Return ONLY a valid JSON array matching this exact format:
       res.status(200).json({
         success: true,
         source: 'fallback',
-        recommendations: generateHeuristicMatches(req.body.userPrompt || '', req.body.candidateBooks || liveCatalog),
+        recommendations: generateHeuristicMatches(req.body?.userPrompt || '', candidates),
       });
     }
   });
@@ -3211,6 +3280,7 @@ Current Context: "${context || ''}"`;
       language: typeof body.known.language === 'string' ? body.known.language.slice(0, 40) : undefined,
     } : undefined;
     const input = { excerpt, headings, known };
+    await knowCategories();
     const categories = [...GENRES.filter((g: string) => g !== 'All Genres'), ...customCategories];
     const { system, user } = metadataPrompt(input, categories);
     // Bounded and rate-shared: when the AI is busy, slow or down, the book's own details answer at once.

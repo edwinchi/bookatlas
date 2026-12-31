@@ -4,7 +4,8 @@ import { logger } from '../../lib/logger.js';
 import { CatalogError, type CatalogStore } from './store.js';
 import { feedToBooks } from './feeds.js';
 import { bundleProduct, bundleViews } from '../narration/bundles.js';
-import { isBundleId } from '@workspace/bookatlas-catalog';
+import { AUDIO_BUNDLES, isBundleId } from '@workspace/bookatlas-catalog';
+import type { Book } from '@workspace/bookatlas-catalog/types';
 
 /**
  * Public catalogue answers are the same for everyone, so Vercel's edge caches them. A copy is fresh for `seconds`;
@@ -60,8 +61,11 @@ export function mountCatalog(app: Express, catalog: CatalogStore, knownCategorie
   }));
 
   app.get('/api/catalog/bundles', guarded(async (_req, res) => {
+    // One read of the list views (2026-12-31): the full books, chapters included, were 100 times what this shows.
+    const cards = new Map((await catalog.getMany([...new Set(AUDIO_BUNDLES.flatMap((b) => b.books.map((x) => x.id)))])).map((c) => [c.id, c as Book]));
+    const bundles = await bundleViews(async (id) => cards.get(id));
     edgeCache(res, 120);
-    res.json({ bundles: await bundleViews((b) => catalog.get(b)) });
+    res.json({ bundles });
   }));
 
   app.get('/api/catalog/facets', guarded(async (_req, res) => {

@@ -16,8 +16,10 @@ async function itemsOf(bundle: AudioBundle, findBook: FindBook) {
 /** The bundle as a cart line, or null until every book in it is narrated and on sale. Prices come from the server. */
 export async function bundleProduct(id: string, findBook: FindBook): Promise<Book | null> {
   const bundle = bundleById(id);
-  if (!bundle) return null;
-  const items = await itemsOf(bundle, findBook);
+  return bundle ? productOf(bundle, await itemsOf(bundle, findBook)) : null;
+}
+
+function productOf(bundle: AudioBundle, items: Awaited<ReturnType<typeof itemsOf>>): Book | null {
   if (!items.every((i) => audioForSale(i.book))) return null;
   const separately = Math.round(items.reduce((sum, i) => sum + (i.book!.audioPrice ?? 0), 0) * 100) / 100;
   const first = items[0]!.book!;
@@ -35,7 +37,7 @@ export async function bundleProduct(id: string, findBook: FindBook): Promise<Boo
 export async function bundleViews(findBook: FindBook) {
   return Promise.all(AUDIO_BUNDLES.map(async (bundle) => {
     const items = await itemsOf(bundle, findBook);
-    const product = await bundleProduct(bundle.id, findBook);
+    const product = productOf(bundle, items);
     return {
       id: bundle.id, title: bundle.title, tagline: bundle.tagline, about: bundle.about, price: bundle.price,
       ready: items.filter((i) => audioForSale(i.book)).length, total: items.length,

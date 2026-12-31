@@ -1,6 +1,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withTimeout } from './supabaseClient';
+import { withOneRetry, withTimeout } from './supabaseClient';
+
+/** Answers in order; an Error is thrown. Counts the calls. */
+const answering = (...answers: (number | Error)[]) => {
+  const f = (async () => { f.calls++; const a = answers.shift()!; if (typeof a !== 'number') throw a; return new Response('[]', { status: a }); }) as unknown as typeof fetch & { calls: number };
+  f.calls = 0;
+  return f;
+};
+
+test('a read that ran into the time limit is not repeated: no visitor waits for four limits', async () => {
+  const f = answering(new DOMException('timeout', 'TimeoutError'), 200);
+  await assert.rejects(withOneRetry(f, 1)('https://db/rest/v1/x'), (err: Error) => err.name === 'TimeoutError');
+  assert.equal(f.calls, 1);
+});
+
+test('a dropped connection or a refused read is tried once more; a write never is', async () => {
+  const dropped = answering(new TypeError('fetch failed'), 200);
+  assert.equal((await withOneRetry(dropped, 1)('https://db/rest/v1/x')).status, 200);
+  const refused = answering(503, 503, 200);
+  assert.equal((await withOneRetry(refused, 1)('https://db/rest/v1/x')).status, 503);
+  assert.equal(refused.calls, 2);
+  const write = answering(new TypeError('fetch failed'), 200);
+  await assert.rejects(withOneRetry(write, 1)('https://db/rest/v1/x', { method: 'POST' }), TypeError);
+  assert.equal(write.calls, 1);
+});
 
 /** A database that never answers, unless the request is cancelled (the outage of 2026-12-28). */
 const hanging = (async (_u: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {

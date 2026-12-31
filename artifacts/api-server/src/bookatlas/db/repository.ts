@@ -5,7 +5,9 @@ import type { Book } from '@workspace/bookatlas-catalog/types';
 import type { ServerSubscriber, ServerCampaign } from '../server.js';
 import { bookRow } from '../catalog/store.js';
 
-// Every function here is safe to call fire-and-forget (`void repo.fn(...)`):
+// The readers (hydrate…, readUser, readSubscriber) throw when the database fails, so "could not read" is never taken
+// for "nothing there" (2026-12-31).
+// Every write here is safe to call fire-and-forget (`void repo.fn(...)`):
 // each one swallows its own errors and logs them, so a Supabase outage or
 // misconfiguration never breaks the in-memory-backed API response that
 // already went out to the client. In-memory stays the source of truth for
@@ -34,27 +36,21 @@ type RegisteredUser = {
 
 export async function hydrateBooksFromDb(): Promise<Book[] | null> {
   if (!supabase) return null;
-  try {
-    // The admin studio keeps the most recent titles in memory; the storefront queries the catalogue (TASK-0005).
-    const { data, error } = await supabase.from('books').select('data').order('updated_at', { ascending: false }).limit(HYDRATE_BOOKS);
-    if (error) throw error;
-    booksRead = true;
-    booksComplete = (data?.length ?? 0) < HYDRATE_BOOKS;
-    if (!data || data.length === 0) return null;
-    return data.map((row: any) => row.data as Book);
-  } catch (err) {
-    logger.error({ err }, '[db] hydrateBooksFromDb failed');
-    return null;
-  }
+  // The admin studio keeps the most recent titles in memory; the storefront queries the catalogue (TASK-0005).
+  const { data, error } = await supabase.from('books').select('data').order('updated_at', { ascending: false }).limit(HYDRATE_BOOKS);
+  if (error) throw error;
+  booksRead = true;
+  booksComplete = (data?.length ?? 0) < HYDRATE_BOOKS;
+  if (!data || data.length === 0) return null;
+  return data.map((row: any) => row.data as Book);
 }
 
 export async function seedBooksInDb(books: Book[]): Promise<void> {
   if (!supabase || books.length === 0) return;
   try {
     for (const group of chunk(books, CHUNK_SIZE)) {
-      const { error } = await supabase.from('books').upsert(
-        group.map((b) => ({ id: b.id, title: b.title, author: b.author, primary_genre: b.primaryGenre, price: b.price, data: b }))
-      );
+      // The full row: without its list view and columns a book is missing from the shop's search (found 2026-12-31).
+      const { error } = await supabase.from('books').upsert(group.map(bookRow));
       if (error) throw error;
     }
   } catch (err) {
@@ -114,15 +110,10 @@ export async function replaceAllBooksInDb(books: Book[]): Promise<void> {
 
 export async function hydrateCategoriesFromDb(): Promise<string[] | null> {
   if (!supabase) return null;
-  try {
-    const { data, error } = await supabase.from('categories').select('name');
-    if (error) throw error;
-    if (!data || data.length === 0) return null;
-    return data.map((row: any) => row.name as string);
-  } catch (err) {
-    logger.error({ err }, '[db] hydrateCategoriesFromDb failed');
-    return null;
-  }
+  const { data, error } = await supabase.from('categories').select('name');
+  if (error) throw error;
+  if (!data || data.length === 0) return null;
+  return data.map((row: any) => row.name as string);
 }
 
 export async function seedCategoriesInDb(names: string[]): Promise<void> {
@@ -159,29 +150,25 @@ export async function removeCategoryFromDb(name: string): Promise<void> {
 
 export async function hydrateUsersFromDb(): Promise<RegisteredUser[] | null> {
   if (!supabase) return null;
-  try {
-    // In pages, in a fixed order: the database answers at most 1000 rows per request, so a single read silently
-    // dropped every user after the first 1000 (2026-12-29).
-    const data: any[] = [];
-    for (let from = 0; ; from += PAGE) {
-      const page = await supabase.from('registered_users').select('*').order('email', { ascending: true }).range(from, from + PAGE - 1);
-      if (page.error) throw page.error;
-      data.push(...(page.data ?? []));
-      if (!page.data || page.data.length < PAGE) break;
-    }
-    if (data.length === 0) return null;
-    return data.map((row: any) => ({
-      email: row.email,
-      name: row.name ?? undefined,
-      registeredAt: Number(row.registered_at),
-      lastActive: Number(row.last_active),
-      readingStreak: row.reading_streak,
-      booksRead: row.books_read,
-    }));
-  } catch (err) {
-    logger.error({ err }, '[db] hydrateUsersFromDb failed');
-    return null;
+  // In pages, in a fixed order: the database answers at most 1000 rows per request, so a single read silently
+  // dropped every user after the first 1000 (2026-12-29).
+  const data: any[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const page = await supabase.from('registered_users').select('*').order('email', { ascending: true }).range(from, from + PAGE - 1);
+    if (page.error) throw page.error;
+    data.push(...(page.data ?? []));
+    if (!page.data || page.data.length < PAGE) break;
   }
+  if (data.length === 0) return null;
+  return data.map(fromUserRow);
+}
+
+/** One profile by its key; null when there is none. */
+export async function readUser(email: string): Promise<RegisteredUser | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('registered_users').select('*').eq('email', email).maybeSingle();
+  if (error) throw error;
+  return data ? fromUserRow(data) : null;
 }
 
 export async function seedUsersInDb(users: RegisteredUser[]): Promise<void> {
@@ -202,6 +189,17 @@ export async function upsertUserInDb(user: RegisteredUser): Promise<void> {
   } catch (err) {
     logger.error({ err }, '[db] upsertUserInDb failed');
   }
+}
+
+function fromUserRow(row: any): RegisteredUser {
+  return {
+    email: row.email,
+    name: row.name ?? undefined,
+    registeredAt: Number(row.registered_at),
+    lastActive: Number(row.last_active),
+    readingStreak: row.reading_streak,
+    booksRead: row.books_read,
+  };
 }
 
 function toUserRow(u: RegisteredUser) {
@@ -265,37 +263,43 @@ function fromSubscriberRow(row: any): ServerSubscriber {
 
 export async function hydrateSubscribersFromDb(): Promise<Map<string, ServerSubscriber> | null> {
   if (!supabase) return null;
-  try {
-    const map = new Map<string, ServerSubscriber>();
-    const pageSize = 1000;
-    let from = 0;
-    for (;;) {
-      // A fixed order keeps the pages from skipping or repeating rows (2026-12-29).
-      const { data, error } = await supabase.from('subscribers').select('*').order('email', { ascending: true }).range(from, from + pageSize - 1);
-      if (error) throw error;
-      if (!data || data.length === 0) break;
-      for (const row of data) map.set(row.email, fromSubscriberRow(row));
-      if (data.length < pageSize) break;
-      from += pageSize;
-    }
-    return map.size > 0 ? map : null;
-  } catch (err) {
-    logger.error({ err }, '[db] hydrateSubscribersFromDb failed');
-    return null;
+  const map = new Map<string, ServerSubscriber>();
+  const pageSize = 1000;
+  let from = 0;
+  for (;;) {
+    // A fixed order keeps the pages from skipping or repeating rows (2026-12-29).
+    const { data, error } = await supabase.from('subscribers').select('*').order('email', { ascending: true }).range(from, from + pageSize - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    for (const row of data) map.set(row.email, fromSubscriberRow(row));
+    if (data.length < pageSize) break;
+    from += pageSize;
   }
+  return map.size > 0 ? map : null;
+}
+
+/** One subscriber by its key; null when there is none. */
+export async function readSubscriber(email: string): Promise<ServerSubscriber | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('subscribers').select('*').eq('email', email).maybeSingle();
+  if (error) throw error;
+  return data ? fromSubscriberRow(data) : null;
 }
 
 export async function seedSubscribersInDb(subs: ServerSubscriber[]): Promise<void> {
   return bulkUpsertSubscribersInDb(subs);
 }
 
-export async function upsertSubscriberInDb(sub: ServerSubscriber): Promise<void> {
-  if (!supabase) return;
+/** False when the record could not be saved. */
+export async function upsertSubscriberInDb(sub: ServerSubscriber): Promise<boolean> {
+  if (!supabase) return true;
   try {
     const { error } = await supabase.from('subscribers').upsert(toSubscriberRow(sub));
     if (error) throw error;
+    return true;
   } catch (err) {
     logger.error({ err }, '[db] upsertSubscriberInDb failed');
+    return false;
   }
 }
 
@@ -337,15 +341,10 @@ export async function bulkDeleteSubscribersFromDb(emails: string[]): Promise<voi
 
 export async function hydrateCampaignsFromDb(): Promise<ServerCampaign[] | null> {
   if (!supabase) return null;
-  try {
-    const { data, error } = await supabase.from('campaigns').select('data').order('sent_at', { ascending: false });
-    if (error) throw error;
-    if (!data || data.length === 0) return null;
-    return data.map((row: any) => row.data as ServerCampaign);
-  } catch (err) {
-    logger.error({ err }, '[db] hydrateCampaignsFromDb failed');
-    return null;
-  }
+  const { data, error } = await supabase.from('campaigns').select('data').order('sent_at', { ascending: false });
+  if (error) throw error;
+  if (!data || data.length === 0) return null;
+  return data.map((row: any) => row.data as ServerCampaign);
 }
 
 export async function seedCampaignsInDb(campaigns: ServerCampaign[]): Promise<void> {

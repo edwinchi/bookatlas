@@ -13,7 +13,7 @@
 
 - `lib/bookatlas-catalog/src/data/schoolBooks.ts` holds the list, generated from the official list (`minesec_2024_2025_books.csv`). A title set in several classes is one entry, and the description states the class, subject, publisher and official price as on the list.
 - New genres: School Set Books (literature) and School Textbooks (every other subject). There's a homepage shelf, "School books: MINESEC official list", and the recommended reading shelf leaves these books out (`genresNone`, matched in memory and in Postgres).
-- `elsewhere.website` and `websiteLabel` hold the author's or publisher's page ("Get it from …"). Until a link is added, the page says the book is available from the publisher and from bookshops. A changed link in the code updates the stored book at start-up (the existing correction step).
+- `elsewhere.website` and `websiteLabel` hold the author's or publisher's page ("Get it from …"). Until a link is added, the page says the book is available from the publisher and from bookshops. A changed link in the code updates the stored book with the next catalogue check (TASK-0022).
 - Until the publisher's cover is added, a plain BooksAtlas card (`/covers/cover-to-follow.svg`) is shown. It is not an imitation of the real cover.
 - Tests: `catalog/schoolBooks.test.ts`.
 

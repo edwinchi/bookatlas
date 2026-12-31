@@ -51,6 +51,10 @@ const admin = (req: Request) => {
 /** The longest wait for a per-minute quota inside one call (Vercel stops the function at 60 s). */
 const KICK_WAIT_MAX_MS = 45_000;
 
+/** The shop's own daily check (coming-soon titles, recommended books, Plus titles); server.ts sets it. */
+let dailyShopCheck: () => Promise<void> = async () => undefined;
+export const setDailyShopCheck = (check: () => Promise<void>) => { dailyShopCheck = check; };
+
 export function mountNarration(app: Express, findBook: (id: string) => Promise<Book | null | undefined>, appUrl: string) {
   const json = express.json({ limit: '16kb' });
   setReadyEmailUrl(appUrl);
@@ -168,6 +172,7 @@ export function mountNarration(app: Express, findBook: (id: string) => Promise<B
     waitUntil(catchUpFinished().then(() => undefined).catch((err) => logger.warn({ err, event: 'narration.catch_up_failed' }, 'Finished narrations could not be checked')));
     // The first of the two daily steps that keep the official study sources current (TASK-0034; the other: reader/routes.ts).
     waitUntil(runStudyChecks().catch((err) => logger.error({ err, event: 'study.check_failed' }, 'Official study sources could not be checked')));
+    waitUntil(dailyShopCheck().catch((err) => logger.error({ err, event: 'shop.daily_check_failed' }, 'The daily shop check failed')));
     logger.info({ event: 'narration.cron', resumed: due.length }, 'Narration schedule ran');
     res.json({ resumed: due.length });
   }));

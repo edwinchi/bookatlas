@@ -27,3 +27,27 @@ Each narration keeps one entry per part in a single `segments` list: 1933 entrie
 ## Tests
 - **New:** `narration/lightReads.test.ts` checks that lists and status checks carry no part list, and that the narrator list still knows the voice.
 - **Full suite:** 386 tests pass and the typecheck is clean.
+
+# Second round (2026-12-31): the hourly stalls
+
+Owner request ("fix database"), after the exam list failed for 39 seconds while the database did not answer. The logs of 30 and 31 December showed timeouts in most hours.
+
+## Why
+- **Every new server instance read the whole shop.** All 320 books with their sample chapters (6.7 MB; without chapters 0.3 MB), users, subscribers and campaigns, before answering anything, even one cover picture. In the minute before most stalls, 14 to 54 instances started at once: up to about 360 MB asked of the database.
+- **Timed-out reads were repeated.** The Supabase library repeats a failed read three times by default. With the 8-second limit a visitor waited up to 39 seconds and a struggling database got four times the work.
+
+What starts those bursts every hour is not known; it looks like one visitor opening the whole homepage.
+
+## Changes
+- **Nothing is read at start-up.** `server.ts` loads the shop's lists (`loadShop`) when an administrator opens a page that uses them, once per instance. Pages with their own tables (`OWN_TABLES`) skip it. When it cannot be read, the page says so (503) instead of continuing with the demo books.
+- **A signed-in reader costs one look at their own row** (`readSubscriber`, `readUser`). A profile or opt-out that could not be read is never overwritten; an opt-out that could not be saved says so.
+- **The demo readers and subscribers** exist only on the local stack, never in production.
+- **The catalogue checks** (coming-soon titles, new recommended books, corrected shop links, own titles in Plus) run when an administrator's page loads the shop and in the daily schedule (`/api/internal/narration/cron`, 08:15 UTC). **After adding recommended books in the code, open the Manager Studio once after the deployment** or wait for the next morning.
+- **One second try, only for a dropped connection or a 503** (`withOneRetry`); never after a timeout, never for a write.
+- **Audiobook bundles** are listed from one small read of the books' list views, instead of every full book twice.
+
+## Tests
+`startup.test.ts` runs the real application against a pretend database and counts what it asks for; `db/dbTimeout.test.ts` covers the second try.
+
+## If stalls return
+Look in the Vercel logs for `shop.load_failed` and `TimeoutError`, and count "Supabase persistence enabled" per minute (one per new instance). Next step then: the size of the Supabase database server.

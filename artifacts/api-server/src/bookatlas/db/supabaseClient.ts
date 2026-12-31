@@ -41,6 +41,27 @@ export function withTimeout(base: typeof fetch, ms = DB_TIMEOUT_MS): typeof fetc
 }
 
 /**
+ * A read whose connection dropped, or that the gateway refused for a moment, is sent once more (2026-12-31). A read that
+ * ran into the time limit is not: the database library used to repeat those three times, so a visitor waited 39 seconds
+ * and a struggling database got four times the work. Writes are never repeated here.
+ */
+export function withOneRetry(base: typeof fetch, waitMs = 300): typeof fetch {
+  return async (input, init) => {
+    const method = (init?.method ?? 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') return base(input, init);
+    try {
+      const res = await base(input, init);
+      if (res.status !== 503 && res.status !== 520) return res;
+    } catch (err) {
+      const name = (err as { name?: string } | null)?.name;
+      if (name === 'TimeoutError' || name === 'AbortError' || init?.signal?.aborted) throw err;
+    }
+    await new Promise((r) => setTimeout(r, waitMs));
+    return base(input, init);
+  };
+}
+
+/**
  * Reads every row of a query, page by page (2026-12-29). The database answers at most 1000 rows per request and
  * silently drops the rest, whatever `.limit()` asks for; totals of invoices, payouts or VAT would then undercount.
  * The query must have a stable order (end it with a unique column). `max` stops runaway reads.
@@ -59,7 +80,8 @@ export async function readAllPages<T>(page: (from: number, to: number) => Promis
 export const supabase: SupabaseClient | null = isDbConfigured
   ? createClient(config.url as string, config.key as string, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { fetch: withClockSkewRetry(withTimeout(fetch)) },
+    db: { retry: false },
+    global: { fetch: withClockSkewRetry(withOneRetry(withTimeout(fetch))) },
   })
   : null;
 

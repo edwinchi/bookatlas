@@ -28,8 +28,10 @@ outer.use(await createApp({
   },
 }));
 const server = outer.listen(0);
+// On a busy computer the test can pause longer than Node's 5 seconds; a reused connection was then already closed (ECONNRESET).
+server.keepAliveTimeout = 60_000;
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-after(() => { server.close(); });
+after(() => { server.closeAllConnections(); server.close(); });
 
 // Response bodies are asserted field by field below; the test treats them as untyped JSON.
 const json = async (res: Response): Promise<any> => res.json();

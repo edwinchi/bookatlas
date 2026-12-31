@@ -172,7 +172,7 @@ export function postgresCatalog(db: NonNullable<typeof bookatlasDb>): CatalogSto
       for (let i = 0; i < ids.length; i += 100) groups.push(ids.slice(i, i + 100));
       const results = await Promise.all(groups.map((group) => db.from('books').select(LIST_COLUMNS).in('id', group)));
       if (results.some((r) => r.error)) throw new CatalogError('The books could not be loaded.');
-      return results.flatMap((r) => (r.data as unknown as { card: BookCard }[]).map((row) => row.card));
+      return results.flatMap((r) => (r.data as unknown as { card: BookCard | null }[]).flatMap((row) => row.card ?? []));
     },
     async facets() {
       const { data, error } = await db.rpc('bookatlas_catalog_facets');
