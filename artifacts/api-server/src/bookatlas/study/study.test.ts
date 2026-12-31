@@ -81,6 +81,19 @@ test('questions: ask, answer, best answer, search, and removing takes the answer
   assert.equal((await studyDataOf(ben.id)).posts.length, 0);
 });
 
+test('exam list: a database that fails or hangs never keeps a student waiting', async (t) => {
+  const usual = (await papersOf('havo')).length;
+  const all = t.mock.method(checks, 'all', async () => { throw new Error('[study] TimeoutError'); });
+  forgetPapers();
+  assert.equal((await papersOf('havo')).length, usual, 'failing: the list that comes with the site');
+  forgetPapers(); all.mock.mockImplementation(() => new Promise<never>(() => undefined));
+  const from = Date.now();
+  assert.equal((await papersOf('havo')).length, usual, 'hanging: the same');
+  assert.ok(Date.now() - from < 4_000);
+  const calls = all.mock.callCount(); await papersOf('vwo');
+  assert.equal(all.mock.callCount(), calls, 'and it does not ask again at once');
+});
+
 test('three different people hide something until an administrator decides', async () => {
   const q = await ask(ada, { ...maths, title: 'A question that gets reported' });
   for (const who of [ben, ben, eve]) await reportStudy(who, { kind: 'post', id: q.id, reason: 'spam' });

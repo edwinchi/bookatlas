@@ -17,12 +17,19 @@ export interface CheckRow {
 export const checks = studyTable<CheckRow>('study_checks', ['id']);
 export const paperRowId = (year: string | number, level: string, key: string) => `paper:${year}:${level}:${key}`;
 
-/** Every known subject page and year: the seed, with newer copies from the automatic check over it. */
-export async function knownPages(): Promise<Map<string, { level: string; key: string; year: number; name: string; docs: FoundDoc[]; row: CheckRow | null; seen: string | null }>> {
-  const pages: Awaited<ReturnType<typeof knownPages>> = new Map();
+type Pages = Map<string, { level: string; key: string; year: number; name: string; docs: FoundDoc[]; row: CheckRow | null; seen: string | null }>;
+/** The list that comes with the site. */
+function seedPages(): Pages {
+  const pages: Pages = new Map();
   for (const [level, subjects] of Object.entries(PAPERS)) for (const [key, [name, years]] of Object.entries(subjects)) for (const [year, packed] of Object.entries(years)) {
     pages.set(paperRowId(year, level, key), { level, key, year: Number(year), name, docs: seedDocs(level, year, packed), row: null, seen: PAPERS_SEEN });
   }
+  return pages;
+}
+
+/** Every known subject page and year: the seed, with newer copies from the automatic check over it. */
+export async function knownPages(): Promise<Pages> {
+  const pages = seedPages();
   for (const row of await orNothing(checks.all({ kind: 'paper' }), [])) {
     const [, year, level, key] = row.id.split(':') as [string, string, string, string];
     const known = pages.get(row.id);
@@ -33,11 +40,18 @@ export async function knownPages(): Promise<Map<string, { level: string; key: st
 
 let index: { at: number; levels: Map<string, PaperSubject[]>; ids: Set<string> } | null = null;
 export const forgetPapers = () => { index = null; };
+const KEEP = 10 * 60_000, SOON = 60_000;
+/** A student never waits for a slow database: after this the last list, or the one that comes with the site, is used. */
+export const INDEX_WAIT_MS = 1_500;
 async function paperIndex() {
-  if (index && Date.now() - index.at < 10 * 60_000) return index;
+  if (index && Date.now() - index.at < KEEP) return index;
   const levels = new Map<string, Map<string, PaperSubject>>(), ids = new Set<string>();
-  const pages = await knownPages().catch((err) => { if (index) return null; throw err; });
-  if (!pages) return index!;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fresh = await Promise.race([knownPages(), new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('the database is slow')), INDEX_WAIT_MS); })])
+    .catch((err) => { logger.warn({ err, event: 'study.index_from_seed' }, 'The exam list came from the site itself'); return null; }).finally(() => clearTimeout(timer));
+  const at = fresh ? Date.now() : Date.now() - KEEP + SOON; // looks again in a minute
+  if (!fresh && index) { index.at = at; return index; }
+  const pages = fresh ?? seedPages();
   for (const p of pages.values()) {
     if (!p.docs.length) continue;
     const subjects = levels.get(p.level) ?? levels.set(p.level, new Map()).get(p.level)!;
@@ -45,7 +59,7 @@ async function paperIndex() {
     subject.years[p.year] = p.docs;
     for (const d of p.docs) ids.add(d.id);
   }
-  index = { at: Date.now(), ids, levels: new Map([...levels].map(([l, s]) => [l, [...s.values()].sort(byName)])) };
+  index = { at, ids, levels: new Map([...levels].map(([l, s]) => [l, [...s.values()].sort(byName)])) };
   return index;
 }
 
