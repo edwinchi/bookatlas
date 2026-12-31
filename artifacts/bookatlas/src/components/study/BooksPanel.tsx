@@ -2,19 +2,22 @@ import React from 'react';
 import { Link } from 'wouter';
 import { useT } from '../../i18n';
 import type { Book } from '../../types';
+import { DutchBooks } from './DutchBooks';
 import { Heading, Loading, Problem, field, Labelled, quiet, type PanelProps } from './parts';
 import { BOOK_SHELVES } from './studyData';
 
 /** Study books from the shop, per country. */
 export function BooksPanel({ place }: Pick<PanelProps, 'place'>) {
   const { t } = useT();
+  const dutch = place.country === 'nl' && place.level !== 'mbo' && place.level !== 'nl-higher'; // no list for those two yet
   const [typed, setTyped] = React.useState('');
   const [q, setQ] = React.useState('');
   React.useEffect(() => { const timer = setTimeout(() => setQ(typed.trim()), 400); return () => clearTimeout(timer); }, [typed]);
   return (
     <div>
-      <Heading title={t('Study books')}>{t('Read them in your browser with the Reading Companion, quizzes and flashcards. Free classics are free for registered members.')}</Heading>
+      <Heading title={t('Study books')}>{dutch ? t('First the study books for your level, with where to get them. Below them, books you can read here with the Reading Companion, quizzes and flashcards.') : t('Read them in your browser with the Reading Companion, quizzes and flashcards. Free classics are free for registered members.')}</Heading>
       <div className="mb-6 max-w-md"><Labelled label={t('Search by title, author or subject')}><input type="search" maxLength={80} value={typed} onChange={(e) => setTyped(e.target.value)} className={field} /></Labelled></div>
+      {dutch && <DutchBooks key={place.level} place={place} q={q} />}
       <div className="space-y-8">{BOOK_SHELVES[place.country].map((s) => <Shelf key={`${place.country}-${s.genre}`} genre={s.genre} title={t(s.title)} q={q} />)}</div>
     </div>
   );

@@ -34,6 +34,8 @@ export const isStudyLevel = (country: unknown, level: unknown): boolean =>
 
 /** The invite reward (referral), shown on the page exactly as the server applies it. */
 export const INVITE = { days: 7, friendsAYear: 12, studyDays: 3, studyMinutes: 30, newAccountDays: 14 } as const;
+/** Share files, invite friends and get a month of Plus Unlimited: once per person. A file counts when it is placed, a friend when they have really studied. */
+export const SHARE_MONTH = { files: 6, friends: 3, days: 30 } as const;
 
 /** Official sites, checked automatically (study/sources.ts). Their short descriptions are in components/study/studyData.ts. */
 export type StudySourceGroup = 'papers' | 'teachers' | 'scholarship' | 'jobs';

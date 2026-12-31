@@ -62,6 +62,20 @@ refused in public questions, answers and shared descriptions. Three reports hide
 - The person who invites sees the friend's first name and initial and whether the reward was earned, never what was read.
 - BooksAtlas sends no invitation emails: people share their own link.
 
+### A free month for sharing (`SHARE_MONTH`)
+
+- Share 6 files or links and invite 3 friends: 30 free days, once per person, on top of the 7 days per friend.
+- A file or link counts when an administrator has placed it; jobs and scholarships do not count. A friend counts when the friend has really studied (the same rule as above).
+- The days are given when the member opens "Invite friends", in the same database step that fills `invites.month_at`, so never twice.
+- The owner runs `migrations-2026-12-31-share-month.sql` first. Without that column the offer stays hidden for members and nothing else changes.
+
+## Dutch study books (`dutchBookList.ts`)
+
+- 137 books: school methods, Binas and the exam books, each with the publisher's page. All links were checked on 2026-12-31.
+- There is no official national list: schools choose. The methods come from table 16 of the evaluation of the Wet Gratis Schoolboeken (2026D15826) and the publishers' own lists.
+- Covers are shown from the publishers' own servers (allowed in the security policy: `vercel.json` and `pageCsp.ts`). Without a cover, or when it does not load, a tile with the title is shown.
+- Every July: a new edition of the exam books, so titles, pages and covers need an update. No list yet for mbo and higher education.
+
 ## Data (owner runs `migrations-2026-12-31-study-together.sql`)
 
 `study_items`, `study_posts`, `study_reports`, `study_checks`, `study_usage` (Study Companion answers a day), `invites`, `referrals`. Files go to the private bucket `bookatlas-study`

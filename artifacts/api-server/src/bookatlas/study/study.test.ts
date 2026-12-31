@@ -1,13 +1,13 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMPANION_FREE, COMPANION_PICTURES, INVITE, STUDY_SOURCES } from '@workspace/bookatlas-catalog/study';
+import { COMPANION_FREE, COMPANION_PICTURES, INVITE, SHARE_MONTH, STUDY_SOURCES } from '@workspace/bookatlas-catalog/study';
 import { accessFor } from '../../auth/policy.js';
 import { recordSession } from '../reader/service.js';
 import { isMember, resetMemberships, setGiftDays } from '../plus/unlimited.js';
 import { companion, usage } from './companion.js';
 import { areasOn, docsFrom, paperKind, paperUrl, readPaperPage, subjectsOn } from './examenblad.js';
 import { claimInvite, eraseInvites, freeDaysUntil, inviteDataOf, inviteView, setAccountAge, startDays } from './invites.js';
-import { REPORTS_TO_HIDE, addItem, attachFile, decide, eraseStudyData, itemFile, listItems, removeItem, reportStudy, reviewQueue, studyDataOf } from './items.js';
+import { REPORTS_TO_HIDE, addItem, attachFile, decide, eraseStudyData, itemFile, items, listItems, removeItem, reportStudy, reviewQueue, studyDataOf, type ItemRow } from './items.js';
 import { PART_BYTES, checks, forgetPapers, paperPart, papersOf, setPaperFetch } from './papers.js';
 import { answer, ask, listQuestions, markBest, questionPage, removePost } from './questions.js';
 import { checkReport, runStudyChecks, sourceState } from './sources.js';
@@ -131,6 +131,26 @@ test('invites: both get free days when the friend has studied, once, and only fo
   assert.equal((await inviteDataOf(ada.id))!.friendsJoined, 1);
   await eraseInvites(ada.id); await eraseInvites(ben.id);
   assert.deepEqual([await inviteDataOf(ada.id), await inviteDataOf(ben.id)], [null, null]);
+});
+
+test('a free month for sharing files and inviting friends: only placed files and friends who studied count, and only once', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-04T10:00:00Z') });
+  const { code, goal } = await inviteView(kim);
+  assert.deepEqual(goal, { files: 0, friends: 0, done: false });
+  const share = (n: number, over: Partial<ItemRow> = {}) => items.add({ id: `share-${n}`, user_id: kim.id, display_name: 'Kim', kind: 'notes', country: 'nl', level: 'havo', subject: 'biology', year: null, title: 'Notes', description: '', url: 'https://example.org/', file_name: null, rights: 'own', closes_on: null, status: 'published', review_note: null, created_at: new Date().toISOString(), reviewed_at: null, ...over });
+  for (let n = 1; n < SHARE_MONTH.files; n += 1) await share(n);
+  await share(90, { status: 'pending' }); await share(91, { kind: 'vacancy' }); await share(92, { user_id: eve.id });
+  const friends = Array.from({ length: SHARE_MONTH.friends }, (_, i) => person(`pal${i}`));
+  for (const f of friends) await claimInvite(f, code);
+  assert.deepEqual((await inviteView(kim)).goal, { files: SHARE_MONTH.files - 1, friends: 0, done: false }, 'joining alone is not enough');
+  for (let d = 0; d < INVITE.studyDays; d += 1) { for (const f of friends) await read(f, 0, INVITE.studyMinutes / INVITE.studyDays); t.mock.timers.tick(86_400_000); }
+  const before = await inviteView(kim);
+  assert.deepEqual([before.goal, before.balance], [{ files: SHARE_MONTH.files - 1, friends: SHARE_MONTH.friends, done: false }, INVITE.days * SHARE_MONTH.friends]);
+  await share(SHARE_MONTH.files);
+  await Promise.all([inviteView(kim), inviteView(kim)]);
+  const after = await inviteView(kim);
+  assert.deepEqual([after.goal!.done, after.balance], [true, INVITE.days * SHARE_MONTH.friends + SHARE_MONTH.days]);
+  assert.ok((await inviteDataOf(kim.id))!.freeMonthGivenAt);
 });
 
 test('invites: after the yearly limit the friend still gets the days, the person who invites does not', async (t) => {

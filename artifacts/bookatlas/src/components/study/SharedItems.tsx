@@ -1,6 +1,6 @@
 import React from 'react';
-import { BookOpenCheck, Download, ExternalLink, Plus, Trash2 } from 'lucide-react';
-import { MAX_STUDY_FILE, STUDY_RIGHTS, type StudyKind, type StudyLevel, type StudyRights, type StudySubject } from '@workspace/bookatlas-catalog/study';
+import { BookOpenCheck, Download, ExternalLink, Gift, Plus, Trash2 } from 'lucide-react';
+import { MAX_STUDY_FILE, SHARE_MONTH, STUDY_RIGHTS, type StudyKind, type StudyLevel, type StudyRights, type StudySubject } from '@workspace/bookatlas-catalog/study';
 import { useT } from '../../i18n';
 import { CheckBox, SelectBox } from '../ui/select-box';
 import { useConfirm } from '../ui/confirm';
@@ -72,6 +72,7 @@ export function SharedItems({ api, place, setPlace, kinds, section, onRead }: { 
       {sharing
         ? <ShareForm api={api} place={place} setPlace={setPlace} kinds={kinds} onDone={(ok) => { setSharing(false); if (ok) { setSent(true); setRound((n) => n + 1); } }} />
         : <button type="button" onClick={() => { setSent(false); if (account) setSharing(true); else signIn(); }} className={`${quiet} mt-4`}><Plus className="h-4 w-4" aria-hidden />{wide ? t('Share a job or scholarship') : t('Share a file or link')}</button>}
+      {!wide && <p className="mt-3 flex items-start gap-2 text-sm text-slate-700"><Gift className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden /><a href="#invite" className="font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-600">{t('Share {files} files, invite {friends} friends and get a month of free access', { files: SHARE_MONTH.files, friends: SHARE_MONTH.friends })}</a></p>}
     </div>
   );
 }

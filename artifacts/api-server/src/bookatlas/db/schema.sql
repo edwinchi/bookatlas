@@ -711,6 +711,8 @@ create table if not exists public.bookatlas_invites (
   days_balance integer not null default 0 check (days_balance between 0 and 3650),
   days_earned integer not null default 0 check (days_earned between 0 and 3650),
   plus_until timestamptz,
+  -- When the free month for sharing files and inviting friends was given.
+  month_at timestamptz,
   created_at timestamptz not null default now()
 );
 create table if not exists public.bookatlas_referrals (

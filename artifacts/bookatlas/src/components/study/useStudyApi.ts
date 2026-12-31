@@ -11,7 +11,7 @@ export interface StudyItem {
 export interface StudyQuestion { id: string; name: string; title: string; body: string; date: string; mine: boolean; canDelete: boolean; country: string; level: string; subject: string; solved: boolean; answers: number }
 export interface StudyAnswer { id: string; name: string; body: string; date: string; mine: boolean; canDelete: boolean; best: boolean }
 export interface QuestionPage extends StudyQuestion { hidden: boolean; list: StudyAnswer[] }
-export interface InviteView { code: string; balance: number; earned: number; plusUntil: string | null; subscribed: boolean; friends: { name: string; joinedAt: string; rewarded: boolean }[]; joined: { rewarded: boolean; days: number; minutes: number } | null }
+export interface InviteView { goal: { files: number; friends: number; done: boolean } | null; code: string; balance: number; earned: number; plusUntil: string | null; subscribed: boolean; friends: { name: string; joinedAt: string; rewarded: boolean }[]; joined: { rewarded: boolean; days: number; minutes: number } | null }
 export interface CheckReport { checked: number; failed: number; last: string | null; failing: { id: string; http: number | null; fails: number; checkedAt: string | null }[] }
 export interface ReviewQueue { pending: StudyItem[]; reported: { kind: 'item' | 'post'; id: string; title: string; text: string; url: string | null; file: string | null; name: string; hidden: boolean; reasons: StudyReportReason[] }[]; checks: CheckReport }
 export interface NewItem { kind: StudyKind; country: string; level: string; subject: string; year: string; title: string; description: string; url: string; rights: StudyRights; confirmed: boolean; closesOn: string; withFile: boolean }

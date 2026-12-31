@@ -1,6 +1,6 @@
 import React from 'react';
-import { Check, Copy, Gift, Share2 } from 'lucide-react';
-import { INVITE } from '@workspace/bookatlas-catalog/study';
+import { CalendarHeart, Check, Copy, Gift, Share2 } from 'lucide-react';
+import { INVITE, SHARE_MONTH } from '@workspace/bookatlas-catalog/study';
 import { useAccount } from '../../auth/AuthContext';
 import { useT } from '../../i18n';
 import { Heading, Labelled, Loading, Problem, SignInBox, card, field, message, primary, quiet, useStudySignIn, type PanelProps } from './parts';
@@ -35,7 +35,7 @@ export function InvitePanel({ api }: Pick<PanelProps, 'api'>) {
       </ol>
     </>
   );
-  if (!account) return <div>{intro}{code && <p className="mb-3 text-sm font-semibold text-emerald-800">{t('You are invited with code {code}.', { code })}</p>}<SignInBox section="invite">{code ? t('Create a free account to use your invite.') : t('Sign in or create a free account to get your own link.')}</SignInBox></div>;
+  if (!account) return <div>{intro}{code && <p className="mb-3 text-sm font-semibold text-emerald-800">{t('You are invited with code {code}.', { code })}</p>}<p className="mb-3 flex items-start gap-2 text-sm font-semibold text-slate-800"><CalendarHeart className="h-5 w-5 shrink-0 text-amber-700" aria-hidden />{t('Share {files} files, invite {friends} friends and get a month of free access', { files: SHARE_MONTH.files, friends: SHARE_MONTH.friends })}</p><SignInBox section="invite">{code ? t('Create a free account to use your invite.') : t('Sign in or create a free account to get your own link.')}</SignInBox></div>;
   const link = view ? `${window.location.origin}${window.location.pathname}?invite=${view.code}` : '';
   const text = t('Study with me on BooksAtlas: past papers, study groups and books. We both get free days of Plus Unlimited.');
   return (
@@ -45,6 +45,7 @@ export function InvitePanel({ api }: Pick<PanelProps, 'api'>) {
       {note && <p role="status" className="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{note}</p>}
       {!view ? !error && <Loading /> : (
         <div className="grid items-start gap-4 lg:grid-cols-2">
+          {view.goal && <ShareMonth goal={view.goal} />}
           <section className={card}>
             <h3 className="font-bold text-slate-900">{t('Your link')}</h3>
             <p className="mt-2 break-all rounded-xl bg-slate-50 p-3 font-mono text-[13px] text-slate-800">{link}</p>
@@ -82,5 +83,28 @@ export function InvitePanel({ api }: Pick<PanelProps, 'api'>) {
         </div>
       )}
     </div>
+  );
+}
+
+/** How far a member is with the free month. */
+function ShareMonth({ goal }: { goal: NonNullable<InviteView['goal']> }) {
+  const { t } = useT();
+  const bar = (name: string, n: number, of: number) => (
+    <div className="min-w-0 flex-1 basis-56">
+      <p className="flex justify-between gap-2 text-sm font-semibold text-slate-800"><span>{name}</span><span>{t('{n} of {total}', { n, total: of })}</span></p>
+      <div role="progressbar" aria-label={name} aria-valuenow={n} aria-valuemin={0} aria-valuemax={of} className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-amber-100"><div className="h-full rounded-full bg-amber-500" style={{ width: `${(n / of) * 100}%` }} /></div>
+    </div>
+  );
+  return (
+    <section className={`${card} lg:col-span-2`} data-testid="share-month">
+      <h3 className="flex items-center gap-2 font-bold text-slate-900"><CalendarHeart className="h-5 w-5 shrink-0 text-amber-700" aria-hidden />{t('Share {files} files, invite {friends} friends and get a month of free access', { files: SHARE_MONTH.files, friends: SHARE_MONTH.friends })}</h3>
+      {goal.done ? <p className="mt-2 text-sm font-semibold text-emerald-800">{t('Well done! Your free month has been added to your saved days.')}</p> : (
+        <>
+          <div className="mt-3 flex flex-wrap gap-x-8 gap-y-4">{bar(t('Files shared'), goal.files, SHARE_MONTH.files)}{bar(t('Friends invited'), goal.friends, SHARE_MONTH.friends)}</div>
+          <p className="mt-3 text-xs leading-relaxed text-slate-600">{t('A file or link counts once we have checked and placed it. A friend counts after studying or reading on {days} days, {minutes} minutes in all. You can get this month once.', { days: INVITE.studyDays, minutes: INVITE.studyMinutes })}</p>
+          <a href="#papers" className={`${quiet} mt-3`}>{t('Share a file or link')}</a>
+        </>
+      )}
+    </section>
   );
 }

@@ -1,5 +1,5 @@
 import { createHmac, randomInt } from 'node:crypto';
-import { INVITE } from '@workspace/bookatlas-catalog/study';
+import { INVITE, SHARE_MONTH } from '@workspace/bookatlas-catalog/study';
 import type { Identity } from '../../auth/policy.js';
 import { logger } from '../../lib/logger.js';
 import { derivedKey } from '../../lib/serverSecret.js';
@@ -7,6 +7,7 @@ import { bookatlasDb } from '../db/supabaseClient.js';
 import { publicName } from '../reviews/service.js';
 import { sessionsOf } from '../reader/service.js';
 import { forgetMember, membershipOf } from '../plus/unlimited.js';
+import { items } from './items.js';
 import { NOT_YET, StudyError, orNothing, studyTable } from './store.js';
 
 /**
@@ -14,7 +15,7 @@ import { NOT_YET, StudyError, orNothing, studyTable } from './store.js';
  * both get free days of Plus Unlimited. Days are saved until the reader starts them. No money, no cascades, a yearly
  * limit, and the person who invited never sees what a friend reads.
  */
-export interface InviteRow { user_id: string; code: string; days_balance: number; days_earned: number; plus_until: string | null; created_at: string }
+export interface InviteRow { user_id: string; code: string; days_balance: number; days_earned: number; plus_until: string | null; /** When the month for sharing was given; missing until migrations-2026-12-31-share-month.sql has run. */ month_at?: string | null; created_at: string }
 export interface ReferralRow { friend_id: string; inviter_id: string; friend_name: string; /** A code of the friend's address that cannot be read back: one invite per person, also after deleting an account. */ friend_key: string; joined_at: string; rewarded_at: string | null }
 const invites = studyTable<InviteRow>('invites', ['user_id']);
 const referrals = studyTable<ReferralRow>('referrals', ['friend_id']);
@@ -39,7 +40,10 @@ async function rowOf(userId: string): Promise<InviteRow> {
   if (known) return known;
   for (let i = 0; ; i += 1) {
     const code = Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
-    try { return await invites.add({ user_id: userId, code, days_balance: 0, days_earned: 0, plus_until: null, created_at: new Date().toISOString() }); } catch (err) {
+    try {
+      const made = await invites.add({ user_id: userId, code, days_balance: 0, days_earned: 0, plus_until: null, created_at: new Date().toISOString() });
+      return await invites.one({ user_id: userId }) ?? made; // read back: with every column of the table
+    } catch (err) {
       // Two pages opened at once, or a code that exists: look again.
       const again = await invites.one({ user_id: userId });
       if (again) return again;
@@ -84,16 +88,30 @@ async function settle(r: ReferralRow): Promise<ReferralRow> {
 }
 const settled = (r: ReferralRow) => settle(r).catch((err) => { logger.warn({ err, event: 'invite.settle_failed' }, 'An invite could not be checked'); return r; });
 
+/** The month for sharing files and inviting friends: given once, in the same step that marks it as given. */
+async function shareMonth(who: Identity, friends: number) {
+  let row = await rowOf(who.id);
+  if (row.month_at === undefined && bookatlasDb) return { row, goal: null };
+  const files = (await orNothing(items.find({ is: { user_id: who.id, status: 'published' }, limit: 1000 }), [])).filter((i) => i.kind !== 'vacancy' && i.kind !== 'scholarship').length;
+  for (let i = 0; i < 5 && !row.month_at && files >= SHARE_MONTH.files && friends >= SHARE_MONTH.friends; i += 1) {
+    const [won] = await invites.change({ user_id: who.id, days_balance: row.days_balance, days_earned: row.days_earned, ...(row.month_at === null ? { month_at: null } : {}) },
+      { month_at: new Date().toISOString(), days_balance: row.days_balance + SHARE_MONTH.days, days_earned: row.days_earned + SHARE_MONTH.days });
+    if (won) logger.info({ event: 'invite.month_given' }, 'The free month for sharing was given');
+    row = won ?? await rowOf(who.id);
+  }
+  return { row, goal: { files: Math.min(files, SHARE_MONTH.files), friends: Math.min(friends, SHARE_MONTH.friends), done: !!row.month_at } };
+}
+
 export async function inviteView(who: Identity) {
   const [mine, friends] = await Promise.all([referrals.one({ friend_id: who.id }), referrals.find({ is: { inviter_id: who.id }, newest: false, limit: 500 })]);
   const joined = mine ? await settled(mine) : null;
   const still = friends.filter((f) => !f.friend_id.startsWith(GONE));
   const open = still.filter((f) => !f.rewarded_at).slice(-20);
   const after = new Map((await Promise.all(open.map(settled))).map((f) => [f.friend_id, f]));
-  const row = await rowOf(who.id);
+  const { row, goal } = await shareMonth(who, still.filter((f) => (after.get(f.friend_id) ?? f).rewarded_at).length);
   const membership = await membershipOf(who).catch(() => null);
   return {
-    code: row.code, balance: row.days_balance, earned: row.days_earned,
+    goal, code: row.code, balance: row.days_balance, earned: row.days_earned,
     plusUntil: row.plus_until && Date.parse(row.plus_until) > Date.now() ? row.plus_until : null,
     subscribed: membership?.state === 'admin' || (membership?.state === 'active' && !membership.gift),
     friends: still.map((f) => after.get(f.friend_id) ?? f).sort((a, b) => b.joined_at.localeCompare(a.joined_at)).map((f) => ({ name: f.friend_name, joinedAt: f.joined_at, rewarded: !!f.rewarded_at })),
@@ -138,7 +156,7 @@ export async function freeDaysUntil(userId: string): Promise<string | null> {
 
 export async function inviteDataOf(userId: string) {
   const [row, joined, friends] = await Promise.all([orNothing(invites.one({ user_id: userId }), null), orNothing(referrals.one({ friend_id: userId }), null), orNothing(referrals.find({ is: { inviter_id: userId }, newest: false, limit: 1000 }), [])]);
-  return row || joined ? { code: row?.code ?? null, daysSaved: row?.days_balance ?? 0, daysEarned: row?.days_earned ?? 0, plusUntil: row?.plus_until ?? null, joinedWithInviteAt: joined?.joined_at ?? null, friendsJoined: friends.length } : null;
+  return row || joined ? { code: row?.code ?? null, daysSaved: row?.days_balance ?? 0, daysEarned: row?.days_earned ?? 0, plusUntil: row?.plus_until ?? null, freeMonthGivenAt: row?.month_at ?? null, joinedWithInviteAt: joined?.joined_at ?? null, friendsJoined: friends.length } : null;
 }
 /** With the daily step: codes of people who deleted their account are kept for 13 months, daily counts for a week. */
 export async function forgetOldStudyData(now = Date.now()) {
