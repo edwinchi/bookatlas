@@ -11,6 +11,7 @@
     "./query": "./src/catalogQuery.ts",
     "./server-text": "./src/i18n/serverText.ts",
     "./payouts": "./src/payouts.ts",
-    "./speakable": "./src/speakable.ts"
+    "./speakable": "./src/speakable.ts",
+    "./study": "./src/study.ts"
   }
 }

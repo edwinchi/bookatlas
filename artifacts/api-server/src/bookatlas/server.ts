@@ -8,7 +8,8 @@ import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
 import { INITIAL_BOOKS, GENRES, RECOMMENDED_BOOKS, RECOMMENDED_WITHOUT_COVER, COVER_TO_FOLLOW, FREE_CLASSICS, asComingSoon, isComingSoon } from '@workspace/bookatlas-catalog';
 import { lookupBook, recommendationFrom, RecommendationError } from './catalog/recommend.js';
-import { storeRecommendedCover } from './ebookPrep/service.js';
+import { setMemberAccess, storeRecommendedCover } from './ebookPrep/service.js';
+import type { Identity } from '../auth/policy.js';
 import { ClassicImportError, classicBook, classicBookId, downloadStep, prepareClassic, storeClassic } from './ebookPrep/classics.js';
 import { isDbConfigured, bookatlasDb } from './db/supabaseClient.js';
 import * as db from './db/repository.js';
@@ -34,6 +35,13 @@ import { mountSocialKit } from './social/routes.js';
 import { mountInnerAtlas } from './innerAtlas/routes.js';
 import { eraseInnerAtlas, exportInnerAtlas } from './innerAtlas/service.js';
 import { erasePlus, exportPlus } from './innerAtlas/plus.js';
+import { mountPlus } from './plus/routes.js';
+import { mountStudy } from './study/routes.js';
+import { eraseUsage } from './study/companion.js';
+import { eraseStudyData, studyDataOf } from './study/items.js';
+import { eraseInvites, freeDaysUntil, inviteDataOf, setAccountAge } from './study/invites.js';
+import { setAccountLookup } from './payments/subscriptions.js';
+import { eraseMembership, exportMembership, isMember, markOwnTitles, membershipOf, memberMayOpen, setGiftDays, setMembershipCatalog } from './plus/unlimited.js';
 import { eraseReaderData, readerDataOf } from './reader/service.js';
 import { eraseGroupData, groupDataOf } from './reader/groups.js';
 import { eraseReportsBy } from './reader/social.js';
@@ -436,6 +444,10 @@ function addLog(actionType: any, title: string, description: string, badge = 'Ma
 export interface IdentityProvider {
   recordSignupConsent(userId: string, consent: { ageConfirmed: true; privacyNoticeVersion: string; acceptedAt: string }): Promise<void>;
   deleteIdentity(userId: string): Promise<void>;
+  /** Does this account still exist? A payment can arrive after it was deleted. */
+  exists?(userId: string): Promise<boolean>;
+  /** When the account was made: invites are for new accounts. */
+  createdAt?(userId: string): Promise<number>;
 }
 
 const clerkIdentityProvider: IdentityProvider = {
@@ -445,6 +457,13 @@ const clerkIdentityProvider: IdentityProvider = {
   },
   async deleteIdentity(userId) {
     await clerkClient.users.deleteUser(userId);
+  },
+  async createdAt(userId) { return (await clerkClient.users.getUser(userId)).createdAt; },
+  async exists(userId) {
+    try { await clerkClient.users.getUser(userId); return true; } catch (err) {
+      if ((err as { status?: number }).status === 404) return false;
+      throw err;
+    }
   },
 };
 
@@ -475,6 +494,13 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
         const priced = withClassicPrices(dbBooks);
         liveCatalog = priced.books;
         for (const book of priced.changed) void db.upsertBookInDb(book);
+        // BooksAtlas's own books already on sale become part of Plus Unlimited, once (owner request 2026-12-31).
+        const own = await markOwnTitles(liveCatalog as Book[]).catch((err) => { logger.warn({ err }, '[plus-unlimited] Own titles could not be checked'); return []; });
+        for (const book of own) {
+          liveCatalog = liveCatalog.map((b: { id: string }) => (b.id === book.id ? book : b));
+          void db.upsertBookInDb(book);
+        }
+        if (own.length) logger.info({ event: 'membership.titles_added', books: own.map((b) => b.id) }, 'Own titles added to Plus Unlimited');
         if (priced.changed.length) logger.info({ event: 'audiobook.classics_repriced', books: priced.changed.map((b: Book) => b.id) }, 'Classic audiobooks priced by length');
       }
 
@@ -601,6 +627,14 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   // Social media kit for authors (TASK-0021): post pictures, captions and a link per app.
   mountSocialKit(app, catalog);
   mountInnerAtlas(app, APP_URL);
+  // BooksAtlas Plus Unlimited (TASK-0033): members open every book in Plus, in the reader and as an audiobook.
+  setMembershipCatalog((bookId) => catalog.get(bookId));
+  setAccountLookup(identityProvider.exists ? (userId) => identityProvider.exists!(userId) : null);
+  setMemberAccess(memberMayOpen);
+  mountPlus(app, APP_URL);
+  mountStudy(app, (opts) => generateAiText(opts));
+  setGiftDays(freeDaysUntil);
+  setAccountAge(identityProvider.createdAt ? (userId) => identityProvider.createdAt!(userId) : null);
   // The owner's business dashboard (cycle 5): revenue, commission, VAT, narration margin, author payouts owed.
   app.get('/api/manager/business', async (req, res) => {
     if (req.bookatlasIdentity?.role !== 'admin') { res.status(403).json({ error: 'Administrator access is required.' }); return; }
@@ -733,17 +767,24 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   });
   mountWorkforce(app);
 
-  app.get('/api/auth/me', (req, res) => {
+  /** A paid membership (or administrator) opens everything; a tier given by hand in the subscriber list still counts. */
+  const tierOf = (user: Identity, unlimited: boolean): string => {
+    if (user.role === 'admin') return 'vip_patron';
+    const given = subscribersMap.get(user.email)?.tier;
+    if (given === 'member_subscriber' || given === 'vip_patron') return given;
+    return unlimited ? 'member_subscriber' : given || 'free_reader';
+  };
+  app.get('/api/auth/me', async (req, res) => {
     const user = req.bookatlasIdentity!;
-    res.json({ user, tier: subscribersMap.get(user.email)?.tier || 'free_reader' });
+    // `unlimited`: a running Plus Unlimited membership, so the shop offers "read" instead of "buy". Read fresh, because
+    // right after paying another server may still remember "no member" for a few seconds.
+    const unlimited = user.role === 'admin' || (await membershipOf(user).catch(() => null))?.state === 'active';
+    res.json({ user, tier: tierOf(user, unlimited), unlimited });
   });
 
-  // Membership must come from verified billing; a signed-in session is not an entitlement.
-  app.post('/api/account/membership', (req, res) => {
-    res.status(409).json({
-      success: false,
-      error: 'Membership enrollment is unavailable while checkout is simulated. No membership was created.',
-    });
+  // Membership must come from verified billing; a signed-in session is not an entitlement. It starts at /api/plus/checkout.
+  app.post('/api/account/membership', (_req, res) => {
+    res.status(409).json({ success: false, error: 'A membership starts on the BooksAtlas Plus page. No membership was created.' });
   });
 
   app.use(['/api/subscribers/unsubscribe-info', '/api/subscribers/unsubscribe'], (req, res, next) => {
@@ -761,10 +802,9 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     next();
   });
 
-  app.use(['/api/ai', '/api/gemini'], (req, res, next) => {
-    const user = req.bookatlasIdentity!;
-    const tier = subscribersMap.get(user.email)?.tier;
-    if (user.role !== 'admin' && tier !== 'member_subscriber' && tier !== 'vip_patron') {
+  app.use(['/api/ai', '/api/gemini'], async (req, res, next) => {
+    const tier = tierOf(req.bookatlasIdentity!, await isMember(req.bookatlasIdentity!));
+    if (tier !== 'member_subscriber' && tier !== 'vip_patron') {
       res.status(403).json({ error: 'A member account is required for AI reading features.' }); return;
     }
     next();
@@ -970,7 +1010,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   });
 
   mountAccountRoutes(app, {
-    innerAtlas: async (userId: string) => ({ progress: await exportInnerAtlas(userId), plus: await exportPlus(userId) }),
+    innerAtlas: async (userId: string) => ({ progress: await exportInnerAtlas(userId), plus: await exportPlus(userId), plusUnlimited: await exportMembership(userId) }),
     profile: email => registeredUsers.find(u => u.email === email) ?? null,
     subscriber: email => (subscribersMap.get(email) as unknown as Record<string, unknown> | undefined) ?? null,
     async emailDeliveries(email) {
@@ -988,7 +1028,8 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
           ...(await followsOf(userId)).map(({ user_id: _u, ...f }) => ({ record: 'follow', ...f })),
           ...[await getPayout(userId)].filter(Boolean).map((p) => { const { user_id: _u, ...rest } = p!; return { record: 'payout-details', ...rest }; }),
           ...[await readerDataOf(userId)].map((r) => ({ record: 'reader', progress: r.progress.map(({ user_id: _u, ...x }) => x), annotations: r.annotations.map(({ user_id: _u, ...x }) => x), preferences: r.preferences, sessions: r.sessions.map(({ user_id: _u, ...x }) => x) })),
-          ...[await groupDataOf(userId)].map((g) => ({ record: 'reading-groups', memberships: g.memberships.map(({ user_id: _u, ...x }) => x), posts: g.posts.map(({ user_id: _u, ...x }) => x) }))];
+          ...[await groupDataOf(userId)].map((g) => ({ record: 'reading-groups', memberships: g.memberships.map(({ user_id: _u, ...x }) => x), posts: g.posts.map(({ user_id: _u, ...x }) => x) })),
+          { record: 'study-together', ...(await studyDataOf(userId)), invites: await inviteDataOf(userId) }];
       } catch { throw new AccountStoreError('Purchase records are unavailable.'); }
     },
     async submissions(userId) {
@@ -1002,6 +1043,10 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
     async erase(email, userId) {
       // A running Inner Atlas Plus subscription is ended in Stripe first, so a deleted account is never charged again.
       try { await erasePlus(userId); } catch { throw new AccountStoreError('Your Inner Atlas Plus subscription could not be cancelled. Please try again.'); }
+      try { await eraseMembership(userId); } catch (err) {
+        logger.error({ err, event: 'membership.cancel_on_erase_failed' }, 'Plus Unlimited could not be cancelled when the account was deleted');
+        throw new AccountStoreError('Your BooksAtlas Plus Unlimited subscription could not be cancelled. Please try again.');
+      }
       try {
         await anonymisePurchases(userId);
         await anonymiseInvoices(userId, `erased-${randomUUID()}`);
@@ -1009,6 +1054,9 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
         await erasePayout(userId);
         await eraseGroupData(userId);
         await eraseReportsBy(userId);
+        await eraseStudyData(userId);
+        await eraseUsage(userId);
+        await eraseInvites(userId);
         await eraseReaderData(userId);
         await eraseInnerAtlas(userId);
         // Reviews name the reader, so they are deleted; the books' ratings are recalculated.
@@ -2703,7 +2751,7 @@ Return ONLY valid JSON matching this schema:
   });
 
   // C. Automated Pricing & Dynamic Flash Sale Optimization
-  app.post('/api/manager/auto-pricing', (req, res) => {
+  app.post('/api/manager/auto-pricing', async (req, res) => {
     try {
       const { strategy } = req.body; // 'flash_sale' | 'plus_expansion' | 'smart_yield'
       let updatedCount = 0;
@@ -2719,8 +2767,10 @@ Return ONLY valid JSON matching this schema:
         });
         addLog('price_optimization', 'Flash Sale Activated', `Applied 40% discount across ${updatedCount} titles.`, 'Price Engine');
       } else if (strategy === 'plus_expansion') {
+        // Only BooksAtlas's own titles: Plus opens the whole book, and other authors have not agreed to that (TASK-0033).
+        const own = new Set((await markOwnTitles(liveCatalog as Book[])).map((b) => b.id));
         liveCatalog.forEach((b: any) => {
-          if (b.price <= 14.99) {
+          if (own.has(b.id)) {
             b.isBookatlasPlus = true;
             updatedCount++;
           }

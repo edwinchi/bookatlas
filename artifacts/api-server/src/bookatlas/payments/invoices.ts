@@ -229,7 +229,7 @@ const VAT_NOTE: Record<VatScheme, string> = {
   'nl-eu-threshold': st('Dutch VAT applied: the seller is below the EU €10,000 threshold for cross-border electronic services (art. 59c VAT Directive).'),
   'outside-eu': st('No Dutch VAT: the buyer is outside the EU.'),
   'unknown-country-nl': st('Dutch VAT, reduced rate for e-books.'),
-  'nl-service': st('Dutch VAT, standard rate for services (audiobook narration).'),
+  'nl-service': st('Dutch VAT, standard rate for services.'),
 };
 
 /** How the order was paid, from its payment reference (Stripe pi_…, pawaPay pp_…, CoinGate cg_…). */
@@ -255,6 +255,7 @@ export function renderInvoiceHtml(invoice: Invoice, lang: ServerLang = 'en') {
   let country = invoice.buyer_country ?? '';
   try { if (country) country = new Intl.DisplayNames(LOCALE[lang], { type: 'region' }).of(country) ?? country; } catch { /* the code */ }
   const kind = (bookId: string) => bookId === 'inner-atlas-plus' ? t(st('Inner Atlas Plus, monthly subscription (digital service)'))
+    : bookId === 'booksatlas-plus-unlimited' ? t(st('BooksAtlas Plus Unlimited, renewed every 28 days (digital service)'))
     : invoice.vat_scheme === 'nl-service' ? t(st('Natural audiobook narration (service)'))
     : bookId.endsWith('.audio') ? t(st('Natural audiobook, digital delivery')) : t(st('eBook (EPUB), digital delivery'));
   const rows = invoice.lines.map((l) => `<tr><td>${esc(l.title)}<div class="muted">${esc(kind(l.bookId))}</div></td><td class="n">${m(l.net)}</td><td class="n">${rate}</td><td class="n">${m(l.vat)}</td><td class="n">${m(l.gross)}</td></tr>`).join('');

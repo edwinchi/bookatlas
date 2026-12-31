@@ -15,7 +15,7 @@ import { previewChapters, readerContent, sampleChapters, type ReaderContent } fr
 import { PART_BYTES, getFile, getObject, getPart, putFile, putObject, putPart, removeFile, removeObject, sha256 } from './store.js';
 import {
   addFeedback, createSubmission, expiredUploads, learnedBlockingRules, listFeedback, listSubmissions,
-  anonymiseSubmission, deleteSubmission, loadSubmission, nextForCheck, saveSubmission, submissionForBook, submissionsForBook, type Submission, type SubmissionData,
+  anonymiseSubmission, deleteSubmission, isOwnTitle, loadSubmission, nextForCheck, saveSubmission, submissionForBook, submissionsForBook, type Submission, type SubmissionData,
 } from './submissions.js';
 
 export const MAX_CHECK_ROUNDS = 3;
@@ -381,6 +381,8 @@ export async function publishSubmission(id: string, onPublished: (book: Book, ca
     language: intake.language, synopsis: intake.description.trim(), editorialReview: '',
     sampleChapters: sampleChapters(content.chapters), superPointsEarned: Math.round(price * 10),
     tags: intake.keywords, reviews: [], readingTimeHours: Math.max(1, Math.round(words / 250 / 60)),
+    // BooksAtlas's own titles are part of Plus Unlimited; a choice made by an administrator is kept for new versions.
+    ...(previous?.isBookatlasPlus !== undefined ? { isBookatlasPlus: previous.isBookatlasPlus } : isOwnTitle(row) ? { isBookatlasPlus: true } : {}),
     ...(row.data.printLinks && Object.keys(row.data.printLinks).length ? { printLinks: row.data.printLinks } : {}),
     // A new version keeps its natural audiobook: the narration, its listing and its add-on price.
     ...(previous?.format === 'bundle' ? {
@@ -518,17 +520,25 @@ export async function bookContent(id: string): Promise<CachedContent> {
 
 const authors = new Map<string, string | null>();
 
+/** BooksAtlas Plus Unlimited (plus/unlimited.ts), registered at start-up: may this member open this book? */
+type MemberAccess = (who: Identity, bookId: string) => Promise<boolean>;
+let memberAccess: MemberAccess | null = null;
+export function setMemberAccess(next: MemberAccess | null) { memberAccess = next; }
+export const memberMayOpenBook = async (who: Identity, bookId: string) => !!memberAccess && memberAccess(who, bookId);
+
 /**
- * Who reads the whole book: signed-in readers of a free book, admins, the book's author, and its
- * buyers (TASK-0004). Everyone else, signed in or not, gets the preview.
+ * Who reads the whole book: signed-in readers of a free book, admins, the book's author, its buyers (TASK-0004) and
+ * Plus Unlimited members (TASK-0033; `membership: false` leaves them out, to see what a reader owns). Everyone else,
+ * signed in or not, gets the preview.
  */
-export async function readerAccess(id: string, who: Identity | undefined, price: number | undefined): Promise<'full' | 'preview'> {
+export async function readerAccess(id: string, who: Identity | undefined, price: number | undefined, { membership = true } = {}): Promise<'full' | 'preview'> {
   if (!who) return 'preview';
   if (who.role === 'admin' || price === 0) return 'full';
   // A purchases outage (or the table not created yet) shows the preview rather than an error.
   if (await hasPurchase(who.id, id).catch((err) => { logger.warn({ err }, 'Purchase lookup failed'); return false; })) return 'full';
   if (!authors.has(id)) authors.set(id, (await submissionForBook(id))?.owner_id ?? null);
-  return authors.get(id) === who.id ? 'full' : 'preview';
+  if (authors.get(id) === who.id) return 'full';
+  return membership && await memberMayOpenBook(who, id) ? 'full' : 'preview';
 }
 
 /** A response must stay under Vercel's 4.5 MB, so a long book is sent in pieces of at most this much text. */

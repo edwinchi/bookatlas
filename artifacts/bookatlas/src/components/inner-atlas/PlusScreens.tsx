@@ -95,6 +95,7 @@ export function PaywallScreen({ access }: { access: InnerAtlasAccess }) {
       <p className="mt-3 text-slate-600">{t('Your statements, notes and progress are saved. Subscribe to Inner Atlas Plus to carry on where you left off.')}</p>
       <Included />
       <SubscribeBox access={access} />
+      <p className="mt-4 text-sm text-slate-600">{t('Inner Atlas is also part of BooksAtlas Plus Unlimited, together with the books and audiobooks.')} <Link href="/plus" className="font-bold text-indigo-700 underline underline-offset-2">{t('See Plus Unlimited')}</Link></p>
     </Shell>
   );
 }
@@ -121,8 +122,16 @@ export function PlusBar({ access, onChange, dark }: { access: InnerAtlasAccess; 
     );
   }
   if (access.state !== 'active') return null;
+  if (access.unlimited) {
+    return (
+      <p className={`mt-4 rounded-xl px-4 py-3 text-sm ring-1 ${box}`} data-testid="plus-bar">
+        {t('Included in your BooksAtlas Plus Unlimited membership.')} <Link href="/plus" className="font-bold underline underline-offset-2">{t('Manage membership')}</Link>
+      </p>
+    );
+  }
   return (
     <div className={`mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm ring-1 ${box}`} data-testid="plus-bar">
+      {access.alsoUnlimited && <p className="w-full font-semibold" data-testid="plus-double">{t('Your BooksAtlas Plus Unlimited membership already includes Inner Atlas. You can cancel this separate subscription.')}</p>}
       <p>{access.cancelAtPeriodEnd
         ? t('Inner Atlas Plus ends on {date}.', { date: day(access.renewsAt) })
         : t('Inner Atlas Plus renews on {date}.', { date: day(access.renewsAt) })}</p>

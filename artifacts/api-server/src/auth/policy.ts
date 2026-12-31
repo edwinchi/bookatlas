@@ -115,6 +115,22 @@ export function accessFor(method: string, path: string): 'public' | 'self-servic
   if (normalized === '/api/inner-atlas/access' && method === 'GET') return 'reader';
   if (method === 'GET' && /^\/api\/inner-atlas\/recordings\/[a-z-]+$/.test(normalized)) return 'reader';
   if (['/api/inner-atlas/plus/checkout', '/api/inner-atlas/plus/confirm', '/api/inner-atlas/plus/cancel'].includes(normalized) && method === 'POST') return 'reader';
+  // BooksAtlas Plus Unlimited (TASK-0033): the reader's own membership.
+  if (normalized === '/api/plus/membership' && method === 'GET') return 'reader';
+  if (['/api/plus/checkout', '/api/plus/confirm', '/api/plus/cancel', '/api/plus/withdraw'].includes(normalized) && method === 'POST') return 'reader';
+  // Study Together (TASK-0034): lists, questions and official papers can be seen by everyone; opening a file, writing,
+  // the Study Companion and invites need an account. The administrator's desk (/api/manager/…) stays closed by default.
+  if (method === 'GET' && (/^\/api\/study\/(?:papers|sources)$/.test(normalized))) return 'public';
+  // Everyone may read these; whoever is signed in also sees what is their own.
+  if (method === 'GET' && /^\/api\/study\/(?:items|questions(?:\/[0-9a-f-]{36})?)$/.test(normalized)) return 'self-service';
+  if (method === 'GET' && (normalized === '/api/study/papers/file' || normalized === '/api/study/groups' || /^\/api\/study\/items\/[0-9a-f-]{36}\/file$/.test(normalized))) return 'reader';
+  if (method === 'POST' && (/^\/api\/study\/(?:items|reports|companion|questions|groups)$/.test(normalized) || /^\/api\/study\/questions\/[0-9a-f-]{36}\/(?:answers|best)$/.test(normalized))) return 'reader';
+  if (method === 'PUT' && /^\/api\/study\/items\/[0-9a-f-]{36}\/file$/.test(normalized)) return 'reader';
+  if (method === 'DELETE' && /^\/api\/study\/(?:items|posts)\/[0-9a-f-]{36}$/.test(normalized)) return 'reader';
+  if (normalized === '/api/invite' && method === 'GET') return 'reader';
+  if (['/api/invite/claim', '/api/invite/start-days'].includes(normalized) && method === 'POST') return 'reader';
+  // The route itself asks for CRON_SECRET.
+  if (method === 'GET' && normalized === '/api/internal/study/check') return 'self-service';
   // Visits from shared book links (TASK-0021): counts only, rate-limited.
   if (method === 'POST' && normalized === '/api/social/visits') return 'public';
   // Audio samples of every book, for everyone (owner request 2026-11-16).

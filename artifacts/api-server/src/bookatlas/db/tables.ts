@@ -32,6 +32,14 @@ export const BOOKATLAS_TABLES = Object.freeze({
   social_visits: 'bookatlas_social_visits',
   inner_atlas: 'bookatlas_inner_atlas',
   inner_atlas_plus: 'bookatlas_inner_atlas_plus',
+  memberships: 'bookatlas_memberships',
+  study_items: 'bookatlas_study_items',
+  study_posts: 'bookatlas_study_posts',
+  study_reports: 'bookatlas_study_reports',
+  study_checks: 'bookatlas_study_checks',
+  study_usage: 'bookatlas_study_usage',
+  invites: 'bookatlas_invites',
+  referrals: 'bookatlas_referrals',
 } as const);
 
 export type BookatlasTable = keyof typeof BOOKATLAS_TABLES;

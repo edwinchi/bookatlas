@@ -1,5 +1,6 @@
 import { coverProps } from '../utils/coverImage';
 import React from 'react';
+import { Link } from 'wouter';
 import { Sparkles, BookOpen, ShoppingBag, Award, Star, Compass, ArrowRight } from 'lucide-react';
 import { Book } from '../types';
 import { hasRealRating } from '../utils/ratings';
@@ -193,19 +194,16 @@ export const EditorialCuratorBlock: React.FC<{
             {t('Subscription Freedom')}
           </span>
           <h3 className="text-base font-serif font-extrabold text-slate-900">
-            {t('BooksAtlas Plus (coming soon)')}
+            {t('BooksAtlas Plus Unlimited')}
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed">
             {t('Unlimited reading & listening across all screens and e-Ink devices with full offline eReader support.')}
           </p>
         </div>
-        <button
-          onClick={() => onExploreGenre('All Genres')}
-          className="text-xs font-bold text-purple-900 hover:text-purple-700 flex items-center justify-between cursor-pointer pt-2 border-t border-purple-100"
-        >
-          <span>{t('Browse Plus Catalog')}</span>
+        <Link href="/plus" className="text-xs font-bold text-purple-900 hover:text-purple-700 flex items-center justify-between cursor-pointer pt-2 border-t border-purple-100">
+          <span>{t('See Plus Unlimited')}</span>
           <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        </Link>
       </div>
     </div>
   );

@@ -12,16 +12,16 @@ import { st, translator } from '@workspace/bookatlas-catalog/server-text';
 import type { Identity } from '../../auth/policy.js';
 import { logger } from '../../lib/logger.js';
 import { bookatlasDb } from '../db/supabaseClient.js';
-import { checkoutDefaults, paymentsConfigured, setPlusEvents, stripeClient } from '../payments/checkout.js';
+import { checkoutDefaults, paymentsConfigured, setSubscriptionEvents, stripeClient } from '../payments/checkout.js';
 import { issueInvoice } from '../payments/invoices.js';
 import { PaymentError } from '../payments/purchases.js';
+import { PAYING, endSubscription, endedForDeletedAccount, idOf, periodEnd, subscriptionsApi } from '../payments/subscriptions.js';
+import { membershipOf } from '../plus/unlimited.js';
 
 export const TRIAL_DAYS = 13;
 export const PLUS_PRICE_CENTS = 499;
 export const PLUS_PRODUCT = 'inner-atlas-plus';
 const DAY_MS = 86_400_000;
-/** Stripe states in which the reader keeps access (past_due: Stripe is still retrying the card). */
-const PAYING = new Set(['active', 'trialing', 'past_due']);
 
 export interface PlusRow {
   user_id: string;
@@ -44,6 +44,10 @@ export interface Access {
   cancelAtPeriodEnd: boolean;
   priceCents: number;
   payments: boolean;
+  /** Open because of BooksAtlas Plus Unlimited, which includes Inner Atlas: managed on that page, not here. */
+  unlimited?: boolean;
+  /** They pay for Inner Atlas Plus separately although their membership includes it. */
+  alsoUnlimited?: boolean;
 }
 
 // ---- storage (memory when Supabase is not configured: local runs and tests) ----
@@ -114,28 +118,36 @@ export async function accessOf(who: Identity): Promise<Access> {
   if (who.role === 'admin') return accessFrom(undefined, true);
   let row = await rowOf(who.id);
   if (row === undefined) return accessFrom(undefined, false);
+  const throughUnlimited = async (): Promise<Access | null> => {
+    const member = await membershipOf(who).catch((err) => { logger.warn({ err, event: 'membership.lookup_failed' }, 'Membership lookup failed'); return null; });
+    return member?.state === 'active' ? { ...accessFrom(undefined, false), state: 'active', daysLeft: 0, renewsAt: member.renewsAt, cancelAtPeriodEnd: member.cancelAtPeriodEnd, unlimited: true } : null;
+  };
+  // Their own Inner Atlas subscription is shown first, so a member who has both can still cancel it.
+  if (!(row?.stripe_subscription_id && PAYING.has(row.status))) {
+    const included = await throughUnlimited();
+    if (included) return included;
+  }
   if (!row) row = await startTrial(who.id);
   if (!row) return accessFrom(undefined, false);
   // The webhook keeps this current; when a renewal date has passed without news, ask Stripe once.
   if (row.stripe_subscription_id && (!row.current_period_end || Date.parse(row.current_period_end) < Date.now())) {
     row = await refresh(row).catch((err) => { logger.warn({ err, event: 'plus.refresh_failed' }, 'Inner Atlas Plus refresh failed'); return row!; });
   }
-  return accessFrom(row, false);
+  const access = accessFrom(row, false);
+  // Their own subscription just ended: the membership still opens Inner Atlas.
+  if (access.state === 'expired') return (await throughUnlimited()) ?? access;
+  // Paying for both: say so, next to the button that cancels this one.
+  if (access.state === 'active' && !access.cancelAtPeriodEnd && await throughUnlimited()) return { ...access, alsoUnlimited: true };
+  return access;
+}
+
+/** Does this reader pay for Inner Atlas Plus separately? Plus Unlimited includes it. Never starts a trial. */
+export async function paysInnerAtlas(userId: string) {
+  const row = await rowOf(userId);
+  return !!row?.stripe_subscription_id && PAYING.has(row.status) && !row.cancel_at_period_end;
 }
 
 // ---- Stripe ----
-
-const subscriptionsApi = () => {
-  const api = stripeClient().subscriptions;
-  if (!api) throw new PaymentError('Subscriptions are not available.', 503);
-  return api;
-};
-/** API 2025+ keeps the billing period on the subscription item. */
-const periodEnd = (sub: Stripe.Subscription) => {
-  const end = sub.items?.data?.[0]?.current_period_end ?? (sub as unknown as { current_period_end?: number }).current_period_end;
-  return end ? new Date(end * 1000).toISOString() : null;
-};
-const idOf = (v: string | { id: string } | null | undefined) => (typeof v === 'string' ? v : v?.id ?? null);
 
 async function apply(row: PlusRow, sub: Stripe.Subscription) {
   const next: PlusRow = { ...row, stripe_customer_id: idOf(sub.customer as string | { id: string }), stripe_subscription_id: sub.id, status: sub.status, current_period_end: periodEnd(sub), cancel_at_period_end: !!sub.cancel_at_period_end };
@@ -206,7 +218,7 @@ export async function setPlusCancelled(who: Identity, cancel: boolean) {
 export async function erasePlus(userId: string) {
   const row = await rowOf(userId);
   if (row?.stripe_subscription_id && PAYING.has(row.status)) {
-    await subscriptionsApi().cancel(row.stripe_subscription_id).catch((err) => {
+    await endSubscription(row.stripe_subscription_id).catch((err) => {
       logger.error({ err, event: 'plus.cancel_on_erase_failed', subscription: row.stripe_subscription_id }, 'Inner Atlas Plus could not be cancelled when the account was deleted');
       throw err;
     });
@@ -222,11 +234,12 @@ export async function exportPlus(userId: string) {
 }
 
 // Registered with payments: the first payment, subscription changes and every paid month.
-setPlusEvents({
+setSubscriptionEvents('plus', {
   async checkoutPaid(session) {
     const userId = session.client_reference_id!;
     const subId = idOf(session.subscription as string | { id: string } | null);
     if (!subId) return false;
+    if (await endedForDeletedAccount(userId, subId)) return true;
     const row = (await rowOf(userId)) ?? (await startTrial(userId));
     if (!row) return false;
     const sub = await subscriptionsApi().retrieve(subId, { expand: ['latest_invoice'] });

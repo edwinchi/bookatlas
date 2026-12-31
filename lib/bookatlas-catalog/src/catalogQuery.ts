@@ -112,7 +112,7 @@ export function matchesQuery(book: Book, query: CatalogQuery, searchText = searc
   if (query.format === 'ebook' && book.format !== 'ebook' && book.format !== 'bundle') return false;
   if (query.format === 'audiobook' && book.format !== 'audiobook' && book.format !== 'bundle') return false;
   if (query.hasAudio && !hasAudio(book)) return false;
-  if (query.plusOnly && !book.isBookatlasPlus) return false;
+  if (query.plusOnly && !(book.hasReaderContent && (book.isBookatlasPlus || (book.price === 0 && (!hasAudio(book) || book.genres?.includes('Free Classics')))))) return false;
   if (query.editorPick && !book.isEditorPick) return false;
   if (query.recommendedOnly && !book.id.startsWith('rec-')) return false;
   if (query.forSale && !(book.hasReaderContent && book.price > 0)) return false;

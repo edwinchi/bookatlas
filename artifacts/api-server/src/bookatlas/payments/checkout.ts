@@ -18,6 +18,8 @@ export type StripeClient = {
   paymentIntents?: Pick<Stripe['paymentIntents'], 'retrieve'>;
   /** Inner Atlas Plus (TASK-0028): the monthly subscription. */
   subscriptions?: Pick<Stripe['subscriptions'], 'retrieve' | 'update' | 'cancel'>;
+  /** A membership's last invoice: the page to pay it, and the payment to refund after a withdrawal. */
+  invoices?: Pick<Stripe['invoices'], 'retrieve'>;
   webhooks: Pick<Stripe['webhooks'], 'constructEvent'>;
 };
 
@@ -46,14 +48,15 @@ const APP_TAG = process.env.STRIPE_APP_TAG?.trim() || 'bookatlas';
 export const stripeClient = () => stripe();
 export const checkoutDefaults = () => ({ currency: CURRENCY, appTag: APP_TAG, tax: taxEnabled() });
 
-/** Inner Atlas Plus is handled by its own module, registered at start-up, like narration. */
-export type PlusEvents = {
+/** Each subscription (Inner Atlas Plus, Plus Unlimited) is handled by its own module, registered at start-up, like narration. */
+export type SubscriptionEvents = {
   checkoutPaid(session: Stripe.Checkout.Session): Promise<boolean>;
   subscriptionChanged(subscription: Stripe.Subscription): Promise<void>;
   invoicePaid(invoice: Stripe.Invoice): Promise<void>;
 };
-let plusEvents: PlusEvents | null = null;
-export function setPlusEvents(next: PlusEvents | null) { plusEvents = next; }
+/** By the `kind` in the metadata BooksAtlas puts on its Stripe subscriptions: 'plus' (Inner Atlas) or 'unlimited'. */
+const subscriptionEvents = new Map<string, SubscriptionEvents>();
+export function setSubscriptionEvents(kind: string, events: SubscriptionEvents) { subscriptionEvents.set(kind, events); }
 
 function stripe(): StripeClient {
   if (client) return client;
@@ -93,7 +96,7 @@ export async function validateCart(who: Identity, requested: unknown, findBook: 
   for (const id of ids) {
     const bundle = bundleById(id);
     if (!bundle) continue;
-    const access = await Promise.all(bundle.books.map(async (b) => audioAccess(b.id, await findBook(b.id), who)));
+    const access = await Promise.all(bundle.books.map(async (b) => audioAccess(b.id, await findBook(b.id), who, { membership: false })));
     if (access.every((a) => a === 'full')) throw new PaymentError(`You can already listen to every audiobook in "${bundle.title}".`, 409);
   }
   // The natural audiobook (cycle 9) is an add-on to the eBook: bought with it, after it, or with a free eBook.
@@ -104,7 +107,8 @@ export async function validateCart(who: Identity, requested: unknown, findBook: 
     if (!ids.includes(base) && !owned.has(base) && ebook?.price !== 0) {
       throw new PaymentError(`The audiobook of "${ebook?.title ?? 'this book'}" is an add-on to the eBook: add the eBook to your cart too.`, 422);
     }
-    if (await audioAccess(base, ebook, who) === 'full') throw new PaymentError(`You can already listen to all of "${ebook?.title ?? 'this book'}".`, 409);
+    // A member may still buy a book or audiobook to keep after the membership ends.
+    if (await audioAccess(base, ebook, who, { membership: false }) === 'full') throw new PaymentError(`You can already listen to all of "${ebook?.title ?? 'this book'}".`, 409);
   }
   return { ids, books: books as Book[], waiverAt };
 }
@@ -159,7 +163,8 @@ export function setNarrationPaidHandler(handler: NarrationPaid | null) { narrati
 async function fulfil(session: Stripe.Checkout.Session) {
   if (session.metadata?.app !== APP_TAG) return false;
   if (session.payment_status !== 'paid' || !session.client_reference_id) return false;
-  if (session.metadata?.kind === 'plus') return plusEvents ? plusEvents.checkoutPaid(session) : false;
+  const subscription = subscriptionEvents.get(session.metadata?.kind ?? '');
+  if (subscription) return subscription.checkoutPaid(session);
   if (session.metadata?.kind === 'narration') {
     if (!narrationPaid || !session.metadata.narrationId) return false;
     await narrationPaid({
@@ -257,10 +262,11 @@ export async function handleWebhook(rawBody: Buffer, signature: string | undefin
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted':
-      if (event.data.object.metadata?.app === APP_TAG) await plusEvents?.subscriptionChanged(event.data.object);
+      if (event.data.object.metadata?.app === APP_TAG) await subscriptionEvents.get(event.data.object.metadata.kind ?? 'plus')?.subscriptionChanged(event.data.object);
       break;
     case 'invoice.paid':
-      await plusEvents?.invoicePaid(event.data.object);
+      // Each module looks the subscription up in its own table and ignores the other's.
+      for (const events of subscriptionEvents.values()) await events.invoicePaid(event.data.object);
       break;
     default:
       break;

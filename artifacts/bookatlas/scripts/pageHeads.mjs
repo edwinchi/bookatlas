@@ -48,6 +48,13 @@ export const PAGES = [
     fr: { title: 'Tout-petits\u00a0: la lecture de 0 à 3 ans | BooksAtlas', description: 'Quelques minutes par jour de comptines, d’images commentées et d’histoires du soir pour les bébés, avec un programme simple pour chaque âge jusqu’à 3 ans.' },
   },
   {
+    path: '/study-together', file: 'study-together',
+    title: 'Study Together: past papers, study groups and help | BooksAtlas',
+    description: 'Prepare for your exams in Cameroon, the Netherlands and worldwide: past papers with marking schemes, a Study Companion, questions, study groups and scholarships.',
+    nl: { title: 'Samen studeren: examens, studiegroepen en uitleg | BooksAtlas', description: 'Oefen voor uw eindexamen met oude examens en correctievoorschriften, uitleg van het Studiemaatje, vragen en antwoorden, studiegroepen en beurzen.' },
+    fr: { title: 'Étudier ensemble\u00a0: annales, groupes et entraide | BooksAtlas', description: 'Préparez vos examens au Cameroun, aux Pays-Bas et ailleurs\u00a0: annales, Compagnon d’étude, questions et réponses, groupes d’étude et bourses.' },
+  },
+  {
     path: '/privacy', file: 'privacy', title: 'Privacy Notice | BooksAtlas', description: 'What personal data BooksAtlas collects, why, who processes it for us, how long we keep it and your rights.',
     nl: { title: 'Privacyverklaring | BooksAtlas', description: 'Welke persoonsgegevens BooksAtlas verzamelt, waarom, wie ze voor ons verwerkt, hoe lang wij ze bewaren en welke rechten u hebt.' },
     fr: { title: 'Politique de confidentialité | BooksAtlas', description: 'Les données personnelles que BooksAtlas collecte, pourquoi, qui les traite pour nous, combien de temps nous les gardons et quels sont vos droits.' },

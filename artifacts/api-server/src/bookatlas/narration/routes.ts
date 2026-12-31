@@ -11,6 +11,7 @@ import { PrepError } from '../ebookPrep/archive.js';
 import { PaymentError } from '../payments/purchases.js';
 import { confirmCheckout } from '../payments/checkout.js';
 import { NarrationError, catchUpFinished, createRedo, decide, getNarration, getNarrationRow, listNarrations, narrationsDue, order, quote, readerManifest, readerSegment, readerStreamParts, streamPlan, STREAM_CHUNK, setAudioPrice, step, summary, voiceSample } from './service.js';
+import { runStudyChecks } from '../study/sources.js';
 import { audioAccess } from './edition.js';
 import { MAX_PART_BYTES, claimLocal, openForLocal, releaseLocal, uploadLocalPart, workerAllowed } from './local.js';
 import { setReadyEmailUrl } from './readyEmail.js';
@@ -165,6 +166,8 @@ export function mountNarration(app: Express, findBook: (id: string) => Promise<B
     const due = await narrationsDue();
     for (const id of due) kick(id);
     waitUntil(catchUpFinished().then(() => undefined).catch((err) => logger.warn({ err, event: 'narration.catch_up_failed' }, 'Finished narrations could not be checked')));
+    // The first of the two daily steps that keep the official study sources current (TASK-0034; the other: reader/routes.ts).
+    waitUntil(runStudyChecks().catch((err) => logger.error({ err, event: 'study.check_failed' }, 'Official study sources could not be checked')));
     logger.info({ event: 'narration.cron', resumed: due.length }, 'Narration schedule ran');
     res.json({ resumed: due.length });
   }));

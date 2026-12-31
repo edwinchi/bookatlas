@@ -107,6 +107,19 @@ export interface InnerAtlasAccess {
   state: 'admin' | 'active' | 'trial' | 'expired';
   trialDays: number; trialEndsAt: string | null; daysLeft: number;
   renewsAt: string | null; cancelAtPeriodEnd: boolean; priceCents: number; payments: boolean;
+  /** Included in the reader's BooksAtlas Plus Unlimited membership. */
+  unlimited?: boolean;
+  /** Paid separately although the membership includes it. */
+  alsoUnlimited?: boolean;
+}
+
+/** BooksAtlas Plus Unlimited (TASK-0033): the reader's membership. */
+export interface PlusMembership {
+  state: 'admin' | 'active' | 'none';
+  renewsAt: string | null; cancelAtPeriodEnd: boolean; paymentProblem: boolean; priceCents: number; days: number; payments: boolean;
+  /** Free days from invites; they end by themselves. */
+  gift?: boolean;
+  withdrawUntil?: string; innerAtlasSeparate?: boolean; payUrl?: string | null;
 }
 
 export class EbookApiError extends Error {
@@ -287,6 +300,11 @@ export function useEbookApi() {
     innerAtlasRecording: (id: string) => json<{ url: string }>(`/api/inner-atlas/recordings/${encodeURIComponent(id)}`),
     plusCheckout: (withdrawalWaiver: boolean, lang: string) => json<{ url: string }>('/api/inner-atlas/plus/checkout', 'POST', { withdrawalWaiver, lang }),
     plusConfirm: (sessionId: string) => json<InnerAtlasAccess>('/api/inner-atlas/plus/confirm', 'POST', { sessionId }),
+    membership: () => json<PlusMembership>('/api/plus/membership'),
+    membershipCheckout: (startNow: boolean, lang: string) => json<{ url: string }>('/api/plus/checkout', 'POST', { startNow, lang }),
+    membershipWithdraw: () => json<{ refundCents: number; at: string; emailed: boolean; membership: PlusMembership }>('/api/plus/withdraw', 'POST', {}),
+    membershipConfirm: (sessionId: string) => json<PlusMembership>('/api/plus/confirm', 'POST', { sessionId }),
+    membershipCancel: (cancel: boolean) => json<PlusMembership>('/api/plus/cancel', 'POST', { cancel }),
     plusCancel: (cancel: boolean) => json<InnerAtlasAccess>('/api/inner-atlas/plus/cancel', 'POST', { cancel }),
     readingEmails: () => json<ReadingEmails>('/api/reader/digest'),
     setReadingEmails: (body: { weekly?: boolean; streak?: boolean }) => json<ReadingEmails>('/api/reader/digest', 'PUT', body),

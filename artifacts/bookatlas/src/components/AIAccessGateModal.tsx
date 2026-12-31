@@ -1,6 +1,8 @@
 import React from 'react';
 import { AppModal } from './ui/app-modal';
+import { Link } from 'wouter';
 import { X } from 'lucide-react';
+import { PLUS_DAYS, PLUS_PRICE } from './plus/plus';
 import { useT } from '../i18n';
 
 interface AIAccessGateModalProps {
@@ -10,17 +12,14 @@ interface AIAccessGateModalProps {
   featureDescription: string;
 }
 
-// Shown instead of an AI feature when the browsing reader isn't at least a
-// BooksAtlas Plus Member — reuses TierAccessGate purely for its locked-state
-// card (this modal is only ever mounted when access is already known to be
-// denied, so TierAccessGate's own children/hasAccess branch never fires).
+// Shown instead of a members' reading tool when the reader has no BooksAtlas Plus Unlimited membership.
 export const AIAccessGateModal: React.FC<AIAccessGateModalProps> = ({
   isOpen,
   onClose,
   featureTitle,
   featureDescription,
 }) => {
-  const { t } = useT();
+  const { t, formatPrice } = useT();
   if (!isOpen) return null;
 
   return (
@@ -36,10 +35,11 @@ export const AIAccessGateModal: React.FC<AIAccessGateModalProps> = ({
         <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">{t('BooksAtlas Plus membership required')}</p>
         <h2 id="access-gate-title" className="pr-8 text-2xl font-bold">{featureTitle}</h2>
         <p className="text-sm leading-relaxed text-slate-700">{featureDescription}</p>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
-          {t('Membership enrollment is unavailable while checkout is a demo. Signing in does not grant Plus access.')}
-        </div>
-        <button type="button" onClick={onClose} className="min-h-12 w-full rounded-xl bg-indigo-700 px-4 font-bold text-white">{t('Back to browsing')}</button>
+        <p className="rounded-xl bg-indigo-50 p-4 text-sm leading-relaxed text-indigo-950">
+          {t('Plus Unlimited is {price} every {days} days. It opens the reading tools, every book marked Plus with its audiobook, and Inner Atlas. Cancel online at any time.', { price: formatPrice(PLUS_PRICE), days: PLUS_DAYS })}
+        </p>
+        <Link href="/plus" onClick={onClose} data-testid="gate-plus" className="grid min-h-12 w-full place-items-center rounded-xl bg-indigo-700 px-4 font-bold text-white hover:bg-indigo-600">{t('See Plus Unlimited')}</Link>
+        <button type="button" onClick={onClose} className="min-h-11 w-full rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100">{t('Back to browsing')}</button>
       </section>
     </AppModal>
   );

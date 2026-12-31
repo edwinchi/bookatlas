@@ -11,6 +11,8 @@ import * as ScrollArea from '@radix-ui/react-scroll-area';
 import { AppModal } from './ui/app-modal';
 import { X, Star, BookOpen, ShoppingBag, Heart, Headphones, ShieldCheck, Globe, Calendar, FileText, Building, Sparkles, Check, MessageSquare, ThumbsUp, BrainCircuit, Wand2, BookmarkCheck, ExternalLink, Lock, PlayCircle, Share2 } from 'lucide-react';
 import { ShareBookDialog } from './share/ShareDialog';
+import { Link } from 'wouter';
+import { PLUS_DAYS, PLUS_PRICE, plusOpensAudio, plusOpensBook } from './plus/plus';
 import { Book } from '../types';
 import { ReaderPublicationAccess } from './publishing/ReaderPublicationAccess';
 import { useAccount } from '../auth/AuthContext';
@@ -34,6 +36,8 @@ interface BookDetailModalProps {
   owned?: boolean;
   /** Bought the natural audiobook add-on (cycle 9). */
   ownsAudio?: boolean;
+  /** The reader has a running Plus Unlimited membership. */
+  unlimited?: boolean;
   onAddToCart: (book: Book) => void;
   onToggleWishlist: (book: Book) => void;
   onPlayAudioSample: (book: Book) => void;
@@ -104,7 +108,8 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
   onReadSample,
   onListen,
   owned = false,
-  ownsAudio = false,
+  ownsAudio: boughtAudio = false,
+  unlimited = false,
   onAddToCart,
   onToggleWishlist,
   onPlayAudioSample,
@@ -123,7 +128,10 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
   // Only real reviews (TASK-0009): demo titles and books without reviews show no rating at all.
   const unrated = isGenerated || !prepared || !book.reviewCount;
   const readsFree = prepared && book.price === 0;
-  const opensInFull = prepared && (readsFree || owned);
+  // Open through Plus Unlimited, without owning it: the book can still be bought to keep.
+  const inMembership = unlimited && !owned && plusOpensBook(book);
+  const ownsAudio = boughtAudio || (unlimited && plusOpensAudio(book));
+  const opensInFull = prepared && (readsFree || owned || inMembership);
   // Cycle 9: a narrated book is sold with its natural audiobook included, or with the audiobook as an add-on.
   const narrated = isNarrated(book);
   const audioAddOn = audioOnSale(book);
@@ -424,7 +432,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                         <Headphones className="w-4 h-4 text-indigo-600" /> {t('Audiobook')}
                       </span>
                       <span className="font-extrabold text-sm text-slate-900">
-                        {narrated ? (ownsAudio ? t('Owned') : audioAddOn ? `+${money(audioPrice)}` : t('Included')) : formatPrice(book.price + 4.99)}
+                        {narrated ? (ownsAudio ? (boughtAudio ? t('Owned') : t('Included')) : audioAddOn ? `+${money(audioPrice)}` : t('Included')) : formatPrice(book.price + 4.99)}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 mt-1">
@@ -467,7 +475,7 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                   >
                     <ShoppingBag className="w-4 h-4 text-amber-300" />
                     <span>
-                      {comingSoon ? (isWishlisted ? t('Coming soon · on your wishlist') : t('Coming soon: add to wishlist')) : buysAudio ? (owned || readsFree ? t('Add the Audiobook for {price}', { price: money(audioPrice) }) : t('Buy eBook + Audiobook for {price}', { price: money(audioTotal) })) : owned ? t('Read the Full Book') : readsFree ? (account ? t('Read the Full Book Free') : t('Sign In to Read Free')) : t('Buy Now for {price}', { price: selectedFormat === 'ebook' || narrated ? money(book.price) : formatPrice(book.price + 4.99) })}
+                      {comingSoon ? (isWishlisted ? t('Coming soon · on your wishlist') : t('Coming soon: add to wishlist')) : buysAudio ? (owned || readsFree ? t('Add the Audiobook for {price}', { price: money(audioPrice) }) : t('Buy eBook + Audiobook for {price}', { price: money(audioTotal) })) : owned || inMembership ? t('Read the Full Book') : readsFree ? (account ? t('Read the Full Book Free') : t('Sign In to Read Free')) : t('Buy Now for {price}', { price: selectedFormat === 'ebook' || narrated ? money(book.price) : formatPrice(book.price + 4.99) })}
                     </span>
                   </button>
 
@@ -484,13 +492,21 @@ const BookDetailContent: React.FC<BookDetailModalProps & { book: Book }> = ({
                   </button>
                 </div>
 
+                {/* A member hears the audiobook while subscribed, and can still buy it to keep. */}
+                {unlimited && audioAddOn && !boughtAudio && plusOpensAudio(book) && (
+                  <button type="button" onClick={buyAudio} data-testid="keep-audio" className="min-h-11 w-full cursor-pointer rounded-xl bg-white px-3 text-xs font-bold text-indigo-700 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-50">
+                    {owned || readsFree ? t('Buy the audiobook to keep for {price}', { price: money(audioPrice) }) : t('Buy the eBook and audiobook to keep for {price}', { price: money(book.price + audioPrice) })}
+                  </button>
+                )}
+
                 {(book.isBookatlasPlus) && (
-                  // Plus has no checkout yet: say it is coming instead of offering a trial that cannot start.
                   <div className="bg-indigo-50/70 border border-indigo-100 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                     <span className="text-slate-700 font-medium">
                       {rich(t('Included with <0>BooksAtlas Plus</0>'), [(c) => <span className="font-bold text-indigo-700">{c}</span>])}
                     </span>
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-indigo-700 ring-1 ring-inset ring-indigo-200">{t('Coming soon')}</span>
+                    {inMembership && !readsFree
+                      ? <button type="button" onClick={() => onAddToCart(book)} className="min-h-9 cursor-pointer rounded-full bg-white px-3 text-[11px] font-bold text-indigo-700 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-50">{t('Buy to keep for {price}', { price: money(book.price) })}</button>
+                      : !unlimited && <Link href="/plus" data-testid="detail-plus" className="inline-flex min-h-9 items-center rounded-full bg-white px-3 text-[11px] font-bold text-indigo-700 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-50">{t('{price} every {days} days', { price: formatPrice(PLUS_PRICE), days: PLUS_DAYS })}</Link>}
                   </div>
                 )}
                 </>}

@@ -1,6 +1,9 @@
 import { timingSafeEqual } from 'node:crypto';
 import express, { type Express, type Request, type Response } from 'express';
+import { waitUntil } from '@vercel/functions';
 import { logger } from '../../lib/logger.js';
+import { forgetOldStudyData } from '../study/invites.js';
+import { runStudyChecks } from '../study/sources.js';
 import type { CatalogStore } from '../catalog/store.js';
 import { st, translator } from '@workspace/bookatlas-catalog/server-text';
 import {
@@ -84,7 +87,8 @@ export function mountReader(app: Express, catalog: CatalogStore, generate?: Gene
   }));
   app.post('/api/reader/sessions', json, guarded(async (req, res) => {
     const who = signedIn(req);
-    await knownBook(String(body(req).bookId ?? ''));
+    // Time with an exam paper open in Study Together counts as reading time too (TASK-0034).
+    if (body(req).bookId !== 'study-paper') await knownBook(String(body(req).bookId ?? ''));
     res.status(201).json(await recordSession(who.id, body(req)));
   }));
   app.get('/api/reader/stats', guarded(async (req, res) => {
@@ -197,6 +201,8 @@ export function mountReader(app: Express, catalog: CatalogStore, generate?: Gene
       const wanted = Buffer.from(`Bearer ${secret}`);
       if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) throw new ReaderError('Not allowed.', 403);
     }
+    // The same daily call keeps the official study sources current (study/sources.ts).
+    waitUntil(forgetOldStudyData().then(() => runStudyChecks()).catch((err) => logger.error({ err, event: 'study.check_failed' }, 'Official study sources could not be checked')));
     if (!digestEmailConfigured()) { res.json({ skipped: 'e-mail is not configured' }); return; }
     const app = (process.env.APP_URL?.trim().startsWith('https://') ? process.env.APP_URL.trim() : 'https://booksatlas.app').replace(/\/$/, '');
     res.json(await runDigest(app, resendBatch));

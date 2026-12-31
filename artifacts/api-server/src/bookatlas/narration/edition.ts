@@ -1,7 +1,7 @@
 import type { Book } from '@workspace/bookatlas-catalog/types';
 import type { Identity } from '../../auth/policy.js';
 import { logger } from '../../lib/logger.js';
-import { readerAccess } from '../ebookPrep/service.js';
+import { memberMayOpenBook, readerAccess } from '../ebookPrep/service.js';
 import { submissionForBook } from '../ebookPrep/submissions.js';
 import { hasPurchase, purchasesOf } from '../payments/purchases.js';
 import { VOICE_LABELS, type NarrationVoice } from './plan.js';
@@ -56,13 +56,15 @@ const cache = new Map<string, { access: 'full' | 'preview'; at: number }>();
 const CACHE_MS = 60_000;
 export const forgetAudioAccess = () => cache.clear();
 
-/** How much of the narration this listener may hear. */
-export async function audioAccess(bookId: string, book: Book | null | undefined, who: Identity | undefined): Promise<'full' | 'preview'> {
-  const ebook = await readerAccess(bookId, who, book?.price);
+/** How much of the narration this listener may hear. `membership: false`: only what they own, without Plus Unlimited. */
+export async function audioAccess(bookId: string, book: Book | null | undefined, who: Identity | undefined, { membership = true } = {}): Promise<'full' | 'preview'> {
   if (!who) return 'preview';
   if (who.role === 'admin') return 'full';
   // No add-on price: the narration is part of the eBook.
-  if (!book || !((book.audioPrice ?? 0) > 0)) return ebook;
+  if (!book || !((book.audioPrice ?? 0) > 0)) return readerAccess(bookId, who, book?.price, { membership });
+  // Sold as an add-on: included with Plus Unlimited, otherwise only for its buyers.
+  if (membership && await memberMayOpenBook(who, bookId)) return 'full';
+  const ebook = await readerAccess(bookId, who, book.price, { membership: false });
   const key = `${who.id}:${bookId}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.access;

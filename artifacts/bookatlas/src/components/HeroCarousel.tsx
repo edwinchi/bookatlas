@@ -219,7 +219,7 @@ export const HeroCarousel: React.FC<HeroCarouselProps> = ({
         <div className="flex items-center gap-3">
           <span className="font-serif italic font-bold text-amber-400 text-sm">BooksAtlas Plus</span>
           <span className="text-slate-300">
-            {t('Read and listen to every Plus title as much as you like. Coming soon.')}
+            {t('Read and listen to every Plus title as much as you like.')}
           </span>
         </div>
         <button

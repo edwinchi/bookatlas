@@ -11,6 +11,8 @@ export type Account = { id: string; email: string; name: string; role: 'reader' 
 type AuthState = {
   account: Account | null;
   tier: 'free_reader' | 'member_subscriber' | 'vip_patron';
+  /** A running BooksAtlas Plus Unlimited membership, or an administrator. */
+  unlimited: boolean;
   loading: boolean;
   error: string;
   refresh: () => void;
@@ -25,7 +27,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const { signOut } = useClerk();
   const { t } = useT();
   const [, navigate] = useLocation();
-  const [profile, setProfile] = useState<{ user: Account; tier: AuthState['tier'] } | null>(null);
+  const [profile, setProfile] = useState<{ user: Account; tier: AuthState['tier']; unlimited?: boolean } | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -83,7 +85,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   };
   return (
     <Context.Provider value={{
-      account, tier: account ? profile!.tier : 'free_reader',
+      account, tier: account ? profile!.tier : 'free_reader', unlimited: !!account && !!profile!.unlimited,
       loading: !isLoaded || loading, error, refresh: () => setRevision(value => value + 1),
       requireSignIn, requireAdmin,
       signOut: () => {

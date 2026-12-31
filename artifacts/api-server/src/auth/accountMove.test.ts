@@ -10,7 +10,7 @@ const schema = readFileSync(fileURLToPath(new URL('../bookatlas/db/schema.sql', 
 test('account move: every column holding a Clerk user id in schema.sql is moved', () => {
   const found: string[] = [];
   for (const m of schema.matchAll(/create table if not exists public\.(\w+) \(([\s\S]*?)\n\);/g)) {
-    for (const c of m[2].matchAll(/^\s+(user_id|owner_id|reporter_id) text/gm)) found.push(`${m[1]}.${c[1]}`);
+    for (const c of m[2].matchAll(/^\s+(user_id|owner_id|reporter_id|friend_id|inviter_id) text/gm)) found.push(`${m[1]}.${c[1]}`);
   }
   const moved = USER_ID_COLUMNS.map(([t, c]) => `${BOOKATLAS_TABLES[t]}.${c}`);
   assert.ok(found.length >= 17);

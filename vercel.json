@@ -65,6 +65,10 @@
       "destination": "/pages/little-ones.html"
     },
     {
+      "source": "/study-together",
+      "destination": "/pages/study-together.html"
+    },
+    {
       "source": "/privacy",
       "destination": "/pages/privacy.html"
     },
@@ -101,6 +105,10 @@
       "destination": "/pages/nl/little-ones.html"
     },
     {
+      "source": "/nl/study-together",
+      "destination": "/pages/nl/study-together.html"
+    },
+    {
       "source": "/nl/privacy",
       "destination": "/pages/nl/privacy.html"
     },
@@ -135,6 +143,10 @@
     {
       "source": "/fr/reading-intelligence/little-ones",
       "destination": "/pages/fr/little-ones.html"
+    },
+    {
+      "source": "/fr/study-together",
+      "destination": "/pages/fr/study-together.html"
     },
     {
       "source": "/fr/privacy",

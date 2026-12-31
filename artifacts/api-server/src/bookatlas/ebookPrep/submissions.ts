@@ -40,6 +40,12 @@ export interface Submission {
 
 export interface Feedback { id: string; submission_id: string | null; store: string; message: string; matched_rules: string[]; created_at: string }
 
+/** The BooksAtlas owner's own submission: BooksAtlas holds the rights, so the book may be part of Plus Unlimited. */
+export const isOwnTitle = (row: Pick<Submission, 'data'> | null | undefined) => {
+  const owner = process.env.BOOKATLAS_OWNER_EMAIL?.trim().toLowerCase();
+  return !!owner && row?.data.ownerEmail?.trim().toLowerCase() === owner;
+};
+
 const memorySubmissions = new Map<string, Submission>();
 const memoryFeedback: Feedback[] = [];
 

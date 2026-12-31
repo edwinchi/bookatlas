@@ -49,6 +49,8 @@ import {
 } from '../utils/readerSettings';
 import { useT, rich, LOCALES } from '../i18n';
 import { tk } from '../i18n/core';
+import { Link } from 'wouter';
+import { PLUS_DAYS, PLUS_PRICE } from './plus/plus';
 
 /** The highlighter colours, named for screen readers. */
 const HIGHLIGHTER_LABELS: Record<string, string> = {
@@ -1753,6 +1755,9 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 <ShoppingBag className="w-4 h-4 text-amber-300" />
                 <span>{t('Buy Full eBook for {price}', { price: bookPrice })}</span>
               </button>
+              {book.isBookatlasPlus && (
+                <p className="text-xs sm:text-sm"><Link href="/plus" onClick={onClose} data-testid="reader-plus" className="font-bold underline underline-offset-2">{t('Or read it with Plus Unlimited: {price} every {days} days', { price: formatPrice(PLUS_PRICE), days: PLUS_DAYS })}</Link></p>
+              )}
             </div>
           ))}
 
@@ -1775,11 +1780,6 @@ export const EReaderModal: React.FC<EReaderModalProps> = ({
                 <span>{t('Buy Full eBook for {price}', { price: bookPrice })}</span>
               </button>
 
-              {(book.isBookatlasPlus) && (
-                <span className="px-4 py-2.5 border border-current/20 font-semibold text-xs sm:text-sm rounded-xl opacity-80">
-                  {t('BooksAtlas Plus: coming soon')}
-                </span>
-              )}
             </div>
           </div>
           )}

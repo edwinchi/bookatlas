@@ -1,7 +1,7 @@
 /** A published book's id, as in the audiobook-ready email's link. */
 export const AUDIOBOOK_ID = /^atlas-ebook-[0-9a-f]{8}$/;
 
-const privateReturnPaths = new Set(['/user-portal', '/checkout']);
+const privateReturnPaths = new Set(['/user-portal', '/checkout', '/plus', '/inner-atlas', '/study-together']);
 
 /** The deployed base path as a prefix: '' at the root, whether it is written '/', '' or 'bookatlas/'. */
 const prefixOf = (basePath: string) => { const clean = basePath.replace(/^\/+|\/+$/g, ''); return clean ? `/${clean}` : ''; };
@@ -37,7 +37,16 @@ export function safeReaderReturnPath(
     if (view === 'ai' && ['studio', 'chat', 'voice', 'matchmaker', 'search'].includes(service || '')) allowed.set('service', service!);
     return `/user-portal${allowed.size ? `?${allowed.toString()}` : ''}`;
   }
-  if (pathname === '/checkout') return '/checkout';
+  if (pathname === '/checkout' || pathname === '/plus' || pathname === '/inner-atlas') return pathname;
+  if (pathname === '/study-together') {
+    const allowed = new URLSearchParams();
+    // The part of the page, the exam paper to open and the study group to join.
+    for (const [key, shape] of [['part', /^[a-z]{4,20}$/], ['paper', /^20\d\d\/[a-z-]{3,10}\/\d\/[a-z0-9-]{4,60}$/], ['join', /^[A-Z0-9]{10}$/]] as const) {
+      const value = url.searchParams.get(key);
+      if (value && shape.test(value)) allowed.set(key, value);
+    }
+    return `/study-together${allowed.size ? `?${allowed.toString()}` : ''}`;
+  }
   if (pathname === '/admin') return '/admin';
   // Preserve existing, server-verified unsubscribe links when a sign-in flow
   // is explicitly initiated from a public message.

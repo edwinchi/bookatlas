@@ -115,7 +115,8 @@ export function postgresCatalog(db: NonNullable<typeof bookatlasDb>): CatalogSto
         if (query.format === 'ebook') qb = qb.in('format', ['ebook', 'bundle']);
         if (query.format === 'audiobook') qb = qb.in('format', ['audiobook', 'bundle']);
         if (query.hasAudio) qb = qb.eq('has_audio', true);
-        if (query.plusOnly) qb = qb.eq('is_plus', true);
+        // What Plus Unlimited opens in full: readable books marked Plus, free books without a paid audiobook, and the free classics.
+        if (query.plusOnly) qb = qb.eq('has_reader_content', true).or('is_plus.eq.true,and(price.eq.0,has_audio.eq.false),and(price.eq.0,genres.cs.{"Free Classics"})');
         if (query.editorPick) qb = qb.eq('is_editor_pick', true);
         if (query.recommendedOnly) qb = qb.like('id', 'rec-%');
         if (query.forSale) qb = qb.eq('has_reader_content', true).gt('price', 0);

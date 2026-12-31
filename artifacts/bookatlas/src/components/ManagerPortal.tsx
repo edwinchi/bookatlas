@@ -1800,7 +1800,7 @@ export const ManagerPortal: React.FC<ManagerPortalProps> = ({
                   </span>
                   <h3 className="font-bold text-sm text-slate-900 mt-2">BooksAtlas Plus Expansion</h3>
                   <p className="text-xs text-slate-600 mt-1">
-                    Enables BooksAtlas Plus unlimited reading on all titles priced ≤ $14.99 to maximize membership retention.
+                    Opens BooksAtlas's own titles to Plus members. Books by other authors stay as they are; mark one by hand after its author agrees.
                   </p>
                 </div>
                 <button

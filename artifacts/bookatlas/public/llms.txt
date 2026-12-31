@@ -20,6 +20,10 @@ Readers can read a free preview of every book in the browser without an account,
 - Refunds follow EU consumer law: 14-day right of withdrawal unless the reader asked for immediate access; faulty books always refunded. [Refund Policy](https://booksatlas.app/refunds)
 - [Privacy Notice](https://booksatlas.app/privacy) · [Legal Notice](https://booksatlas.app/legal)
 
+## For students and teachers
+
+- [Study Together](https://booksatlas.app/study-together): past papers and marking schemes of the Dutch central exams (source: Examenblad.nl), opened in the browser; official sites for Cameroon (GCE Board, Office du Baccalauréat) and Cambridge; a Study Companion that explains, gives hints and checks answers; questions and answers, private study groups, classes and scholarships. Choose Cameroon, the Netherlands or international.
+
 ## Company
 
 - Operator: Atlantean Globals Services, 8031 DJ Zwolle, the Netherlands. Chamber of Commerce (KvK) 89423496. VAT NL004725111B38.

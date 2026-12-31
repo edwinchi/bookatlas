@@ -27,6 +27,9 @@ import { langFromPath } from '../i18n/core';
 const PricingPage = lazyPage(() => import('../components/pricing/PricingPage').then((m) => m.default));
 /** Reading Intelligence (owner request 2026-11-25): the reading tools and the reader's progress, loaded only when visited. */
 const ReadingIntelligencePage = lazyPage(() => import('../components/reading/ReadingIntelligencePage').then((m) => m.default));
+/** Study Together (owner request 2026-12-30): exam papers, the Study Companion, questions, groups and invites. */
+const StudyPage = lazyPage(() => import('../components/study/StudyPage').then((m) => m.default));
+const PlusPage = lazyPage(() => import('../components/plus/PlusPage').then((m) => m.default));
 const InnerAtlasPage = lazyPage(() => import('../components/inner-atlas/InnerAtlasPage').then((m) => m.default));
 /** Young readers (Reading Intelligence phase 2): stories, letter sounds and word games for children. */
 const YoungReadersPage = lazyPage(() => import('../components/reading/YoungReadersPage').then((m) => m.default));
@@ -209,8 +212,9 @@ function AuthPage({ signup = false }: { signup?: boolean }) {
     library: t('Sign in to open your personal library.'),
     progress: t('Sign in to keep your reading progress.'),
     checkout: t('Sign in to continue to your saved cart. We will return you to review checkout; nothing will be purchased automatically.'),
-    membership: t('Sign in to manage your membership.'),
+    membership: t('Sign in or create a free account to start or manage your BooksAtlas Plus Unlimited membership.'),
     preferences: t('Sign in to manage your reading preferences.'),
+    study: t('Sign in or create a free account to study together. We bring you back to where you were.'),
     ai: t('Sign in to continue. BooksAtlas Plus membership is also required for these reading tools.'),
     admin: t('Sign in with your administrator account. Reader accounts will be denied access to this private workspace.'),
   };
@@ -254,6 +258,8 @@ function ProviderWithRoutes() {
         <Route path="/refunds"><RefundPolicy /></Route>
         <Route path="/reading-intelligence/little-ones"><React.Suspense fallback={<main className="min-h-[100dvh] bg-[#fffaf0]" />}><LittleOnesPage /></React.Suspense></Route>
         <Route path="/reading-intelligence/young-readers"><React.Suspense fallback={<main className="min-h-[100dvh] bg-[#fffaf0]" />}><YoungReadersPage /></React.Suspense></Route>
+        <Route path="/study-together"><React.Suspense fallback={<main className="min-h-[100dvh] bg-slate-50" />}><StudyPage /></React.Suspense></Route>
+        <Route path="/plus"><React.Suspense fallback={<main className="min-h-[100dvh] bg-slate-50" />}><PlusPage /></React.Suspense></Route>
         <Route path="/inner-atlas"><React.Suspense fallback={<main className="min-h-[100dvh] bg-slate-50" />}><InnerAtlasPage /></React.Suspense></Route>
         <Route path="/reading-intelligence"><React.Suspense fallback={<main className="min-h-[100dvh] bg-slate-50" />}><ReadingIntelligencePage /></React.Suspense></Route>
         <Route path="/pricing"><React.Suspense fallback={<main className="min-h-[100dvh] bg-slate-50" />}><PricingPage /></React.Suspense></Route>

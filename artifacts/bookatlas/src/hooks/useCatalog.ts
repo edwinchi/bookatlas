@@ -24,7 +24,7 @@ const GIVE_UP_AFTER_MS = 25_000;
 
 export function useCatalogSearch(query: CatalogQuery) {
   const key = catalogQueryParams({ ...query, page: undefined }).toString();
-  const [state, setState] = useState({ books: [] as Book[], total: 0, page: 1, hasMore: false, loading: true, slow: false, error: '' });
+  const [state, setState] = useState({ books: [] as Book[], total: 0, page: 1, hasMore: false, loading: true, slow: false, error: '', loadedKey: '' });
   const inflight = useRef<AbortController | null>(null);
 
   const load = useCallback((page: number, append: boolean) => {
@@ -47,7 +47,7 @@ export function useCatalogSearch(query: CatalogQuery) {
         setState((s) => {
           const books = data.books.map(asBook);
           const merged = append ? [...s.books, ...books.filter((b) => !s.books.some((x) => x.id === b.id))] : books;
-          return { books: merged, total: data.total, page: data.page, hasMore: data.hasMore, loading: false, slow: false, error: '' };
+          return { books: merged, total: data.total, page: data.page, hasMore: data.hasMore, loading: false, slow: false, error: '', loadedKey: key };
         });
       })
       .catch((err: Error) => {
@@ -71,7 +71,9 @@ export function useCatalogSearch(query: CatalogQuery) {
   }, [load]);
 
   const retry = useCallback(() => load(1, false), [load]);
-  return { ...state, loadMore, retry };
+  /** The books still belong to the previous question (another tab or filter). */
+  const stale = state.loadedKey !== key;
+  return { ...state, stale, loadMore, retry };
 }
 
 export function useShelves(ids: ShelfId[]) {

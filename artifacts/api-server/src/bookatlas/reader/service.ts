@@ -226,7 +226,7 @@ export async function recordSession(userId: string, body: Record<string, unknown
   return row;
 }
 
-async function sessionsOf(userId: string, sinceIso?: string): Promise<Session[]> {
+export async function sessionsOf(userId: string, sinceIso?: string): Promise<Session[]> {
   if (!db()) return mem.sessions.filter((s) => s.user_id === userId && (!sinceIso || s.started_at >= sinceIso));
   let q = db()!.from('reading_sessions').select('*').eq('user_id', userId);
   if (sinceIso) q = q.gte('started_at', sinceIso);

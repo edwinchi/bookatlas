@@ -34,6 +34,8 @@ import { CartDrawer } from './components/CartDrawer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { useAccount, useAccountList } from './auth/AuthContext';
 import { AIAccessGateModal } from './components/AIAccessGateModal';
+import { Link } from 'wouter';
+import { PLUS_DAYS, PLUS_PRICE, plusOpensBook } from './components/plus/plus';
 import { PublishingLanding } from './components/landing/PublishingLanding';
 import { safeReaderReturnPath } from './auth/navigation';
 import { INITIAL_BOOKS } from './data/booksData';
@@ -155,7 +157,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   resumeCheckout?: boolean;
   pendingReaderService?: string;
 }) {
-  const { account, tier: accountTier, requireSignIn, requireAdmin, signOut, loading: accountLoading } = useAccount();
+  const { account, tier: accountTier, unlimited, requireSignIn, requireAdmin, signOut, loading: accountLoading } = useAccount();
   const { t, tn, formatPrice, formatNumber } = useT();
   const [books, setBooks] = useState<Book[]>(() => INITIAL_BOOKS.map(honestSample));
   const [activeTab, setActiveTabState] = useState<ReaderTab>(initialTab);
@@ -399,7 +401,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
     if (!hasAiAccess) {
       setAiAccessGate({
         featureTitle: tk('BooksAtlas Plus membership required'),
-        featureDescription: tk('These reading tools require an active membership. Signing in alone does not grant membership.'),
+        featureDescription: tk('These reading tools are part of BooksAtlas Plus Unlimited.'),
       });
       return;
     }
@@ -435,7 +437,6 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
     plusOnly: activeTab === 'bookatlasplus' || filters.bookatlasPlusOnly || undefined,
     sort: filters.sortBy,
   });
-  const filteredBooks = catalogPage.books;
   const facets = useCatalogFacets();
 
   // Home-page shelves: each a small query answered by the API.
@@ -451,6 +452,14 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
   const plusPicks = shelves.plus ?? [];
   const sciFiPicks = shelves.scifi ?? [];
   const audioPicks = shelves.audio ?? [];
+  // The Audiobook Collection opens with the finished audiobooks the home page already has, while the whole list loads
+  // (2026-12-31: after a quiet spell the list took seconds, and the page looked empty).
+  const plainAudioTab = activeTab === 'audiobooks' && !filters.searchQuery.trim() && filters.genre === 'All Genres' && filters.priceCategory === 'all'
+    && !filters.minRating && !filters.bookatlasPlusOnly && (!filters.language || filters.language === 'all') && filters.sortBy === 'featured';
+  const fromShelf = plainAudioTab && (catalogPage.stale || !catalogPage.books.length) && (catalogPage.loading || !!catalogPage.error || catalogPage.stale);
+  const filteredBooks = fromShelf
+    ? audioPicks.filter((b) => b.hasReaderContent && (b.format === 'bundle' || b.format === 'audiobook')) : catalogPage.books;
+  const totalBooks = fromShelf ? filteredBooks.length : Math.max(catalogPage.total, filteredBooks.length);
   const thrillerPicks = shelves.thriller ?? [];
   const featuredSpotlight = useMemo(() => {
     const hero = shelves.hero ?? [];
@@ -608,6 +617,8 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
     params.delete('join');
     window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`);
     readerApi.joinGroup(code).then(async (g) => {
+      // A study group (TASK-0034) has no book: it opens in Study Together.
+      if (g.bookId.startsWith('study.')) { const root = import.meta.env.BASE_URL.replace(/\/$/, ''); window.location.assign(`${pathForLang(`${root}/study-together`, siteLang, root)}#groups`); return; }
       setCheckoutNotice(g.bookTitle
         ? { tone: 'ok', text: tk('You joined the reading group "{name}" for {book}.'), vars: { name: g.name, book: g.bookTitle } }
         : { tone: 'ok', text: tk('You joined the reading group "{name}".'), vars: { name: g.name } });
@@ -1000,17 +1011,15 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                     <Sparkles className="w-3.5 h-3.5" /> {t('BooksAtlas Plus Unlimited')}
                   </span>
                   <h1 className="text-2xl sm:text-3xl font-serif font-extrabold text-white">
-                    {t('Read & Listen All You Want for {price}/Month', { price: formatPrice(9.99) })}
+                    {t('Read & Listen All You Want for {price} every {days} days', { price: formatPrice(PLUS_PRICE), days: PLUS_DAYS })}
                   </h1>
                   <p className="text-xs sm:text-sm text-indigo-100">
-                    {t('Every title marked Plus, to read and listen to as much as you like. No due dates. Plus is coming soon.')}
+                    {unlimited ? t('Your membership is active: open any book below and read or listen to all of it.') : t('Every book marked Plus and its audiobook, the audiobooks of our free classics, the reading tools and Inner Atlas. No due dates. Cancel online at any time.')}
                   </p>
                 </div>
-                <div className="flex gap-3">
-                  <span className="px-5 py-2.5 bg-white/15 text-white ring-1 ring-inset ring-white/30 font-bold text-sm rounded-xl">
-                    {t('Coming soon')}
-                  </span>
-                </div>
+                <Link href="/plus" data-testid="plus-banner-link" className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-amber-400 px-6 text-sm font-bold text-slate-950 hover:bg-amber-300">
+                  {unlimited ? t('Manage membership') : t('Subscribe')}
+                </Link>
               </div>
             )}
 
@@ -1184,7 +1193,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                 {/* Carousel 2: BooksAtlas Plus Unlimited */}
                 <HorizontalProductCarousel
                   title={t('BooksAtlas Plus: Unlimited Reading & Listening')}
-                  subtitle={t('The titles that will be included with BooksAtlas Plus (coming soon)')}
+                  subtitle={t('Open to members in full, with the audiobook when there is one')}
                   badge={t('Included in Plus')}
                   icon={<Sparkles className="w-5 h-5 text-indigo-600" />}
                   books={plusPicks}
@@ -1277,7 +1286,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                     <FilterSidebar
                       filters={filters}
                       setFilters={setFilters}
-                      totalResults={catalogPage.total}
+                      totalResults={totalBooks}
                       languages={(facets?.languages ?? []).map((l) => l.name).sort()}
                       categoryCounts={facets ? Object.fromEntries(facets.categories.map((c) => [c.name, c.count])) : null}
                       catalogTotal={facets?.total ?? null}
@@ -1286,7 +1295,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                   // Phones and tablets: a Filters button with a bottom sheet; the sidebar from desktop width.
                   return (<>
                     <div className="hidden lg:block">{sidebar}</div>
-                    <MobileFilters total={catalogPage.total}>{sidebar}</MobileFilters>
+                    <MobileFilters total={totalBooks}>{sidebar}</MobileFilters>
                   </>);
                 })()}
               </div>
@@ -1301,7 +1310,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                       {filters.genre !== 'All Genres' ? t(filters.genre) : activeTab === 'audiobooks' ? t('Audiobook Collection') : activeTab === 'deals' ? t('Special Offers') : t('Complete Bookstore Catalog')}
                     </h2>
                     <p role="status" aria-live="polite" className="text-xs text-slate-500">
-                      {catalogPage.loading && !filteredBooks.length ? t('Searching…') : t('Showing {shown} of {total} titles', { shown: formatNumber(filteredBooks.length), total: formatNumber(catalogPage.total) })}
+                      {catalogPage.loading && !filteredBooks.length ? t('Searching…') : t('Showing {shown} of {total} titles', { shown: formatNumber(filteredBooks.length), total: formatNumber(totalBooks) })}
                     </p>
                   </div>
 
@@ -1325,6 +1334,14 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
                     </SelectBox>
                   </div>
                 </div>
+
+                {/* The finished audiobooks are shown, but the full list did not load. */}
+                {fromShelf && catalogPage.error && filteredBooks.length > 0 && (
+                  <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                    <span className="flex-1">{catalogPage.error}</span>
+                    <button type="button" onClick={catalogPage.retry} className="min-h-11 rounded-lg bg-amber-700 px-4 text-xs font-bold text-white hover:bg-amber-600 cursor-pointer">{t('Try again')}</button>
+                  </div>
+                )}
 
                 {/* Books Grid */}
                 {catalogPage.error && !filteredBooks.length ? (
@@ -1502,7 +1519,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
           onOpenDetail={(b) => setSelectedBookForDetail(b)}
           onReadSample={(b) => void handleReadSample(b)}
           onAddToCart={handleAddToCart}
-          owned={ownedBookIds.includes(activeAudiobook.id)}
+          owned={ownedBookIds.includes(activeAudiobook.id) || (unlimited && plusOpensBook(activeAudiobook))}
           currencySymbol={currencySymbol}
         />
       )}
@@ -1526,6 +1543,7 @@ export default function App({ initialTab = 'store', initialLibraryTab = 'reading
         owned={selectedBookForDetail ? ownedBookIds.includes(selectedBookForDetail.id) : false}
         ownsAudio={selectedBookForDetail ? ownedBookIds.includes(`${selectedBookForDetail.id}.audio`) : false}
         currencySymbol={currencySymbol}
+        unlimited={unlimited}
         hasAiAccess={hasAiAccess}
         onRequireAiAccess={requireAiAccess}
       />

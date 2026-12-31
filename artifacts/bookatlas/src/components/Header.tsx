@@ -29,7 +29,7 @@ import {
   ShieldAlert,
   UserCheck,
   PenTool,
-  GraduationCap,
+  GraduationCap, MessageCircle,
   Library,
   Ruler,
   BookCopy,
@@ -285,6 +285,25 @@ export const Header: React.FC<HeaderProps> = ({
                 { label: t('Open a book'), description: t('Every tool works inside the BooksAtlas reader.'), icon: BookOpen, onSelect: () => onNavigateSection('bookstore') },
               ] },
             ] },
+    // Study Together (owner request 2026-12-30): each item opens its part of the page; the country stays as chosen there.
+    { label: t('Study Together'), mega: true, groups: [
+              { heading: t('Prepare for your exams'), columns: 2, items: [
+                { label: t('Past papers'), description: t('Official exams with marking schemes, opened here.'), icon: FileText, href: `${import.meta.env.BASE_URL}study-together#papers` },
+                { label: t('Study Companion'), description: t('Explains, gives hints and checks your answer.'), icon: GraduationCap, href: `${import.meta.env.BASE_URL}study-together#companion` },
+                { label: t('Questions and answers'), description: t('Ask other students and teachers.'), icon: MessageCircle, href: `${import.meta.env.BASE_URL}study-together#questions` },
+                { label: t('Study groups'), description: t('Prepare with friends in a private group.'), icon: Users, href: `${import.meta.env.BASE_URL}study-together#groups` },
+                { label: t('Study books'), description: t('School books and free classics for your level.'), icon: BookOpen, href: `${import.meta.env.BASE_URL}study-together#books` },
+                { label: t('For teachers'), description: t('Schemes of work, syllabuses and more.'), icon: PenTool, href: `${import.meta.env.BASE_URL}study-together#teachers` },
+                { label: t('Classes'), description: t('Set books for your class and follow progress.'), icon: Building2, href: `${import.meta.env.BASE_URL}study-together#classes` },
+                { label: t('Scholarships and jobs'), description: t('Official scholarship sites and teaching jobs.'), icon: Globe2, href: `${import.meta.env.BASE_URL}study-together#opportunities` },
+              ] },
+              { heading: t('Choose your country'), items: [
+                { label: t('Cameroon'), description: t('GCE, Probatoire, Baccalauréat and more.'), icon: BookCopy, href: `${import.meta.env.BASE_URL}study-together?country=cm` },
+                { label: t('The Netherlands'), description: t('Vmbo, havo and vwo, with every marking scheme.'), icon: BookCopy, href: `${import.meta.env.BASE_URL}study-together?country=nl` },
+                { label: t('International'), description: t('Cambridge IGCSE, AS and A Level, and university.'), icon: Globe2, href: `${import.meta.env.BASE_URL}study-together?country=world` },
+                { label: t('Invite friends'), description: t('You both get free days of Plus Unlimited.'), icon: Star, badge: t('New'), href: `${import.meta.env.BASE_URL}study-together#invite` },
+              ] },
+            ] },
     // Products (owner request 2026-11-23): what an author can make here, the kinds of books, and two guides.
     { label: t('Products'), mega: true, groups: [
               { heading: t('Products'), items: [
@@ -355,7 +374,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header ref={headerRef} className="sticky top-0 z-40 bg-white border-b border-stone-200 shadow-xs">
       {/* Site menu row, following the Platform Blueprint sitemap: reading first, publishing one click away */}
       <div className="hidden lg:block border-b border-slate-100">
-        <div className="relative max-w-7xl mx-auto px-6 flex items-center gap-2 xl:gap-6">
+        <div className="relative max-w-7xl mx-auto px-6 flex items-center gap-2 xl:gap-4">
           <button
             onClick={goToStoreHome}
             className="shrink-0 py-2 group focus-visible:outline-2 focus-visible:outline-indigo-600 cursor-pointer"
@@ -375,7 +394,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}
             <LanguagePicker />
             {/* Dutch and French menu words are longer: the price note gives them the room below 1536 px (it is also in the menu). */}
-            <span className={`${lang === 'en' ? 'hidden xl:flex' : 'hidden 2xl:flex'} items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700`} title={t('Every price is in euros, VAT included; your card converts it if needed.')}>{t('Prices in € (EUR)')}</span>
+            <span className={`${lang === 'en' ? 'hidden xl:flex' : 'hidden 2xl:flex'} items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700`} title={t('Every price is in euros, VAT included; your card converts it if needed.')}><span aria-hidden>€ EUR</span><span className="sr-only">{t('Prices in € (EUR)')}</span></span>
           </div>
         </div>
       </div>

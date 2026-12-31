@@ -66,3 +66,9 @@ test('later sign-in steps still know where to go; a new sign-in does not', () =>
   assert.equal(signInIntent('/sign-in/factor-one', '', store, 60_000).returnTo, null, 'a plain sign-in clears it');
   assert.equal(signInIntent('/sign-in/factor-one', '', null).returnTo, null, 'storage blocked');
 });
+
+test('Study Together: signing in comes back to the part, the paper or the group, and nothing else', () => {
+  assert.equal(safeReaderReturnPath('/study-together?part=papers&paper=2026/havo/1/ha-1024-a-26-1-o'), '/study-together?part=papers&paper=2026%2Fhavo%2F1%2Fha-1024-a-26-1-o');
+  assert.equal(safeReaderReturnPath('/study-together?part=groups&join=ABCD234XYZ&x=1'), '/study-together?part=groups&join=ABCD234XYZ');
+  assert.equal(safeReaderReturnPath('/study-together?paper=../../admin&join=short'), '/study-together');
+});
