@@ -66,7 +66,8 @@ test('questions: ask, answer, best answer, search, and removing takes the answer
   const page = await answer(ben, q.id, { body: 'Look for two numbers that make 6 and 5.' });
   assert.equal(page.body, 'I know 1000000 + 250000 and 6 8 10 12 14 16 18 20 but if a<b and c>d?');
   assert.deepEqual([page.mine, page.canDelete, (await questionPage(ada, q.id)).mine, (await listQuestions(ada, { mine: '1' })).length], [false, false, true, 1], 'your own question is recognised');
-  const second = (await answer(eve, q.id, { body: '(x + 2)(x + 3)' })).list[1]!;
+  // Found by its writer: both answers can carry the same millisecond.
+  const second = (await answer(eve, q.id, { body: '(x + 2)(x + 3)' })).list.find((a) => a.name.startsWith('Eve'))!;
   await assert.rejects(markBest(ben, q.id, second.id), /Only the person who asked/);
   assert.deepEqual((await markBest(ada, q.id, second.id)).list.map((a) => a.best), [true, false]);
   assert.deepEqual((await listQuestions(undefined, { country: 'cm', q: 'FACTORISE' })).map((x) => [x.answers, x.solved, x.mine]), [[2, true, false]]);
