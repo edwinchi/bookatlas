@@ -17,6 +17,7 @@ export function PapersPanel({ api, place, setPlace, wanted, onWanted }: PanelPro
   const { t } = useT();
   const { account, requireSignIn } = useAccount();
   const [papers, setPapers] = React.useState<PaperSubject[] | null>(null);
+  const [current, setCurrent] = React.useState(false);
   const [error, setError] = React.useState('');
   const [attempt, setAttempt] = React.useState(0);
   const [key, setKey] = React.useState('');
@@ -26,8 +27,11 @@ export function PapersPanel({ api, place, setPlace, wanted, onWanted }: PanelPro
   React.useEffect(() => {
     if (!inside) return;
     let live = true;
-    setPapers(null); setError('');
-    api.papers(place.level).then((p) => { if (live) setPapers(p); }).catch((e) => { if (live) setError(message(e)); });
+    setPapers(null); setError(''); setCurrent(false);
+    // The list that comes with the site shows at once; the server's list, with papers found since, takes its place.
+    const known = import('@workspace/bookatlas-catalog/papers').then((m) => m.seedSubjects(place.level), () => null);
+    void known.then((p) => { if (live && p) setPapers((now) => now ?? p); });
+    api.papers(place.level).then((p) => { if (live) { setPapers(p); setCurrent(true); } }).catch(async (e) => { const shown = await known; if (live) { setCurrent(true); if (!shown) setError(message(e)); } });
     return () => { live = false; };
   }, [api, inside, place.level, attempt]);
 
@@ -60,8 +64,9 @@ export function PapersPanel({ api, place, setPlace, wanted, onWanted }: PanelPro
       setKey(from.key); setYear(y!);
       show(wanted, from, from.years[y!]!.filter((d) => d.session === s));
     }
-    onWanted();
-  }, [wanted, papers, account, place.level]); // eslint-disable-line react-hooks/exhaustive-deps
+    // A paper that is newer than this version of the site comes with the server's list.
+    if (from || current) onWanted();
+  }, [wanted, papers, current, account, place.level]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Where papers do not open here, the official sites come first: the student downloads one there.
   const official = <section className={inside ? 'mt-8' : ''}><h3 className="mb-3 text-base font-bold text-slate-900">{t('Official sites')}</h3><Sources api={api} country={place.country} group="papers" level={place.level} /></section>;

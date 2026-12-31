@@ -184,9 +184,7 @@
   "The question or topic": "De vraag of het onderwerp",
   "Write the exam question first, then your answer.": "Schrijf eerst de examenvraag en dan uw antwoord.",
   "One moment…": "Een ogenblik…",
-  "No text can be read on this page. Choose a question, or use Ask and type it.": "Op deze pagina is geen tekst te lezen. Kies een vraag, of gebruik Vragen en typ de vraag.",
   "There is no marking scheme with this paper, so your answer is checked without one.": "Bij dit examen zit geen correctievoorschrift; uw antwoord wordt zonder nagekeken.",
-  "Answers are made by AI and can be wrong; the official marking scheme decides. The Study Companion reads text, not pictures or graphs. Leave out names and contact details.": "Antwoorden worden door AI gemaakt en kunnen fout zijn; het officiële correctievoorschrift beslist. Het Studiemaatje leest tekst, geen afbeeldingen of grafieken. Laat namen en contactgegevens weg.",
   "{n} answer left today|{n} answers left today": "Nog {n} antwoord vandaag|Nog {n} antwoorden vandaag",
   "GCE Ordinary Level": "GCE Ordinary Level",
   "GCE Advanced Level": "GCE Advanced Level",
@@ -267,5 +265,7 @@
   "This part is for administrators.": "Dit deel is voor beheerders.",
   "No connection. Check your internet and try again.": "Geen verbinding. Controleer uw internet en probeer het opnieuw.",
   "Something went wrong. Please try again.": "Er ging iets mis. Probeer het opnieuw.",
-  "Choose your country": "Kies uw land"
+  "Choose your country": "Kies uw land",
+  "Answers are made by AI and can be wrong; the official marking scheme decides. The Study Companion sees the text and the pictures of the page you study. Leave out names and contact details.": "Antwoorden worden door AI gemaakt en kunnen fout zijn; het officiële correctievoorschrift beslist. Het Studiemaatje ziet de tekst en de afbeeldingen van de pagina die u bestudeert. Laat namen en contactgegevens weg.",
+  "Open the page with this question in the paper, so that the Study Companion sees it.": "Open in het examen de pagina met deze vraag, zodat het Studiemaatje die ziet."
 }

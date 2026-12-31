@@ -2,11 +2,11 @@ import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { ExternalLink, FileText, GraduationCap, Loader2, Minus, Plus, X } from 'lucide-react';
-import type { StudySubject } from '@workspace/bookatlas-catalog/study';
+import { COMPANION_PASSAGE, COMPANION_PICTURES, COMPANION_PICTURE_CHARS, type StudySubject } from '@workspace/bookatlas-catalog/study';
 import { useT } from '../../i18n';
 import { SelectBox } from '../ui/select-box';
-import { linesOfPdf, openPdf } from './paperPdf';
-import { questionNumbers, questionWithContext, schemeFor } from './paperText';
+import { linesOfPdf, openPdf, pagePicture } from './paperPdf';
+import { pagesOfQuestion, questionNumbers, questionsByPage, questionWithContext, schemeFor, schemeNumbers, sourcesOf } from './paperText';
 import { Problem, field, type Place } from './parts';
 import { StudyCompanion } from './StudyCompanion';
 import { StudyApiError, type StudyApi } from './useStudyApi';
@@ -80,24 +80,53 @@ export function PaperReader({ api, place, subject, title, docs, first, source, o
 
   const main = docs.find((d) => !d.scheme) ?? docs[0]!, schemes = docs.filter((d) => d.scheme);
   const mainLines = React.useMemo(() => (loaded[main.key]?.pages ?? []).flat(), [loaded, main.key]);
-  const questions = React.useMemo(() => (main.scheme ? [] : questionNumbers(mainLines)), [mainLines, main.scheme]);
+  const inPaper = React.useMemo(() => (main.scheme ? [] : questionNumbers(mainLines)), [mainLines, main.scheme]);
+  // A paper of pictures only: the marking scheme tells which questions there are.
+  const pictured = !main.scheme && !!loaded[main.key]?.pages && !inPaper.length ? schemes[0] : undefined;
+  React.useEffect(() => { if (pictured) void load(pictured).catch(() => undefined); }, [pictured?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const questions = React.useMemo(() => (pictured ? schemeNumbers((loaded[pictured.key]?.pages ?? []).flat()) : inPaper), [pictured, inPaper, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const goTo = (n: number | null) => {
     setQuestion(n);
     if (n === null) return;
-    const at = (loaded[main.key]?.pages ?? []).findIndex((lines) => questionNumbers(lines).includes(n));
+    const at = questionsByPage(loaded[main.key]?.pages ?? []).findIndex((all) => all.includes(n));
     if (at < 0) return;
     places.current[main.key] = { page: at + 1, into: -0.01 };
     if (open === main.key) { setPage(at + 1); restore(main.key); }
   };
+  // The separate text or source booklet and the worksheet, ready before the first question to the Study Companion.
+  const booklets = docs.filter((d) => !d.scheme && d.key !== main.key);
+  React.useEffect(() => { if (question && loaded[main.key]?.pages) for (const d of booklets) void load(d).catch(() => undefined); }, [question !== null, !!loaded[main.key]?.pages]); // eslint-disable-line react-hooks/exhaustive-deps
   const paper = {
-    questions, question, setQuestion: goTo, page, hasScheme: schemes.length > 0,
-    passage: () => (question ? questionWithContext(mainLines, question) : (now?.pages?.[page - 1] ?? []).join('\n')).slice(0, 6800),
-    scheme: async () => {
-      // The marking scheme and any addition to it.
-      const lines = (await Promise.all(schemes.map((d) => load(d)))).flatMap((l) => (l.pages ?? []).flat());
-      if (question) return schemeFor(lines, question);
-      // No question chosen: the scheme for the questions on the open page.
-      return questionNumbers(now?.pages?.[page - 1] ?? []).map((n) => schemeFor(lines, n)).join('\n').slice(0, 4800);
+    questions, question, setQuestion: goTo, page, choosePage: !!pictured, hasScheme: schemes.length > 0,
+    material: async (forCheck: boolean) => {
+      // One file that does not open must not take the others along.
+      const opened = async (list: ReaderDoc[]) => (await Promise.allSettled(list.map((d) => load(d)))).flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+      const paperFile = main.scheme ? undefined : await load(main).catch(() => undefined);
+      const pages = paperFile?.pages ?? [], onPage = doc.key === main.key ? questionsByPage(pages)[page - 1] ?? [] : [];
+      const [extra, marking] = await Promise.all([opened(booklets), forCheck ? opened(schemes) : []]);
+      const found = question || onPage.length ? sourcesOf(pages, extra.map((l) => l.pages ?? []), question ? [question] : onPage) : { text: '', at: [] };
+      const ownText = question ? questionWithContext(pages.flat(), question) : (now?.pages?.[page - 1] ?? []).join('\n');
+      const passage = [found.text && `THE TEXT OR SOURCE IT IS ABOUT:\n${found.text}`, ownText].filter(Boolean).join('\n\n').slice(0, COMPANION_PASSAGE);
+
+      // Graphs and drawings are only in the picture, and a scanned paper has no text at all.
+      const wanted: [PDFDocumentProxy, number][] = [];
+      const add = (from: Loaded | undefined, n: number) => { if (from && !wanted.some(([pdf, p]) => pdf === from.pdf && p === n)) wanted.push([from.pdf, n]); };
+      const own = question ? pagesOfQuestion(pages, question) : [];
+      if (question) for (const n of own.length ? own : [doc.key === main.key ? page : places.current[main.key]?.page ?? 1]) add(paperFile, n);
+      // The page the student looks at, also when that is a source in the booklet.
+      if (!question || (doc.key !== main.key && !doc.scheme)) add(now, page);
+      for (const p of found.at) add(p.doc < 0 ? paperFile : extra[p.doc], p.page);
+      const pictures: string[] = [];
+      let size = 0;
+      for (const [pdf, n] of wanted.slice(0, COMPANION_PICTURES)) {
+        const picture = await pagePicture(pdf, n).catch(() => '');
+        size += picture.length;
+        if (picture && size < COMPANION_PICTURE_CHARS) pictures.push(picture);
+      }
+
+      const lines = marking.flatMap((l) => (l.pages ?? []).flat());
+      const scheme = question ? schemeFor(lines, question) : onPage.map((n) => schemeFor(lines, n)).filter(Boolean).join('\n').slice(0, 4800);
+      return { passage, pictures, scheme };
     },
   };
   const onScroll = () => {

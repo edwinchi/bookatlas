@@ -16,7 +16,7 @@ const MODES: Record<CompanionMode, { icon: LucideIcon; label: string; hint: stri
 };
 
 /** What an open paper gives the Study Companion. */
-export interface PaperContext { questions: number[]; question: number | null; setQuestion: (n: number | null) => void; page: number; passage: () => string; scheme: () => Promise<string>; hasScheme: boolean }
+export interface PaperContext { questions: number[]; question: number | null; setQuestion: (n: number | null) => void; page: number; /** The questions have no known place, so the student opens the page. */ choosePage: boolean; /** The question or page with its sources, as text and as pictures, and its part of the marking scheme. */ material: (forCheck: boolean) => Promise<{ passage: string; pictures: string[]; scheme: string }>; hasScheme: boolean }
 
 interface Turn { id: number; mode: CompanionMode; about: string; asked: string; answer: string }
 
@@ -30,14 +30,14 @@ export function StudyCompanion({ api, place, setPlace, subject, paper, section }
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
   const writes = !paper || mode === 'ask' || mode === 'check';
-  const missing = writes ? text.trim().length < 2 : paper!.passage().length < 20;
+  // "B" is a whole answer to a multiple-choice question.
+  const missing = writes && text.trim().length < (mode === 'check' && paper ? 1 : 2);
 
   const send = async () => {
     setBusy(true); setError('');
     try {
-      const passage = paper?.passage() ?? '';
-      const scheme = mode === 'check' && paper ? await paper.scheme().catch(() => '') : '';
-      const got = await api.companion({ mode, country: place.country, level: place.level, subject: subject || 'other', ...(text.trim() && writes ? { question: text.trim() } : {}), ...(passage ? { passage } : {}), ...(scheme ? { scheme } : {}) });
+      const { passage, pictures, scheme } = paper ? await paper.material(mode === 'check') : { passage: '', pictures: [], scheme: '' };
+      const got = await api.companion({ mode, country: place.country, level: place.level, subject: subject || 'other', ...(text.trim() && writes ? { question: text.trim() } : {}), ...(paper?.question ? { about: paper.question } : {}), ...(passage ? { passage } : {}), ...(pictures.length ? { pictures } : {}), ...(scheme ? { scheme } : {}) });
       const about = paper ? (paper.question ? t('Question {n}', { n: paper.question }) : t('Page {n}', { n: paper.page })) : '';
       setTurns((all) => [{ id: Date.now(), mode, about, asked: writes ? text.trim() : '', answer: got.answer }, ...all].slice(0, 20));
       setLeft(got.left);
@@ -70,13 +70,13 @@ export function StudyCompanion({ api, place, setPlace, subject, paper, section }
             </SelectBox>
           </Labelled>
         )}
+        {paper?.choosePage && paper.question !== null && <p className="text-xs text-slate-600">{t('Open the page with this question in the paper, so that the Study Companion sees it.')}</p>}
         {writes && (
           <Labelled label={mode === 'check' ? t('Your answer') : mode === 'ask' ? t('Your question') : t('The question or topic')} hint={mode === 'check' && !paper ? t('Write the exam question first, then your answer.') : undefined}>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={paper ? 4 : 5} maxLength={2000} className={field} />
           </Labelled>
         )}
         <button type="submit" disabled={busy || missing} className={`${primary} w-full sm:w-auto`}>{busy ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <GraduationCap className="h-4 w-4" aria-hidden />}{busy ? t('One moment…') : t(MODES[mode].label)}</button>
-        {paper && missing && !writes && <p className="text-xs text-slate-600">{t('No text can be read on this page. Choose a question, or use Ask and type it.')}</p>}
         {mode === 'check' && paper && !paper.hasScheme && <p className="text-xs text-slate-600">{t('There is no marking scheme with this paper, so your answer is checked without one.')}</p>}
       </form>
       <Problem text={error} />
@@ -90,7 +90,7 @@ export function StudyCompanion({ api, place, setPlace, subject, paper, section }
           </article>
         ))}
       </div>
-      <p className="mt-4 text-xs leading-relaxed text-slate-600">{t('Answers are made by AI and can be wrong; the official marking scheme decides. The Study Companion reads text, not pictures or graphs. Leave out names and contact details.')}</p>
+      <p className="mt-4 text-xs leading-relaxed text-slate-600">{t('Answers are made by AI and can be wrong; the official marking scheme decides. The Study Companion sees the text and the pictures of the page you study. Leave out names and contact details.')}</p>
     </div>
   );
 }

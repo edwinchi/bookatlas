@@ -184,9 +184,7 @@
   "The question or topic": "La question ou le sujet",
   "Write the exam question first, then your answer.": "Écrivez d’abord la question d’examen, puis votre réponse.",
   "One moment…": "Un instant…",
-  "No text can be read on this page. Choose a question, or use Ask and type it.": "Aucun texte lisible sur cette page. Choisissez une question, ou utilisez Demander et saisissez-la.",
   "There is no marking scheme with this paper, so your answer is checked without one.": "Ce sujet n’a pas de corrigé ; votre réponse est vérifiée sans lui.",
-  "Answers are made by AI and can be wrong; the official marking scheme decides. The Study Companion reads text, not pictures or graphs. Leave out names and contact details.": "Les réponses sont produites par une IA et peuvent être fausses ; le corrigé officiel fait foi. Le Compagnon d’étude lit le texte, pas les images ni les graphiques. N’indiquez ni noms ni coordonnées.",
   "{n} answer left today|{n} answers left today": "Encore {n} réponse aujourd’hui|Encore {n} réponses aujourd’hui",
   "GCE Ordinary Level": "GCE Ordinary Level",
   "GCE Advanced Level": "GCE Advanced Level",
@@ -267,5 +265,7 @@
   "This part is for administrators.": "Cette partie est réservée aux administrateurs.",
   "No connection. Check your internet and try again.": "Pas de connexion. Vérifiez votre accès à Internet et réessayez.",
   "Something went wrong. Please try again.": "Un problème est survenu. Veuillez réessayer.",
-  "Choose your country": "Choisissez votre pays"
+  "Choose your country": "Choisissez votre pays",
+  "Answers are made by AI and can be wrong; the official marking scheme decides. The Study Companion sees the text and the pictures of the page you study. Leave out names and contact details.": "Les réponses sont produites par une IA et peuvent être fausses ; le barème officiel fait foi. Le Compagnon d’étude voit le texte et les images de la page que vous étudiez. N’indiquez ni noms ni coordonnées.",
+  "Open the page with this question in the paper, so that the Study Companion sees it.": "Ouvrez dans le sujet la page de cette question, afin que le Compagnon d’étude la voie."
 }

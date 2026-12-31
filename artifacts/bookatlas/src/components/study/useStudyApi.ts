@@ -55,7 +55,7 @@ export function useStudyApi() {
       papers: (level: string) => json<{ subjects: PaperSubject[] }>(`/api/study/papers?${query({ level })}`).then((r) => r.subjects),
       paperFile: (id: string, signal?: AbortSignal, onPart?: (done: number, of: number) => void) => file(`/api/study/papers/file?${query({ id })}`, signal, onPart),
       sources: () => json<{ sources: { id: StudySourceId; checkedAt: string | null; down: boolean }[] }>('/api/study/sources').then((r) => r.sources),
-      companion: (body: { mode: CompanionMode; country: string; level: string; subject: string; question?: string; passage?: string; scheme?: string }) => json<{ answer: string; left: number }>('/api/study/companion', 'POST', body),
+      companion: (body: { mode: CompanionMode; country: string; level: string; subject: string; about?: number; question?: string; passage?: string; pictures?: string[]; scheme?: string }) => json<{ answer: string; left: number }>('/api/study/companion', 'POST', body),
       items: (o: { kinds?: string; country?: string; level?: string; subject?: string; mine?: string }) => json<{ items: StudyItem[] }>(`/api/study/items?${query(o)}`).then((r) => r.items),
       addItem: async (body: NewItem, pdf: File | null) => {
         const made = await json<StudyItem>('/api/study/items', 'POST', body);

@@ -22,6 +22,19 @@ BooksAtlas's own code, design and texts. Nothing is copied from another portal.
 A country, level and subject are chosen once and remembered on the device. Adding a country is one entry in
 `lib/bookatlas-catalog/src/study.ts` (levels) and `components/study/studyData.ts` (names and official links).
 
+## Study Companion
+- **What it gets.** The question with the text before it, the text or source it is about, the pages as pictures (at most 6) and, only for
+  "Check my answer", its part of the marking scheme. Sources ("Tekst 6", "bron 3", "figuur 1") are looked up in the separate booklet, the
+  worksheet or earlier pages: `components/study/paperText.ts`. Measured on 122 papers (one per subject and level) on 2026-12-31: every
+  question and its marking scheme found; the source found for 99.6% of the questions that name one. The rest point to books such as Binas.
+- **Papers of pictures only** (music, dance, drama): questions come from the marking scheme; the student opens the page.
+- **Models** (`study/tutor.ts`): the next one starts when one fails or stays silent for 14 seconds; the first good answer wins. Plus members get
+  the stronger models for the first 15 answers a day.
+  - `OPENROUTER_API_KEY`: paid models with "do not collect data". About $0.001 per quick answer and $0.007 to $0.015 per strong one.
+  - `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`: when set, these are used instead.
+  - `STUDY_GEMINI=on`: adds Gemini. Off by default: Google's terms do not allow the API in services likely to be used by people under 18.
+- **Exam list.** The list of 2026-12-31 is part of the page and shows at once; the server's newer list replaces it.
+
 ## Rights
 
 - Dutch central exams: the State allows copying "without any change and with the source named" unless a paper says

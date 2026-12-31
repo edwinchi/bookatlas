@@ -74,3 +74,10 @@ export const COMPANION_MODES = ['explain', 'hint', 'check', 'practice', 'ask'] a
 export type CompanionMode = (typeof COMPANION_MODES)[number];
 export const COMPANION_FREE = 5;
 export const COMPANION_MEMBER = 40;
+/** So many of a member's answers a day come from the stronger models (cost control: about 1 cent each). */
+export const COMPANION_THOROUGH = 15;
+/** Pages that go along with a question, and their size together as base64 (a request may be 4.5 MB). */
+export const COMPANION_PICTURES = 6;
+export const COMPANION_PICTURE_CHARS = 3_600_000;
+/** The text of a question with the text or source it is about, in characters. */
+export const COMPANION_PASSAGE = 15_000;

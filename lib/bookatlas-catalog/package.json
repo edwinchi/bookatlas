@@ -12,6 +12,7 @@
     "./server-text": "./src/i18n/serverText.ts",
     "./payouts": "./src/payouts.ts",
     "./speakable": "./src/speakable.ts",
-    "./study": "./src/study.ts"
+    "./study": "./src/study.ts",
+    "./papers": "./src/paperSeed.ts"
   }
 }

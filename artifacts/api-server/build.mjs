@@ -1,9 +1,9 @@
-import { createRequire } from "node:module";
+import { createRequire, isBuiltin } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
 import esbuildPluginPino from "esbuild-plugin-pino";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 
 // Plugins (e.g. 'esbuild-plugin-pino') may use `require` to resolve dependencies
 globalThis.require = createRequire(import.meta.url);
@@ -14,7 +14,8 @@ async function buildAll() {
   const distDir = path.resolve(artifactDir, "dist");
   await rm(distDir, { recursive: true, force: true });
 
-  await esbuild({
+  const { metafile } = await esbuild({
+    metafile: true,
     // index.mjs listens on PORT (Docker, local); app.mjs exports the Express app for serverless hosts.
     entryPoints: [path.resolve(artifactDir, "src/index.ts"), path.resolve(artifactDir, "src/app.ts")],
     platform: "node",
@@ -63,7 +64,6 @@ async function buildAll() {
       "@swc/*",
       "@aws-sdk/*",
       "@azure/*",
-      "@opentelemetry/*",
       "@google-cloud/*",
       "@google/*",
       "googleapis",
@@ -119,6 +119,13 @@ globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
     `,
     },
   });
+
+  // A package that is neither in the bundle nor a dependency of this server is not there on the host, and would stop
+  // the whole API at its start.
+  const own = Object.keys(JSON.parse(await readFile(path.resolve(artifactDir, "package.json"), "utf8")).dependencies);
+  const missing = Object.entries(metafile.outputs).flatMap(([file, out]) => out.imports
+    .filter((i) => i.external && i.kind === "import-statement" && !isBuiltin(i.path) && !own.some((name) => i.path === name || i.path.startsWith(`${name}/`))).map((i) => `${i.path} (${file})`));
+  if (missing.length) throw new Error(`Not in the bundle: ${[...new Set(missing)].join(", ")}`);
 }
 
 buildAll().catch((err) => {

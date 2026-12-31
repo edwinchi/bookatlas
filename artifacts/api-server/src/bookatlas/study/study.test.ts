@@ -1,6 +1,6 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMPANION_FREE, INVITE, STUDY_SOURCES } from '@workspace/bookatlas-catalog/study';
+import { COMPANION_FREE, COMPANION_PICTURES, INVITE, STUDY_SOURCES } from '@workspace/bookatlas-catalog/study';
 import { accessFor } from '../../auth/policy.js';
 import { recordSession } from '../reader/service.js';
 import { isMember, resetMemberships, setGiftDays } from '../plus/unlimited.js';
@@ -12,6 +12,7 @@ import { PART_BYTES, checks, forgetPapers, paperPart, papersOf, setPaperFetch } 
 import { answer, ask, listQuestions, markBest, questionPage, removePost } from './questions.js';
 import { checkReport, runStudyChecks, sourceState } from './sources.js';
 import { clean, hasContact, resetStudyMemory } from './store.js';
+import type { TutorRequest } from './tutor.js';
 
 const person = (n: string, name = `${n} Student`) => ({ id: `user_${n}`, email: `${n}@example.com`, name, role: 'reader' as const });
 const [ada, ben, eve, kim] = ['ada', 'ben', 'eve', 'kim'].map((n) => person(n, `${n[0]!.toUpperCase()}${n.slice(1)} Nkeng`)) as [ReturnType<typeof person>, ReturnType<typeof person>, ReturnType<typeof person>, ReturnType<typeof person>];
@@ -144,7 +145,8 @@ test('invites: after the yearly limit the friend still gets the days, the person
 
 test('the Study Companion: five a day for free, failures do not count, the marking scheme is only used to check', async () => {
   const asked: string[] = [];
-  const gen = async (o: { systemInstruction?: string; messages: { text: string }[] }) => { asked.push(`${o.systemInstruction}\n${o.messages[0]!.text}`); return '**Step 1.** Look at the sum.'; };
+  const seen: TutorRequest[] = [];
+  const gen = async (r: TutorRequest) => { seen.push(r); asked.push(`${r.system}\n${r.text}`); return '**Step 1.** Look at the sum.'; };
   const body = { ...maths, mode: 'hint', passage: 'Question 4: solve x² + 5x + 6 = 0 and show your working.', scheme: 'SECRET-SCHEME' };
   await assert.rejects(companion(gen, ada, { ...body, mode: 'solve' }, 'en'), /Choose what/);
   await assert.rejects(companion(gen, ada, { ...body, mode: 'check' }, 'en'), /answer first/);
@@ -157,6 +159,15 @@ test('the Study Companion: five a day for free, failures do not count, the marki
   await assert.rejects(companion(gen, ada, body, 'en'), /Tomorrow/);
   assert.equal((await usage.one({ user_id: ada.id }))!.count, COMPANION_FREE, 'counted in the database, for every server together');
   assert.equal((await companion(gen, admin, body, 'en')).left, 39);
+  // Pages come along as pictures; a scanned page needs no text. Members start with the stronger models.
+  const picture = `data:image/jpeg;base64,/9j/${'A'.repeat(400)}`;
+  await companion(gen, admin, { ...maths, mode: 'explain', pictures: [picture] }, 'en');
+  assert.deepEqual([seen.at(-1)!.pictures, seen.at(-1)!.thorough, seen[0]!.thorough], [[picture.split(',')[1]], true, false]);
+  assert.match(seen.at(-1)!.system, /come along as pictures/);
+  for (const pictures of ['x', ['https://evil.example/a.jpg'], ['data:image/svg+xml;base64,PHN2Zz4='], Array(COMPANION_PICTURES + 1).fill(picture), [`data:image/jpeg;base64,/9j/${'A'.repeat(3_700_000)}`]]) await assert.rejects(companion(gen, admin, { ...body, pictures }, 'en'), /could not be read/);
+  await usage.change({ user_id: admin.id }, { count: 15 });
+  await companion(gen, admin, body, 'en');
+  assert.equal(seen.at(-1)!.thorough, false, 'after 15 answers a day the quick models take over');
 });
 
 const link = (href: string, label: string) => `<a class="x" href="${href}" target="_blank"><span>${label}</span></a>`;

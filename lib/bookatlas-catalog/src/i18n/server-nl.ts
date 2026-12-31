@@ -720,4 +720,6 @@ export const SERVER_NL: Record<string, string> = {
   // Study Together (TASK-0034)
   "You have used your 40 Study Companion answers for today. Tomorrow you get new ones.": "U hebt uw 40 antwoorden van het Studiemaatje voor vandaag gebruikt. Morgen krijgt u nieuwe.",
   "The file could not be removed. Please try again in a minute.": "Het bestand kon niet worden verwijderd. Probeer het over een minuut opnieuw.",
+  // Study Together (TASK-0034)
+  "These pages could not be read. Please open the paper again.": "Deze pagina's konden niet worden gelezen. Open het examen opnieuw.",
 };

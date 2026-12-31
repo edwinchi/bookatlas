@@ -632,7 +632,7 @@ export async function createApp(identityProvider: IdentityProvider = clerkIdenti
   setAccountLookup(identityProvider.exists ? (userId) => identityProvider.exists!(userId) : null);
   setMemberAccess(memberMayOpen);
   mountPlus(app, APP_URL);
-  mountStudy(app, (opts) => generateAiText(opts));
+  mountStudy(app);
   setGiftDays(freeDaysUntil);
   setAccountAge(identityProvider.createdAt ? (userId) => identityProvider.createdAt!(userId) : null);
   // The owner's business dashboard (cycle 5): revenue, commission, VAT, narration margin, author payouts owed.

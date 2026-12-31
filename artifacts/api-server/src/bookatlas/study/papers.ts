@@ -1,8 +1,8 @@
+import { PAPERS, PAPERS_SEEN, byName, seedDocs } from '@workspace/bookatlas-catalog/papers';
 import { hasPapers, type PaperSubject } from '@workspace/bookatlas-catalog/study';
 import { logger } from '../../lib/logger.js';
 import { EXAM_SITE, paperUrl, type FoundDoc } from './examenblad.js';
 import { files } from './items.js';
-import { PAPERS, PAPERS_SEEN } from './paperSeed.js';
 import { StudyError, orNothing, studyTable } from './store.js';
 
 /**
@@ -16,11 +16,6 @@ export interface CheckRow {
 }
 export const checks = studyTable<CheckRow>('study_checks', ['id']);
 export const paperRowId = (year: string | number, level: string, key: string) => `paper:${year}:${level}:${key}`;
-
-const seedDocs = (level: string, year: string, packed: string): FoundDoc[] => packed.split(',').map((part) => {
-  const [doc, size] = part.split('|') as [string, string | undefined];
-  return { id: `${year}/${level}/${doc[0]}/${doc.slice(2)}`, kind: doc[1] as FoundDoc['kind'], session: doc[0]!, ...(size ? { size } : {}) };
-});
 
 /** Every known subject page and year: the seed, with newer copies from the automatic check over it. */
 export async function knownPages(): Promise<Map<string, { level: string; key: string; year: number; name: string; docs: FoundDoc[]; row: CheckRow | null; seen: string | null }>> {
@@ -50,7 +45,7 @@ async function paperIndex() {
     subject.years[p.year] = p.docs;
     for (const d of p.docs) ids.add(d.id);
   }
-  index = { at: Date.now(), ids, levels: new Map([...levels].map(([l, s]) => [l, [...s.values()].sort((a, b) => a.name.localeCompare(b.name, 'nl'))])) };
+  index = { at: Date.now(), ids, levels: new Map([...levels].map(([l, s]) => [l, [...s.values()].sort(byName)])) };
   return index;
 }
 

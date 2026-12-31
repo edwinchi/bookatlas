@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@breezystack/lamejs": "1.2.7",
     "@clerk/express": "^2.1.80",
     "@clerk/shared": "^4.40.0",

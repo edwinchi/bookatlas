@@ -3,10 +3,10 @@ import express, { type Express, type Request, type Response } from 'express';
 import { STUDY_LEVELS, STUDY_SUBJECTS, type StudyCountry } from '@workspace/bookatlas-catalog/study';
 import { langFromCookie, localize, st } from '@workspace/bookatlas-catalog/server-text';
 import { logger } from '../../lib/logger.js';
-import type { Generate } from '../reader/ai.js';
 import { createGroup, myGroups } from '../reader/groups.js';
 import { ReaderError } from '../reader/service.js';
 import { companion } from './companion.js';
+import { tutor } from './tutor.js';
 import { claimInvite, inviteView, startDays } from './invites.js';
 import { addItem, attachFile, decide, itemFile, listItems, placeOf, removeItem, reportStudy, reviewQueue } from './items.js';
 import { paperPart, papersOf, partOf } from './papers.js';
@@ -15,8 +15,8 @@ import { checkReport, runStudyChecks, sourceState } from './sources.js';
 import { StudyError } from './store.js';
 
 /** Study Together (TASK-0034). Who may call what is in auth/policy.ts. */
-export function mountStudy(app: Express, generate: Generate) {
-  const json = express.json({ limit: '32kb' });
+export function mountStudy(app: Express) {
+  const json = express.json({ limit: '32kb' }), withPages = express.json({ limit: '4mb' });
   const guarded = (handler: (req: Request, res: Response) => Promise<unknown>) => async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'private, no-store');
     try { const out = await handler(req, res); if (!res.headersSent) res.json(out); } catch (err) {
@@ -31,10 +31,10 @@ export function mountStudy(app: Express, generate: Generate) {
   const sendPart = (res: Response, piece: { bytes: Buffer; parts: number }) => { res.setHeader('Content-Type', 'application/octet-stream'); res.setHeader('X-Parts', String(piece.parts)); res.setHeader('X-Content-Type-Options', 'nosniff'); res.send(piece.bytes); };
 
   // Official papers and sources.
-  app.get('/api/study/papers', guarded(async (req, res) => { const subjects = await papersOf(req.query.level); res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=1800'); return { subjects }; }));
+  app.get('/api/study/papers', guarded(async (req, res) => { const subjects = await papersOf(req.query.level); res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400'); return { subjects }; }));
   app.get('/api/study/papers/file', guarded(async (req, res) => { me(req); const piece = await paperPart(req.query.id, req.query.part); res.setHeader('Cache-Control', 'private, max-age=86400'); sendPart(res, piece); }));
-  app.get('/api/study/sources', guarded(async (_req, res) => { const sources = await sourceState(); res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=1800'); return { sources }; }));
-  app.post('/api/study/companion', json, guarded((req) => companion(generate, me(req), req.body ?? {}, langFromCookie(req.headers.cookie))));
+  app.get('/api/study/sources', guarded(async (_req, res) => { const sources = await sourceState(); res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400'); return { sources }; }));
+  app.post('/api/study/companion', withPages, guarded((req) => companion(tutor, me(req), req.body ?? {}, langFromCookie(req.headers.cookie))));
 
   // Shared files, links, jobs and scholarships.
   app.get('/api/study/items', guarded(async (req) => ({ items: await listItems(req.bookatlasIdentity, req.query) })));
