@@ -146,6 +146,8 @@ test('a free month for sharing files and inviting friends: only placed files and
   for (let d = 0; d < INVITE.studyDays; d += 1) { for (const f of friends) await read(f, 0, INVITE.studyMinutes / INVITE.studyDays); t.mock.timers.tick(86_400_000); }
   const before = await inviteView(kim);
   assert.deepEqual([before.goal, before.balance], [{ files: SHARE_MONTH.files - 1, friends: SHARE_MONTH.friends, done: false }, INVITE.days * SHARE_MONTH.friends]);
+  await eraseInvites(friends[0]!.id);
+  assert.equal((await inviteView(kim)).goal!.friends, SHARE_MONTH.friends, 'a friend who studied keeps counting');
   await share(SHARE_MONTH.files);
   await Promise.all([inviteView(kim), inviteView(kim)]);
   const after = await inviteView(kim);

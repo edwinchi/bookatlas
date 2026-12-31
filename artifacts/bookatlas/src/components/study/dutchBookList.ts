@@ -7,6 +7,8 @@ import type { StudyLevel, StudySubject } from '@workspace/bookatlas-catalog/stud
  */
 export interface DutchBook { title: string; publisher: string; subject: StudySubject; levels: StudyLevel[]; kind: 'aid' | 'exam' | 'method'; url: string; cover?: string; isbn?: string }
 
+/** Small pictures: the publishers' servers make them on request (one original is 6 MB). */
+const small = (cover: string) => `${cover}${cover.startsWith('https://images.ctfassets.net/') ? '?w=300' : '?width=300'}`;
 const levelsOf = (packed: string) => packed.split(' ').map((l) => (l.length === 2 ? `vmbo-${l}` : l)) as StudyLevel[];
 const SHOP = 'https://examenbundel.nl/producten/', SHOP_COVERS = 'https://media.helice.cloud/thiememeulenhofftest.helice.cloud/images/nl/';
 
@@ -101,7 +103,8 @@ const EXAM: [string, StudySubject, string, string, string, string][] = [
 /** title, publisher, subject, levels, page, cover */
 const SCHOOL: [string, string, StudySubject, string, string, string?][] = [
   ["Binas havo/vwo", "Noordhoff", "science", "havo vwo", "https://www.noordhoff.nl/voortgezet-onderwijs/scheikunde/binas", "https://images.ctfassets.net/huogrpkfou0w/46vzNNbQ6FY9i5xA1orQXf/2e3c8f17f87fe518303a1eed551d4a7c/Binas_7e_editie.png"],
-  ["Binas vmbo", "Noordhoff", "science", "bb kb gl tl", "https://www.noordhoff.nl/voortgezet-onderwijs/nask-natuurkunde/binas", "https://images.ctfassets.net/huogrpkfou0w/2890hmcLzMjyXbT4h9iT55/ac83b56a29ce5f856ca693468a0e90ab/Voortgezet-onderwijs_Binas-nask1-2-2e-ed-vmbo-kg.PNG.png"],
+  ["Binas vmbo-basis NaSk 1", "Noordhoff", "science", "bb", "https://www.noordhoff.nl/webshop/product/binas-nask-1-2-e-ed-vmbo-b-9789001800673", "https://images.ctfassets.net/huogrpkfou0w/7mjAjsRzz0GvudxzbWoNQn/7c4d34ff4be2486bf19f1686a8c1bf8c/9789001800673.png"],
+  ["Binas vmbo-kgt NaSk 1 en NaSk 2", "Noordhoff", "science", "kb gl tl", "https://www.noordhoff.nl/voortgezet-onderwijs/nask-natuurkunde/binas", "https://images.ctfassets.net/huogrpkfou0w/2890hmcLzMjyXbT4h9iT55/ac83b56a29ce5f856ca693468a0e90ab/Voortgezet-onderwijs_Binas-nask1-2-2e-ed-vmbo-kg.PNG.png"],
   ["Getal & Ruimte", "Noordhoff", "mathematics", "bb kb gl tl havo vwo", "https://www.noordhoff.nl/voortgezet-onderwijs/wiskunde/getal-en-ruimte"],
   ["Moderne Wiskunde", "Noordhoff", "mathematics", "bb kb gl tl havo vwo", "https://www.noordhoff.nl/voortgezet-onderwijs/wiskunde/moderne-wiskunde"],
   ["Nieuw Nederlands", "Noordhoff", "dutch", "bb kb gl tl havo vwo", "https://www.noordhoff.nl/voortgezet-onderwijs/nederlands/nieuw-nederlands"],
@@ -154,7 +157,15 @@ const SCHOOL: [string, string, StudySubject, string, string, string?][] = [
   ["Chemie Overal", "Noordhoff", "chemistry", "gl tl havo vwo", "https://www.noordhoff.nl/voortgezet-onderwijs/scheikunde/chemie-overal"],
 ];
 
+/** Binas belongs to the subjects where it is allowed at the exam: biology for havo and vwo only, NaSk 2 (chemistry) not for basis and kader. */
+export function fitsSubject(book: DutchBook, level: StudyLevel, subject: StudySubject | '') {
+  if (!subject || book.subject === subject) return true;
+  if (book.kind !== 'aid') return false;
+  const upper = level === 'havo' || level === 'vwo';
+  return subject === 'physics' || (subject === 'chemistry' && (upper || level === 'vmbo-gl' || level === 'vmbo-tl')) || (subject === 'biology' && upper);
+}
+
 export const DUTCH_BOOKS: DutchBook[] = [
-  ...SCHOOL.map(([title, publisher, subject, levels, url, cover]): DutchBook => ({ title, publisher, subject, levels: levelsOf(levels), kind: title.startsWith('Binas') ? 'aid' : 'method', url, ...(cover ? { cover } : {}) })),
-  ...EXAM.map(([title, subject, levels, page, cover, isbn]): DutchBook => ({ title, publisher: 'ThiemeMeulenhoff', subject, levels: levelsOf(levels), kind: 'exam', url: SHOP + page, cover: `${SHOP_COVERS}${cover}?width=300`, isbn })),
+  ...SCHOOL.map(([title, publisher, subject, levels, url, cover]): DutchBook => ({ title, publisher, subject, levels: levelsOf(levels), kind: title.startsWith('Binas') ? 'aid' : 'method', url, ...(cover ? { cover: small(cover) } : {}) })),
+  ...EXAM.map(([title, subject, levels, page, cover, isbn]): DutchBook => ({ title, publisher: 'ThiemeMeulenhoff', subject, levels: levelsOf(levels), kind: 'exam', url: SHOP + page, cover: small(SHOP_COVERS + cover), isbn })),
 ];

@@ -3,8 +3,9 @@ import { BookOpen, ExternalLink } from 'lucide-react';
 import type { StudySubject } from '@workspace/bookatlas-catalog/study';
 import { useT } from '../../i18n';
 import { tk } from '../../i18n/core';
+import type * as List from './dutchBookList';
 import type { DutchBook } from './dutchBookList';
-import { Labelled, Loading, SubjectBox, quiet, type Place } from './parts';
+import { Labelled, Loading, Problem, SubjectBox, quiet, type Place } from './parts';
 import { LEVEL_NAME, SUBJECT_NAME } from './studyData';
 
 const GROUPS: { kind: DutchBook['kind']; title: string; text: string }[] = [
@@ -17,18 +18,20 @@ const FIRST = 12;
 /** The study books of Dutch secondary schools, each with its cover and the publisher's own page. */
 export function DutchBooks({ place, q }: { place: Place; q: string }) {
   const { t, tn } = useT();
-  const [books, setBooks] = React.useState<DutchBook[] | null>(null);
+  const [list, setList] = React.useState<typeof List | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  const [attempt, setAttempt] = React.useState(0);
   const [subject, setSubject] = React.useState<StudySubject | ''>(place.subject);
-  React.useEffect(() => { let live = true; void import('./dutchBookList').then((m) => { if (live) setBooks(m.DUTCH_BOOKS); }).catch(() => { if (live) setBooks([]); }); return () => { live = false; }; }, []);
+  React.useEffect(() => { let live = true; setFailed(false); void import('./dutchBookList').then((m) => { if (live) setList(m); }).catch(() => { if (live) setFailed(true); }); return () => { live = false; }; }, [attempt]);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = (books ?? []).filter((b) => b.levels.includes(place.level) && (!subject || b.subject === subject || (b.kind === 'aid' && ['biology', 'physics', 'chemistry'].includes(subject)))
+  const found = (list?.DUTCH_BOOKS ?? []).filter((b) => b.levels.includes(place.level) && list!.fitsSubject(b, place.level, subject)
     && words.every((w) => `${b.title} ${b.publisher} ${t(SUBJECT_NAME[b.subject])} ${b.isbn ?? ''}`.toLowerCase().includes(w)));
   return (
     <section aria-labelledby="dutch-books" data-testid="dutch-books" className="mb-10">
-      <h3 id="dutch-books" className="font-serif text-xl font-bold text-slate-900">{t('Study books for {level}', { level: t(LEVEL_NAME[place.level]) })}{books && <span className="ml-2 font-sans text-sm font-normal text-slate-600">{tn(found.length, '{n} book', '{n} books')}</span>}</h3>
+      <h3 id="dutch-books" className="font-serif text-xl font-bold text-slate-900">{t('Study books for {level}', { level: t(LEVEL_NAME[place.level]) })}{list && <span className="ml-2 font-sans text-sm font-normal text-slate-600">{tn(found.length, '{n} book', '{n} books')}</span>}</h3>
       <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">{t('Books that schools in the Netherlands use. Choose one to go to the publisher, to find out more and order it.')}</p>
       <div className="my-4 max-w-xs"><Labelled label={t('Subject')}><SubjectBox all value={subject} onChange={setSubject} /></Labelled></div>
-      {!books ? <Loading /> : !found.length ? <p className="text-sm text-slate-600">{t('No books found. Try another subject or word.')}</p>
+      {failed ? <Problem text={t('The books could not be loaded.')} retry={() => setAttempt((n) => n + 1)} /> : !list ? <Loading /> : !found.length ? <p className="text-sm text-slate-600">{t('No books found. Try another subject or word.')}</p>
         : <div className="space-y-8">{GROUPS.map((g) => <Group key={`${g.kind}-${place.level}-${subject}-${q}`} title={t(g.title)} text={t(g.text)} books={found.filter((b) => b.kind === g.kind)} />)}</div>}
     </section>
   );

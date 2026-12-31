@@ -80,7 +80,7 @@ export default function StudyPage() {
     window.history.replaceState(window.history.state, '', `${window.location.pathname}#${start.section}`);
     // A country or paper from the address is remembered like a choice on the page, also through signing in.
     if (start.country || start.paper) setPlace(place);
-    const follow = () => { const s = window.location.hash.slice(1); if (SECTIONS.some((x) => x.id === s)) setSection(s); };
+    const follow = () => { const s = window.location.hash.slice(1); if (SECTIONS.some((x) => x.id === s)) { setSection(s); content.current?.scrollIntoView({ block: 'start' }); } };
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -117,7 +117,7 @@ export default function StudyPage() {
         </ul>
       </nav>
 
-      <div ref={content} className={`mx-auto scroll-mt-16 px-4 py-8 sm:px-6 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}>
+      <div ref={content} className={`mx-auto min-h-[100dvh] scroll-mt-16 px-4 py-8 sm:px-6 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}>
         {joined && <p role="status" className="mb-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{t('Your invite is saved. Study on {days} days, {minutes} minutes in all, and you both get your free days.', { days: INVITE.studyDays, minutes: INVITE.studyMinutes })}</p>}
         {section === 'papers' && <PapersPanel {...props} wanted={paper} onWanted={() => setPaper(null)} />}
         {section === 'companion' && <><Heading title={t('Study Companion')}>{t('Explains, gives hints, makes practice questions and answers what you ask, for the level and subject you choose. Studying from a paper? Open it under Past papers and it reads along.')}</Heading><StudyCompanion api={api} place={place} setPlace={setPlace} subject={place.subject} section="companion" /></>}
@@ -127,7 +127,7 @@ export default function StudyPage() {
         {section === 'teachers' && <div><Heading title={t('For teachers')}>{t('Schemes of work, progression sheets and syllabuses, shared by teachers, and the official sites.')}</Heading><SharedItems api={api} place={place} setPlace={setPlace} kinds={['scheme', 'progression', 'syllabus']} section="teachers" /><h3 className="mb-3 mt-8 text-base font-bold text-slate-900">{t('Official sites')}</h3><Sources api={api} country={place.country} group="teachers" /></div>}
         {section === 'classes' && <div><Heading title={t('Classes')}>{t('Teachers make a class, share its code, set books with due dates and see how everyone gets on.')}</Heading><SchoolsSection /></div>}
         {section === 'opportunities' && <div><Heading title={t('Scholarships and jobs')}>{t('Official scholarship sites, and teaching jobs and scholarships shared by members. Applying is always free: never pay anyone to apply.')}</Heading><Sources api={api} country={place.country} group="scholarship" /><h3 className="mb-3 mt-8 text-base font-bold text-slate-900">{t('Shared by members')}</h3><SharedItems api={api} place={place} setPlace={setPlace} kinds={['vacancy', 'scholarship']} section="opportunities" /></div>}
-        {section === 'invite' && <InvitePanel key={String(joined)} api={api} />}
+        {section === 'invite' && <InvitePanel key={String(joined)} api={api} onShare={() => { go('papers'); setTimeout(() => document.getElementById('shared-papers')?.scrollIntoView({ block: 'start' }), 200); }} />}
         {section === 'review' && (admin ? <ReviewPanel api={api} /> : <p className="text-sm text-slate-600">{t('This part is for administrators.')}</p>)}
       </div>
     </main>

@@ -59,7 +59,7 @@ export function SharedItems({ api, place, setPlace, kinds, section, onRead }: { 
     </li>
   );
   return (
-    <div data-testid={`shared-${section}`}>
+    <div id={`shared-${section}`} data-testid={`shared-${section}`} className="scroll-mt-20">
       {dialog}
       {items === null ? <Loading /> : (
         <>

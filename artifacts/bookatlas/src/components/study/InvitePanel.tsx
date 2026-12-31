@@ -14,7 +14,7 @@ export const inviteCode = {
   clear: () => { try { localStorage.removeItem(KEY); } catch { /* storage blocked */ } },
 };
 
-export function InvitePanel({ api }: Pick<PanelProps, 'api'>) {
+export function InvitePanel({ api, onShare }: Pick<PanelProps, 'api'> & { onShare: () => void }) {
   const { t, tn, formatDate } = useT();
   const { account } = useStudySignIn('invite');
   const { refresh } = useAccount();
@@ -45,7 +45,7 @@ export function InvitePanel({ api }: Pick<PanelProps, 'api'>) {
       {note && <p role="status" className="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{note}</p>}
       {!view ? !error && <Loading /> : (
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          {view.goal && <ShareMonth goal={view.goal} />}
+          {view.goal && <ShareMonth goal={view.goal} onShare={onShare} />}
           <section className={card}>
             <h3 className="font-bold text-slate-900">{t('Your link')}</h3>
             <p className="mt-2 break-all rounded-xl bg-slate-50 p-3 font-mono text-[13px] text-slate-800">{link}</p>
@@ -87,7 +87,7 @@ export function InvitePanel({ api }: Pick<PanelProps, 'api'>) {
 }
 
 /** How far a member is with the free month. */
-function ShareMonth({ goal }: { goal: NonNullable<InviteView['goal']> }) {
+function ShareMonth({ goal, onShare }: { goal: NonNullable<InviteView['goal']>; onShare: () => void }) {
   const { t } = useT();
   const bar = (name: string, n: number, of: number) => (
     <div className="min-w-0 flex-1 basis-56">
@@ -102,7 +102,7 @@ function ShareMonth({ goal }: { goal: NonNullable<InviteView['goal']> }) {
         <>
           <div className="mt-3 flex flex-wrap gap-x-8 gap-y-4">{bar(t('Files shared'), goal.files, SHARE_MONTH.files)}{bar(t('Friends invited'), goal.friends, SHARE_MONTH.friends)}</div>
           <p className="mt-3 text-xs leading-relaxed text-slate-600">{t('A file or link counts once we have checked and placed it. A friend counts after studying or reading on {days} days, {minutes} minutes in all. You can get this month once.', { days: INVITE.studyDays, minutes: INVITE.studyMinutes })}</p>
-          <a href="#papers" className={`${quiet} mt-3`}>{t('Share a file or link')}</a>
+          <button type="button" onClick={onShare} className={`${quiet} mt-3`}>{t('Share a file or link')}</button>
         </>
       )}
     </section>

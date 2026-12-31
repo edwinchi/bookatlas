@@ -108,7 +108,8 @@ export async function inviteView(who: Identity) {
   const still = friends.filter((f) => !f.friend_id.startsWith(GONE));
   const open = still.filter((f) => !f.rewarded_at).slice(-20);
   const after = new Map((await Promise.all(open.map(settled))).map((f) => [f.friend_id, f]));
-  const { row, goal } = await shareMonth(who, still.filter((f) => (after.get(f.friend_id) ?? f).rewarded_at).length);
+  // A friend who studied keeps counting, also after deleting the account.
+  const { row, goal } = await shareMonth(who, friends.filter((f) => (after.get(f.friend_id) ?? f).rewarded_at).length);
   const membership = await membershipOf(who).catch(() => null);
   return {
     goal, code: row.code, balance: row.days_balance, earned: row.days_earned,
