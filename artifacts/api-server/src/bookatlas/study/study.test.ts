@@ -190,10 +190,14 @@ test('the Study Companion: five a day for free, failures do not count, the marki
   assert.ok(!asked[0]!.includes('SECRET-SCHEME') && asked[0]!.includes('Dutch') && asked[0]!.includes('Do not solve it'));
   await companion(gen, ada, { ...body, mode: 'check', question: 'x = -2 or x = -3' }, 'en');
   assert.ok(asked[1]!.includes('SECRET-SCHEME'));
+  // A paper that is too large to open here: "B" can still be compared with the marking scheme of the chosen question.
+  await companion(gen, admin, { ...maths, mode: 'check', about: 5, scheme: '5 maximumscore 1\nB is the right answer', question: 'B' }, 'en');
+  assert.ok(asked.pop()!.includes('B is the right answer'));
+  await assert.rejects(companion(gen, admin, { ...maths, mode: 'explain', about: 5, scheme: '5 maximumscore 1\nB is the right answer' }, 'en'), /question first/);
   for (let i = 2; i < COMPANION_FREE; i += 1) await companion(gen, ada, body, 'en');
   await assert.rejects(companion(gen, ada, body, 'en'), /Tomorrow/);
   assert.equal((await usage.one({ user_id: ada.id }))!.count, COMPANION_FREE, 'counted in the database, for every server together');
-  assert.equal((await companion(gen, admin, body, 'en')).left, 39);
+  assert.equal((await companion(gen, admin, body, 'en')).left, 38);
   // Pages come along as pictures; a scanned page needs no text. Members start with the stronger models.
   const picture = `data:image/jpeg;base64,/9j/${'A'.repeat(400)}`;
   await companion(gen, admin, { ...maths, mode: 'explain', pictures: [picture] }, 'en');
@@ -237,6 +241,15 @@ test('opening a paper: only listed papers, from the official site once, in piece
   const other = a.years['2024']!.find((d) => d.kind === 'q')!;
   setPaperFetch((async () => new Response('<html>busy</html>', { status: 200 })) as typeof fetch);
   await assert.rejects(paperPart(other.id, 0), /official site does not answer/);
+  // Too large (by its header, or without one): said so, not blamed on the official site, not kept, and open again when it is replaced.
+  const isTooLarge = (err: Error & { status?: number }) => err.status === 413 && /too large to open here/.test(err.message);
+  const answers = (body: Buffer | string, headers: Record<string, string> = {}) => (async () => new Response(body, { status: 200, headers })) as typeof fetch;
+  setPaperFetch(answers('%PDF-1.7', { 'content-length': '68946424' }));
+  await assert.rejects(paperPart(other.id, 0), isTooLarge);
+  setPaperFetch(answers(Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(30 * 1024 * 1024)])));
+  await assert.rejects(paperPart(other.id, 0), isTooLarge);
+  setPaperFetch(answers('%PDF-1.7 smaller'));
+  assert.equal((await paperPart(other.id, 0)).parts, 1);
 });
 
 test('the automatic check: finds new subjects and papers, keeps the last good copy, retries failures, stays monthly', async () => {

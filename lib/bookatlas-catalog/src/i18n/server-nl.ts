@@ -704,6 +704,7 @@ export const SERVER_NL: Record<string, string> = {
   "This paper was not found.": "Dit examen is niet gevonden.",
   "This question was not found.": "Deze vraag is niet gevonden.",
   "This answer was not found.": "Dit antwoord is niet gevonden.",
+  "This file is too large to open here. You can open it on the official site. The Study Companion cannot see this file.": "Dit bestand is te groot om hier te openen. U kunt het openen op de officiële site. Het Studiemaatje kan dit bestand niet zien.",
   "The official site does not answer right now. Please try again in a few minutes.": "De officiële site antwoordt nu niet. Probeer het over een paar minuten opnieuw.",
   "You have written a lot today. Please continue tomorrow.": "U hebt vandaag veel geschreven. Ga morgen verder.",
   "Write your question in at least 10 characters.": "Schrijf uw vraag in minstens 10 tekens.",

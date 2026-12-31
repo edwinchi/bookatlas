@@ -7,13 +7,15 @@ import { useT } from '../../i18n';
 import { SelectBox } from '../ui/select-box';
 import { linesOfPdf, openPdf, pagePicture } from './paperPdf';
 import { pagesOfQuestion, questionNumbers, questionsByPage, questionWithContext, schemeFor, schemeNumbers, sourcesOf } from './paperText';
-import { Problem, field, type Place } from './parts';
+import { Problem, field, primary, type Place } from './parts';
 import { StudyCompanion } from './StudyCompanion';
 import { StudyApiError, type StudyApi } from './useStudyApi';
 import { useStudyTime } from './useStudyTime';
 
 export interface ReaderDoc { key: string; label: string; scheme: boolean; load: (signal: AbortSignal, onPart: (done: number, of: number) => void) => Promise<Uint8Array>; officialUrl?: string }
 interface Loaded { pdf: PDFDocumentProxy; pages: string[][] | null }
+/** The server does not open files this large; they are read on the official site. */
+const isTooLarge = (err: unknown) => err instanceof StudyApiError && err.status === 413;
 const ZOOMS = [1, 1.25, 1.5, 2, 3];
 
 /** An exam paper that opens inside BooksAtlas: every page unchanged, its marking scheme next to it, and the Study Companion beside it. */
@@ -23,6 +25,7 @@ export function PaperReader({ api, place, subject, title, docs, first, source, o
   const [loaded, setLoaded] = React.useState<Record<string, Loaded>>({});
   const [progress, setProgress] = React.useState<[number, number] | null>(null);
   const [error, setError] = React.useState('');
+  const [tooLarge, setTooLarge] = React.useState<Record<string, true>>({});
   const [attempt, setAttempt] = React.useState(0);
   const [zoom, setZoom] = React.useState(0);
   const [page, setPage] = React.useState(1);
@@ -63,8 +66,10 @@ export function PaperReader({ api, place, subject, title, docs, first, source, o
       return entry;
     })();
     work.current.set(d.key, job);
-    // A failed download can be tried again.
-    job.catch(() => { if (work.current.get(d.key) === job) work.current.delete(d.key); });
+    // A failed download can be tried again; a file that is too large stays too large.
+    job.catch((err) => {
+      if (isTooLarge(err)) { if (!signal.aborted) setTooLarge((all) => ({ ...all, [d.key]: true })); } else if (work.current.get(d.key) === job) work.current.delete(d.key);
+    });
     return job;
   }, []);
 
@@ -81,8 +86,9 @@ export function PaperReader({ api, place, subject, title, docs, first, source, o
   const main = docs.find((d) => !d.scheme) ?? docs[0]!, schemes = docs.filter((d) => d.scheme);
   const mainLines = React.useMemo(() => (loaded[main.key]?.pages ?? []).flat(), [loaded, main.key]);
   const inPaper = React.useMemo(() => (main.scheme ? [] : questionNumbers(mainLines)), [mainLines, main.scheme]);
-  // A paper of pictures only: the marking scheme tells which questions there are.
-  const pictured = !main.scheme && !!loaded[main.key]?.pages && !inPaper.length ? schemes[0] : undefined;
+  const noPaper = !!tooLarge[main.key];
+  // A paper of pictures only, or one that is too large to open: the marking scheme tells which questions there are.
+  const pictured = !main.scheme && (noPaper || (!!loaded[main.key]?.pages && !inPaper.length)) ? schemes[0] : undefined;
   React.useEffect(() => { if (pictured) void load(pictured).catch(() => undefined); }, [pictured?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const questions = React.useMemo(() => (pictured ? schemeNumbers((loaded[pictured.key]?.pages ?? []).flat()) : inPaper), [pictured, inPaper, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const goTo = (n: number | null) => {
@@ -97,7 +103,10 @@ export function PaperReader({ api, place, subject, title, docs, first, source, o
   const booklets = docs.filter((d) => !d.scheme && d.key !== main.key);
   React.useEffect(() => { if (question && loaded[main.key]?.pages) for (const d of booklets) void load(d).catch(() => undefined); }, [question !== null, !!loaded[main.key]?.pages]); // eslint-disable-line react-hooks/exhaustive-deps
   const paper = {
-    questions, question, setQuestion: goTo, page, choosePage: !!pictured, hasScheme: schemes.length > 0,
+    questions, question, setQuestion: goTo, page, choosePage: !!pictured && !noPaper, hasScheme: schemes.some((d) => !tooLarge[d.key]),
+    unseen: docs.filter((d) => tooLarge[d.key]).map((d) => d.label),
+    // Something to look at: the page that is open, or the question in the paper.
+    nothingToSee: question === null ? !!tooLarge[open] : noPaper && (open === main.key || doc.scheme || !!tooLarge[open]),
     material: async (forCheck: boolean) => {
       // One file that does not open must not take the others along.
       const opened = async (list: ReaderDoc[]) => (await Promise.allSettled(list.map((d) => load(d)))).flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
@@ -162,12 +171,13 @@ export function PaperReader({ api, place, subject, title, docs, first, source, o
               {now && <span className="px-1 tabular-nums">{t('Page {n} of {total}', { n: page, total: now.pdf.numPages })}</span>}
               <button type="button" className={step} aria-label={t('Smaller')} disabled={zoom === 0} onClick={() => setZoom((z) => z - 1)}><Minus className="h-4 w-4" aria-hidden /></button>
               <button type="button" className={step} aria-label={t('Larger')} disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom((z) => z + 1)}><Plus className="h-4 w-4" aria-hidden /></button>
-              {open === main.key && questions.length > 0 && <span className="w-40"><SelectBox aria-label={t('Go to a question')} value={question ?? ''} onChange={(e) => goTo(e.target.value ? Number(e.target.value) : null)} className={field}><option value="">{t('Go to a question')}</option>{questions.map((n) => <option key={n} value={n}>{t('Question {n}', { n })}</option>)}</SelectBox></span>}
+              {open === main.key && !noPaper && questions.length > 0 && <span className="w-40"><SelectBox aria-label={t('Go to a question')} value={question ?? ''} onChange={(e) => goTo(e.target.value ? Number(e.target.value) : null)} className={field}><option value="">{t('Go to a question')}</option>{questions.map((n) => <option key={n} value={n}>{t('Question {n}', { n })}</option>)}</SelectBox></span>}
             </div>
           </div>
           <div className="flex min-h-0 flex-1">
             <div ref={scroller} onScroll={onScroll} tabIndex={0} aria-label={doc.label} className={`min-w-0 flex-1 overflow-auto p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:p-5 ${side === 'companion' ? 'max-lg:hidden' : ''}`}>
-              {error ? <Problem text={error} retry={() => setAttempt((n) => n + 1)} />
+              {error && tooLarge[open] && doc.officialUrl ? <div role="alert" data-testid="paper-too-large" className="mx-auto my-8 max-w-md rounded-2xl bg-white p-6 text-center ring-1 ring-slate-200"><p className="text-sm leading-relaxed text-slate-700">{error}</p><a href={doc.officialUrl} target="_blank" rel="noreferrer" className={`${primary} mt-4`}>{t('Open on the official site')}<ExternalLink className="h-4 w-4" aria-label={t('opens in a new tab')} /></a></div>
+                : error ? <Problem text={error} retry={() => setAttempt((n) => n + 1)} />
                 : !now ? <p role="status" className="flex items-center justify-center gap-2 py-20 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />{progress && progress[1] > 1 ? t('Opening the paper… {done} of {of}', { done: progress[0], of: progress[1] }) : t('Opening the paper…')}</p>
                   : <Pages key={open} pdf={now.pdf} pages={now.pages} zoom={ZOOMS[zoom]!} scroller={scroller} onSize={() => restore(open)} />}
             </div>

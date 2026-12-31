@@ -16,7 +16,7 @@ const MODES: Record<CompanionMode, { icon: LucideIcon; label: string; hint: stri
 };
 
 /** What an open paper gives the Study Companion. */
-export interface PaperContext { questions: number[]; question: number | null; setQuestion: (n: number | null) => void; page: number; /** The questions have no known place, so the student opens the page. */ choosePage: boolean; /** The question or page with its sources, as text and as pictures, and its part of the marking scheme. */ material: (forCheck: boolean) => Promise<{ passage: string; pictures: string[]; scheme: string }>; hasScheme: boolean }
+export interface PaperContext { questions: number[]; question: number | null; setQuestion: (n: number | null) => void; page: number; /** The questions have no known place, so the student opens the page. */ choosePage: boolean; /** The question or page with its sources, as text and as pictures, and its part of the marking scheme. */ material: (forCheck: boolean) => Promise<{ passage: string; pictures: string[]; scheme: string }>; hasScheme: boolean; /** Parts of the exam that are too large to open here. */ unseen: string[]; /** Neither the open page nor the question can be shown to the Study Companion. */ nothingToSee: boolean }
 
 interface Turn { id: number; mode: CompanionMode; about: string; asked: string; answer: string }
 
@@ -30,8 +30,9 @@ export function StudyCompanion({ api, place, setPlace, subject, paper, section }
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
   const writes = !paper || mode === 'ask' || mode === 'check';
-  // "B" is a whole answer to a multiple-choice question.
-  const missing = writes && text.trim().length < (mode === 'check' && paper ? 1 : 2);
+  const blind = !writes && !!paper?.nothingToSee;
+  // "B" is a whole answer to a multiple-choice question, when the Study Companion knows which question.
+  const missing = blind || (writes && text.trim().length < (mode === 'check' && paper && !(paper.nothingToSee && paper.question === null) ? 1 : 2));
 
   const send = async () => {
     setBusy(true); setError('');
@@ -70,6 +71,7 @@ export function StudyCompanion({ api, place, setPlace, subject, paper, section }
             </SelectBox>
           </Labelled>
         )}
+        {!!paper?.unseen.length && <p data-testid="unseen" className="rounded-xl bg-amber-50 p-3 text-[13px] leading-relaxed text-amber-950 ring-1 ring-inset ring-amber-200">{t('Too large to open here, so the Study Companion cannot see it: {files}.', { files: paper.unseen.join(', ') })} {t('Copy the text you need help with from the official site and use “Ask”.')}</p>}
         {paper?.choosePage && paper.question !== null && <p className="text-xs text-slate-600">{t('Open the page with this question in the paper, so that the Study Companion sees it.')}</p>}
         {writes && (
           <Labelled label={mode === 'check' ? t('Your answer') : mode === 'ask' ? t('Your question') : t('The question or topic')} hint={mode === 'check' && !paper ? t('Write the exam question first, then your answer.') : undefined}>

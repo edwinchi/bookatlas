@@ -704,6 +704,7 @@ export const SERVER_FR: Record<string, string> = {
   "This paper was not found.": "Ce sujet est introuvable.",
   "This question was not found.": "Cette question est introuvable.",
   "This answer was not found.": "Cette réponse est introuvable.",
+  "This file is too large to open here. You can open it on the official site. The Study Companion cannot see this file.": "Ce fichier est trop volumineux pour être ouvert ici. Vous pouvez l’ouvrir sur le site officiel. Le Compagnon d’étude ne peut pas voir ce fichier.",
   "The official site does not answer right now. Please try again in a few minutes.": "Le site officiel ne répond pas pour le moment. Réessayez dans quelques minutes.",
   "You have written a lot today. Please continue tomorrow.": "Vous avez beaucoup écrit aujourd’hui. Continuez demain.",
   "Write your question in at least 10 characters.": "Écrivez votre question en au moins 10 caractères.",

@@ -91,6 +91,8 @@ official links, books and the Study Companion, and says that sharing opens short
 - New subjects, years, papers and marking schemes found on examenblad.nl appear by themselves; a changed file is fetched
   again. A site that does not answer is marked on the page and in the administrator's list, never removed by itself.
 - A paper is fetched from the official site the first time a student opens it, then kept in the private storage.
+- A file over 30 MB is not opened here (50 of about 4,070 on 2026-12-31, nearly all geography, up to 103 MB): the reader
+  says so and shows a button to the official site, and the Study Companion names the parts that it cannot see. The log line is `study.paper_too_large`; `study.paper_unavailable` is a site that did not answer.
 - An administrator can check at once: Study Together, Review, "Check now".
 
 ## Later

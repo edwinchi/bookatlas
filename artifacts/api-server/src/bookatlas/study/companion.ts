@@ -59,7 +59,7 @@ export async function companion(ask: Tutor | null, who: Identity, body: Record<s
   const place = placeOf(body);
   const question = clean(body.question, 2000), passage = clean(body.passage, COMPANION_PASSAGE), scheme = mode === 'check' ? clean(body.scheme, 5000) : '', pictures = picturesOf(body.pictures);
   const about = Number.isInteger(body.about) && (body.about as number) > 0 && (body.about as number) < 1000 ? body.about as number : 0;
-  const withPaper = passage.length >= 20 || pictures.length > 0;
+  const withPaper = passage.length >= 20 || pictures.length > 0 || scheme.length >= 20;
   if ((mode === 'ask' || mode === 'check') && question.length < (mode === 'check' && withPaper ? 1 : 2)) throw new StudyError(mode === 'ask' ? 'Write your question first.' : 'Write your answer first.');
   if (question.length < 2 && !withPaper) throw new StudyError('Write your question first.');
   // What a student types goes to the text service, so it carries no contact details.

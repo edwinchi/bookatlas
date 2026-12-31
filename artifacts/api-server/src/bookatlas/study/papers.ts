@@ -79,12 +79,17 @@ let fetcher: typeof fetch = (...args) => fetch(...args);
 export function setPaperFetch(next: typeof fetch | null) { fetcher = next ?? ((...args) => fetch(...args)); recent.clear(); opening.clear(); }
 export const forgetPaperFile = async (id: string) => { recent.delete(id); await files.remove(paperFileKey(id)).catch((err) => logger.warn({ err, event: 'study.old_paper_kept', id }, 'An old copy of a paper could not be removed')); };
 
+/** A few appendices with pictures are far larger (one of 2026 is 69 MB): the reader then links to the official site. */
+const tooLarge = () => new StudyError('This file is too large to open here. You can open it on the official site. The Study Companion cannot see this file.', 413);
+
 async function officialCopy(id: string): Promise<Buffer> {
   const res = await fetcher(paperUrl(id), { signal: AbortSignal.timeout(25_000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; StudyLinkCheck/1.0)' } });
   const from = res.url || paperUrl(id);
-  if (!res.ok || !from.startsWith(`${EXAM_SITE}/`) || Number(res.headers.get('content-length') ?? 0) > MAX_PAPER) throw new Error(`official copy: ${res.status}`);
+  if (!res.ok || !from.startsWith(`${EXAM_SITE}/`)) throw new Error(`official copy: ${res.status}`);
+  if (Number(res.headers.get('content-length') ?? 0) > MAX_PAPER) { await res.body?.cancel().catch(() => undefined); throw tooLarge(); }
   const bytes = Buffer.from(await res.arrayBuffer());
-  if (bytes.length > MAX_PAPER || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error('official copy: not a PDF');
+  if (bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error('official copy: not a PDF');
+  if (bytes.length > MAX_PAPER) throw tooLarge();
   return bytes;
 }
 
@@ -113,6 +118,7 @@ export async function paperPart(id: unknown, part: unknown) {
   const n = Number(part ?? 0);
   let bytes: Buffer;
   try { bytes = await paperBytes(id); } catch (err) {
+    if (err instanceof StudyError) { logger.info({ event: 'study.paper_too_large', id }, 'An exam paper is too large to open here'); throw err; }
     logger.warn({ err, event: 'study.paper_unavailable', id }, 'An exam paper could not be fetched');
     throw new StudyError('The official site does not answer right now. Please try again in a few minutes.', 503);
   }
